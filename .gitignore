@@ -1,0 +1,9 @@
+# Your original photos and videos stay on this Mac (9 GB, and they contain GPS data)
+/references/*
+!/references/INVENTORY.md
+
+node_modules/
+dist/
+.DS_Store
+*.local
+.env*
