@@ -165,7 +165,7 @@ Tested, not guessed: frames were sampled at 4 per second and run through a COLMA
 
 Why the `DJI_0188` orbit falls short for the car:
 - Only 4% of the solved 3D points land on the Astina. The dark glossy doors, roof and bonnet are almost bare.
-- The red Mazda hides the Astina's right side from about 0:15 to 0:21.
+- The red Mazda hides the Astina's left side from about 0:15 to 0:21.
 - One height only, so the roof and bonnet are seen at a shallow angle.
 - The Astina fills only about 15–30% of the frame width, and other cars move during the orbit.
 

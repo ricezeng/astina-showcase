@@ -28,7 +28,7 @@
   }
 }
 
-.viewer {
+.lightbox {
   width: 100%;
   height: 100%;
   max-width: none;
@@ -40,12 +40,12 @@
   overflow: hidden;
 }
 
-.viewer[open] {
+.lightbox[open] {
   display: grid;
   grid-template: 1fr auto / auto 1fr auto;
 }
 
-.viewer-strip {
+.lightbox-strip {
   grid-area: 1 / 1 / 2 / -1;
   display: flex;
   min-height: 0;
@@ -56,7 +56,7 @@
   scrollbar-width: none;
 }
 
-.viewer-strip figure {
+.lightbox-strip figure {
   flex: 0 0 100%;
   display: flex;
   flex-direction: column;
@@ -66,7 +66,7 @@
   scroll-snap-stop: always;
 }
 
-.viewer-frame {
+.lightbox-frame {
   flex: 1;
   min-height: 0;
   display: grid;
@@ -75,18 +75,18 @@
 }
 
 /* As large as fits, whichever way the photo is limited */
-.viewer-frame img {
+.lightbox-frame img {
   width: min(100cqw, 100cqh * var(--shape));
   aspect-ratio: var(--shape);
 }
 
-.viewer-strip figcaption {
+.lightbox-strip figcaption {
   min-height: 1.55em;
   padding-inline: var(--gutter);
   text-align: center;
 }
 
-.viewer button {
+.lightbox button {
   position: relative;
   z-index: 1; /* Safari puts the swipe strip on top without this */
   display: grid;
@@ -98,44 +98,44 @@
   transition: background-color 0.2s, opacity 0.2s;
 }
 
-.viewer button:hover {
+.lightbox button:hover {
   background: var(--line);
 }
 
-.viewer button:disabled {
+.lightbox button:disabled {
   opacity: 0.25;
   background: none;
   cursor: default;
 }
 
-.viewer .viewer-close {
+.lightbox .lightbox-close {
   position: absolute;
   top: env(safe-area-inset-top);
   right: 0;
 }
 
-.viewer-count {
+.lightbox-count {
   place-self: center;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 760px) {
-  .viewer-strip figure {
+  .lightbox-strip figure {
     padding-inline: 5rem;
   }
 
-  .viewer-previous {
+  .lightbox-previous {
     grid-area: 1 / 1;
     align-self: center;
   }
 
-  .viewer-next {
+  .lightbox-next {
     grid-area: 1 / 3;
     align-self: center;
   }
 
-  .viewer-count {
+  .lightbox-count {
     grid-area: 2 / 2;
     padding-bottom: 1rem;
   }

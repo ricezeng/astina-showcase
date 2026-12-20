@@ -1,4 +1,5 @@
 import { startHero } from './sections/hero/hero.js';
+import { startViewer } from './sections/viewer/viewer.js';
 import { startStory } from './sections/story/story.js';
 import { startGallery } from './sections/gallery/gallery.js';
 import { startFlecks } from './lib/flecks.js';
@@ -9,6 +10,7 @@ const start = (selector, section) => {
 };
 
 start('.hero', startHero);
+start('.viewer', startViewer);
 start('.story', startStory);
 start('.gallery', startGallery);
 startFlecks();

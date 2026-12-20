@@ -1,0 +1,12 @@
+{
+  "name": "car-model-tools",
+  "private": true,
+  "type": "module",
+  "description": "Only needed to rebuild the 3D car. The website doesn't use these.",
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0"
+  }
+}

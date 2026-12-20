@@ -246,8 +246,10 @@ function toPixels([x0, y0, x1, y1], { width, height }) {
   return { left, top, width: Math.round(x1 * width) - left, height: Math.round(y1 * height) - top };
 }
 
+/** Runs the steps so far. Only a source that is see-through itself, such as the still of the 3D car, stays that way. */
 async function pixels(pipeline) {
-  const { data, info } = await pipeline.removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
+  const { hasAlpha } = await pipeline.metadata();
+  const { data, info } = await (hasAlpha ? pipeline : pipeline.removeAlpha()).toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height, channels: info.channels };
 }
 

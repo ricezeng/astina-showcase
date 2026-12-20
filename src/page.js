@@ -3,10 +3,12 @@
 
 import { html } from './lib/html.js';
 import { hero } from './sections/hero/template.js';
+import { viewer } from './sections/viewer/template.js';
 import { story } from './sections/story/template.js';
 import { gallery } from './sections/gallery/template.js';
 
 const SECTIONS = [
+  ['viewer', viewer],
   ['story', story],
   ['gallery', gallery],
 ];

@@ -36,7 +36,7 @@ function check(content, media, schema) {
     else if (!image.widths.every((w) => exists(`${name}-${w}.webp`))) problems.push(`${where}: files for "${name}" are missing. Run: npm run media`);
   };
 
-  const { hero, story, gallery, site } = content;
+  const { hero, viewer, story, gallery, site } = content;
   const cuts = media.videos[hero.video];
   if (!cuts?.wide || !cuts?.phone) problems.push(`hero.video: "${hero.video}" needs a "wide" and a "phone" cut in scripts/media.config.json.`);
   else {
@@ -50,6 +50,11 @@ function check(content, media, schema) {
   if (site.shareImage && !media.images[site.shareImage]?.share) problems.push(`site.shareImage: add "share": true to "${site.shareImage}" in scripts/media.config.json, then run npm run media.`);
   if (!site.url) notes.push('site.url is empty. Fill it in when the site goes online so link previews show a picture.');
 
+  if (viewer) {
+    if (!existsSync(path.join(root, 'public', viewer.model))) problems.push(`viewer.model: public/${viewer.model} doesn't exist.`);
+    for (const shape of ['wide', 'tall']) needImage(`${viewer.poster}-${shape}`, 'viewer.poster');
+    viewer.hotspots.forEach((part, i) => part.image && needImage(part.image, `viewer.hotspots[${i}]`));
+  }
   story?.events.forEach((event, i) => {
     if (event.image) needImage(event.image, `story.events[${i}]`);
     if (!event.date && !event.status) notes.push(`Story event "${event.title}" is hidden until it has a date.`);

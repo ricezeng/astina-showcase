@@ -8,11 +8,22 @@
   "definitions": {
     "text": { "type": "string", "minLength": 1 },
     "colour": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Six-digit colour, such as #070f1c" },
-    "image": { "type": "string", "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)+$", "description": "An image name from scripts/media.config.json" },
+    "image": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)+$",
+      "description": "An image name from scripts/media.config.json"
+    },
     "date": {
       "type": "string",
       "pattern": "^(\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?)?$",
       "description": "1997, 1997-11 or 1997-11-25. Leave it empty to keep the event off the page for now."
+    },
+    "point": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Metres: left-right, up, front-back. The front of the car is +, its right side is -. Open the site with ?edit to read these off the car."
     }
   },
   "properties": {
@@ -25,7 +36,11 @@
         "title": { "$ref": "#/definitions/text", "description": "Browser tab and search results" },
         "description": { "$ref": "#/definitions/text", "description": "Search results and link previews" },
         "language": { "$ref": "#/definitions/text", "description": "Such as en-AU. Also sets how dates are written." },
-        "url": { "type": "string", "pattern": "^(https?://.+)?$", "description": "Public address once the site is online. Link previews need it to show a picture." },
+        "url": {
+          "type": "string",
+          "pattern": "^(https?://.+)?$",
+          "description": "Public address once the site is online. Link previews need it to show a picture."
+        },
         "shareImage": { "$ref": "#/definitions/image", "description": "Needs \"share\": true in scripts/media.config.json" }
       }
     },
@@ -45,12 +60,109 @@
       "additionalProperties": false,
       "required": ["title", "video", "alt"],
       "properties": {
-        "title": { "type": "array", "minItems": 1, "maxItems": 2, "items": { "$ref": "#/definitions/text" }, "description": "One or two lines" },
+        "title": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": { "$ref": "#/definitions/text" },
+          "description": "One or two lines"
+        },
         "text": { "type": "string" },
         "tag": { "type": "string", "description": "Where the video was filmed" },
         "badge": { "type": "string" },
         "video": { "$ref": "#/definitions/image", "description": "A video name from scripts/media.config.json" },
         "alt": { "$ref": "#/definitions/text" }
+      }
+    },
+    "viewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "model", "poster", "alt", "paint", "view", "hotspots"],
+      "properties": {
+        "nav": { "type": "string", "description": "Link text in the menu" },
+        "title": { "$ref": "#/definitions/text" },
+        "text": { "type": "string" },
+        "model": {
+          "type": "string",
+          "pattern": "^models/.+\\.glb$",
+          "description": "A file in public/, such as models/car.glb"
+        },
+        "poster": {
+          "$ref": "#/definitions/image",
+          "description": "Stills of the 3D car, without -wide and -tall. Save them from the site opened with ?edit."
+        },
+        "alt": { "$ref": "#/definitions/text", "description": "What the 3D car looks like, for people who can't see it" },
+        "paint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["colour"],
+          "properties": {
+            "colour": { "$ref": "#/definitions/colour" },
+            "flecks": {
+              "$ref": "#/definitions/colour",
+              "description": "Colour of the flecks. Leave it out for plain metallic paint."
+            }
+          }
+        },
+        "plate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string" },
+            "side": { "type": "string", "description": "Small letters down the left side, such as NSW" }
+          }
+        },
+        "view": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["camera", "target"],
+          "properties": { "camera": { "$ref": "#/definitions/point" }, "target": { "$ref": "#/definitions/point" } },
+          "description": "Where the camera starts and what it looks at"
+        },
+        "hotspots": {
+          "type": "array",
+          "description": "Numbered in this order",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "text", "position", "facing", "camera"],
+            "dependencies": { "image": ["alt"] },
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Small letters, digits and dashes" },
+              "title": { "$ref": "#/definitions/text" },
+              "status": { "const": "coming-soon" },
+              "text": { "$ref": "#/definitions/text" },
+              "image": { "$ref": "#/definitions/image" },
+              "alt": { "type": "string" },
+              "specs": {
+                "type": "array",
+                "items": { "type": "array", "items": { "$ref": "#/definitions/text" }, "minItems": 2, "maxItems": 2 },
+                "description": "Rows of a small table: [[\"Power\", \"92 kW\"]]"
+              },
+              "note": { "type": "string", "description": "Small print under the table" },
+              "position": { "$ref": "#/definitions/point" },
+              "facing": {
+                "$ref": "#/definitions/point",
+                "description": "Direction the spot faces. The number hides when it points away."
+              },
+              "camera": { "$ref": "#/definitions/point" },
+              "target": {
+                "$ref": "#/definitions/point",
+                "description": "What the camera looks at. The position, if left out."
+              },
+              "via": {
+                "$ref": "#/definitions/point",
+                "description": "A place to pass on the way, such as outside a side window"
+              },
+                "lens": {
+                  "type": "number",
+                  "minimum": 10,
+                  "maximum": 80,
+                  "description": "Angle of view in degrees, 26 if left out. Use more in tight places such as the cabin."
+                }
+            }
+          }
+        }
       }
     },
     "story": {
@@ -105,7 +217,19 @@
     "labels": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["pauseVideo", "playVideo", "comingSoon", "close", "previous", "next", "backToTop"],
+      "required": [
+        "pauseVideo",
+        "playVideo",
+        "comingSoon",
+        "close",
+        "previous",
+        "next",
+        "backToTop",
+        "explore",
+        "loading",
+        "hint",
+        "no3d"
+      ],
       "properties": {
         "pauseVideo": { "$ref": "#/definitions/text" },
         "playVideo": { "$ref": "#/definitions/text" },
@@ -113,7 +237,11 @@
         "close": { "$ref": "#/definitions/text" },
         "previous": { "$ref": "#/definitions/text" },
         "next": { "$ref": "#/definitions/text" },
-        "backToTop": { "$ref": "#/definitions/text" }
+        "backToTop": { "$ref": "#/definitions/text" },
+        "explore": { "$ref": "#/definitions/text" },
+        "loading": { "$ref": "#/definitions/text" },
+        "hint": { "$ref": "#/definitions/text" },
+        "no3d": { "$ref": "#/definitions/text" }
       }
     }
   }

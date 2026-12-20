@@ -5,11 +5,11 @@ import { calm } from '../../lib/motion.js';
 
 export function startGallery(root) {
   const links = [...root.querySelectorAll('.gallery-grid a')];
-  const viewer = root.querySelector('.viewer');
-  const strip = viewer.querySelector('.viewer-strip');
+  const lightbox = root.querySelector('.lightbox');
+  const strip = lightbox.querySelector('.lightbox-strip');
   const slides = [...strip.children];
-  const count = viewer.querySelector('.viewer-count');
-  const [previous, next] = [viewer.querySelector('.viewer-previous'), viewer.querySelector('.viewer-next')];
+  const count = lightbox.querySelector('.lightbox-count');
+  const [previous, next] = [lightbox.querySelector('.lightbox-previous'), lightbox.querySelector('.lightbox-next')];
   let current = 0;
 
   function show(index, behavior = 'instant') {
@@ -43,7 +43,7 @@ export function startGallery(root) {
 
   function open(index) {
     morph(links[index], slides[index], () => {
-      viewer.showModal();
+      lightbox.showModal();
       document.documentElement.classList.add('is-locked');
       update(index);
       show(index);
@@ -54,7 +54,7 @@ export function startGallery(root) {
   function close() {
     const link = links[current];
     link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    morph(slides[current], link, () => viewer.close());
+    morph(slides[current], link, () => lightbox.close());
   }
 
   links.forEach((link, index) => {
@@ -70,18 +70,18 @@ export function startGallery(root) {
   }, { passive: true });
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
-  viewer.querySelector('.viewer-close').addEventListener('click', close);
-  viewer.addEventListener('cancel', (event) => {
+  lightbox.querySelector('.lightbox-close').addEventListener('click', close);
+  lightbox.addEventListener('cancel', (event) => {
     event.preventDefault();
     close();
   });
-  viewer.addEventListener('close', () => {
+  lightbox.addEventListener('close', () => {
     document.documentElement.classList.remove('is-locked');
     links[current].focus({ preventScroll: true });
   });
-  viewer.addEventListener('keydown', ({ key }) => {
+  lightbox.addEventListener('keydown', ({ key }) => {
     if (key === 'ArrowLeft') step(-1);
     if (key === 'ArrowRight') step(1);
   });
-  addEventListener('resize', () => viewer.open && show(current));
+  addEventListener('resize', () => lightbox.open && show(current));
 }

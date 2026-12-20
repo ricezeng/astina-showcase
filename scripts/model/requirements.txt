@@ -1,0 +1,6 @@
+numpy==2.5.5
+scipy==1.18.1
+shapely==2.2.0
+contourpy==1.4.0
+fonttools==4.69.1
+mapbox_earcut==2.1.0

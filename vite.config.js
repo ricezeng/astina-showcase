@@ -7,6 +7,10 @@ export default defineConfig({
   // Relative links, so the built site works at any address or in a subfolder.
   base: './',
   plugins: [contentJson()],
+  build: {
+    // Three.js in a file of its own, downloaded only when someone opens a 3D part.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules\/three\// }] } } },
+  },
   server: {
     // The originals hold GPS data and a readable VIN. Never serve them.
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/references/**'] },

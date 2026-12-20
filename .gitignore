@@ -4,6 +4,10 @@
 
 node_modules/
 dist/
+# Made while building the 3D car
+/scripts/model/work/
+/scripts/model/.venv/
+__pycache__/
 .DS_Store
 *.local
 .env*

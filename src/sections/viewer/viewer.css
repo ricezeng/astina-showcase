@@ -1,0 +1,478 @@
+.viewer {
+  position: relative;
+}
+
+.viewer-text {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  color: var(--muted);
+}
+
+.viewer picture {
+  display: block;
+}
+
+/* The still has a see-through background. It fades out at the edges, so that its floor runs into the page. */
+.viewer picture img {
+  --fade-out: linear-gradient(to bottom, #000 78%, transparent);
+  mask: var(--fade-out);
+}
+
+.viewer-front {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-inline: calc(var(--gutter) * -1);
+}
+
+.viewer-front img {
+  width: min(100vw, 86svh * 16 / 9);
+}
+
+.viewer-open {
+  position: absolute;
+  bottom: 6%;
+  padding: 0.875rem 1.75rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.viewer-open:hover {
+  background: color-mix(in oklab, var(--accent) 80%, #fff);
+}
+
+/* ---------------------------------------------------------------- parts list */
+
+.viewer-parts {
+  display: grid;
+  gap: 0 clamp(1.25rem, 2.5vw, 2.5rem);
+}
+
+.viewer-parts button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.25rem 0.75rem;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 1rem 0 1.25rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.part-title {
+  align-self: center;
+  font-stretch: 125%;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.viewer-parts button:hover .part-title {
+  color: var(--accent);
+}
+
+.part-text {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.part-status {
+  align-self: center;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.part-number,
+.pin span {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Planned parts are dashed, like the road ahead in the story. */
+[data-planned] .part-number,
+.pin[data-planned] span {
+  border-style: dashed;
+}
+
+/* ---------------------------------------------------------------- live stage */
+
+.viewer-stage {
+  --edge: max(1rem, env(safe-area-inset-left));
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: var(--background);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.stage-poster,
+.stage-canvas,
+.stage-pins {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-poster {
+  display: grid;
+  place-items: center;
+  transition: opacity 0.5s;
+}
+
+.stage-poster img {
+  width: min(100vw, 100vh * 16 / 9);
+}
+
+.stage-canvas {
+  opacity: 0;
+  cursor: grab;
+  outline-offset: -4px;
+  touch-action: none;
+  transition: opacity 0.5s;
+}
+
+.stage-canvas:active {
+  cursor: grabbing;
+}
+
+.is-ready .stage-canvas {
+  opacity: 1;
+}
+
+.is-ready .stage-poster {
+  opacity: 0;
+}
+
+.stage-pins {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  top: -1.375rem;
+  left: -1.375rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  pointer-events: auto;
+  touch-action: none;
+  transition: opacity 0.25s;
+}
+
+.pin span {
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.pin:hover span {
+  background: var(--accent);
+  color: var(--background);
+}
+
+.pin.is-hidden,
+.has-card .pin,
+.viewer-stage:not(.is-ready) .pin {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-status,
+.stage-hint {
+  position: absolute;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  translate: -50%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-hint {
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.is-ready:not(.is-touched, .has-card) .stage-hint {
+  opacity: 1;
+}
+
+.stage-parts {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: 0.25rem;
+  padding: 2.5rem var(--edge) calc(0.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, color-mix(in srgb, var(--background) 92%, transparent) 45%, transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Centred when they fit, scrollable from the start when they don't */
+.stage-parts::before,
+.stage-parts::after {
+  content: '';
+  margin: auto;
+}
+
+.stage-parts button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1rem 0 0.5rem;
+  border-radius: 1.375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.stage-parts button:hover {
+  background: var(--line);
+}
+
+.stage-parts [aria-pressed='true'] {
+  background: var(--line);
+}
+
+.stage-parts [aria-pressed='true'] .part-number {
+  border-style: solid;
+  background: var(--accent);
+  color: var(--background);
+}
+
+.stage-card {
+  position: absolute;
+  right: 0;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  left: 0;
+  max-height: 46svh;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--background) 92%, transparent);
+  outline: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: rise 0.5s var(--ease) both;
+}
+
+.stage-card figure img {
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+}
+
+.card-text {
+  padding: 1.125rem var(--edge) 1.25rem;
+}
+
+.stage-card h3 {
+  font-size: 1.375rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.stage-card h3 + * {
+  margin-top: 0.5rem;
+}
+
+.stage-card .part-status + p {
+  margin-top: 0.25rem;
+}
+
+.stage-card:has(dl) figure img {
+  aspect-ratio: 7 / 2;
+}
+
+.stage-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.625rem 1.25rem;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.stage-card dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.card-note {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.card-close,
+.stage-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--background) 60%, transparent);
+  transition: background-color 0.2s;
+}
+
+.stage-close {
+  top: env(safe-area-inset-top);
+}
+
+.card-close:hover,
+.stage-close:hover {
+  background: var(--line);
+}
+
+@media (orientation: landscape) {
+  .viewer picture img {
+    mask: var(--fade-out) intersect, linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+  }
+}
+
+@media (orientation: portrait) {
+  .viewer-front img {
+    width: min(100vw, 80svh * 4 / 5);
+  }
+
+  .stage-poster img {
+    width: min(100vw, 100vh * 4 / 5);
+  }
+}
+
+@media (min-width: 620px) {
+  .viewer-parts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .viewer-parts {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .viewer-parts .part-status {
+    grid-area: 2 / 2 / auto / -1;
+  }
+}
+
+/* A phone on its side: the card stands beside the car, left of the close button */
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage-card {
+    top: 0.75rem;
+    right: 4rem;
+    left: auto;
+    width: 21.5rem;
+    max-height: none;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  .stage-parts {
+    padding-top: 1rem;
+  }
+}
+
+/* Wide enough for the card to stand beside the car */
+@media (min-width: 900px) and (min-height: 501px) {
+  .stage-card {
+    right: clamp(1rem, 3vw, 3rem);
+    bottom: auto;
+    left: auto;
+    top: 50%;
+    width: 23rem;
+    max-height: calc(100svh - 11rem);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    translate: 0 -50%;
+  }
+
+  .stage-card figure img,
+  .stage-card:has(dl) figure img {
+    aspect-ratio: 3 / 2;
+  }
+
+  .stage-card dl {
+    display: block;
+    margin-top: 0.875rem;
+  }
+
+  .stage-card dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.4375rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .stage-card dt {
+    font-size: inherit;
+  }
+
+  .stage-card dd {
+    text-align: right;
+  }
+
+  .card-text {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------- ?edit */
+
+.stage-edit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 0.5rem;
+  width: 24rem;
+  max-width: 100%;
+  padding: 1rem;
+  background: var(--background);
+  font-size: 0.875rem;
+}
+
+.stage-edit textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: 0.8125rem/1.5 ui-monospace, monospace;
+  resize: none;
+}
+
+.stage-edit button {
+  margin-right: 0.75rem;
+  color: var(--accent);
+  text-decoration: underline;
+}

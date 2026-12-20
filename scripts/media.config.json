@@ -15,6 +15,11 @@
     { "out": "gallery/cabin", "from": "IMG_6651.HEIC", "crop": [0, 0.06, 1, 0.74] },
     { "out": "gallery/seat-fabric", "from": "IMG_6651.HEIC", "crop": [0.2, 0.64, 0.86, 0.95] },
 
+    { "out": "viewer/paint", "from": "IMG_6632.HEIC", "crop": [0.3, 0.545, 0.48, 0.635] },
+    { "out": "viewer/exhaust", "from": "IMG_6637.HEIC", "crop": [0.33, 0.69, 0.66, 0.855] },
+    { "out": "viewer/astina-wide", "from": "../scripts/model/poster-wide.png" },
+    { "out": "viewer/astina-tall", "from": "../scripts/model/poster-tall.png" },
+
     { "out": "story/build-plate", "from": "IMG_6661.HEIC", "turn": 4.6, "crop": [0.277, 0.068, 0.4378, 0.1627], "hide": [[0.3155, 0.1087, 0.4005, 0.1178]] },
     { "out": "story/first-photos", "from": "IMG_4175.HEIC", "crop": [0, 0.24, 1, 0.8025] },
     { "out": "story/coast-drive", "from": "IMG_6149.HEIC", "crop": [0, 0.32, 1, 0.8825], "hide": [[0.541, 0.742, 0.651, 0.786], [0, 0.562, 0.013, 0.581]] },

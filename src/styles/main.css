@@ -1,4 +1,5 @@
 @import './base.css';
 @import '../sections/hero/hero.css';
+@import '../sections/viewer/viewer.css';
 @import '../sections/story/story.css';
 @import '../sections/gallery/gallery.css';
