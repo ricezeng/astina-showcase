@@ -1,0 +1,149 @@
+/* Archivo, limited to the weights and widths used here. Licence: src/fonts/OFL.txt */
+@font-face {
+  font-family: Archivo;
+  src: url('../fonts/archivo.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
+
+/* --background, --text, --accent and --live come from "theme" in content.json */
+:root {
+  --muted: color-mix(in oklab, var(--text) 68%, var(--background));
+  --line: color-mix(in oklab, var(--text) 18%, var(--background));
+  --gutter: max(clamp(1.25rem, 5vw, 4.5rem), (100vw - 96rem) / 2);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.is-locked {
+  overflow: hidden;
+}
+
+body {
+  position: relative;
+  color: var(--text);
+  font: 400 1.0625rem/1.55 Archivo, system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Metallic paint: a soft sheen and flecks, lit only around the mouse (see lib/flecks.js). */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    var(--flecks, none) 0 0 / 256px,
+    color-mix(in oklab, var(--text) 8%, transparent);
+  mask-image: radial-gradient(circle 24rem at var(--light-x, -50%) var(--light-y, -50%), #000, rgb(0 0 0 / 0.3) 40%, transparent);
+  pointer-events: none;
+}
+
+h1,
+h2,
+h3 {
+  font-stretch: 125%;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+img {
+  background-size: cover;
+  background-position: center;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+section {
+  padding: clamp(5rem, 12vw, 10rem) var(--gutter) 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(4rem, 8vw, 7rem) var(--gutter) max(2rem, env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.footer a {
+  color: var(--accent);
+  text-underline-offset: 0.3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

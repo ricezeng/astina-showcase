@@ -1,0 +1,119 @@
+{
+  "$schema": "./content.schema.json",
+
+  "site": {
+    "title": "1997 Mazda 323 Astina",
+    "description": "A BA-series Mazda 323 Astina five-speed manual on the NSW coast. Video, photos and build story.",
+    "language": "en-AU",
+    "url": "",
+    "shareImage": "gallery/bridge-bend"
+  },
+
+  "theme": {
+    "background": "#070f1c",
+    "text": "#e8edf3",
+    "accent": "#b9e6b0",
+    "live": "#d0142c"
+  },
+
+  "hero": {
+    "title": ["1997 Mazda", "323 Astina"],
+    "text": "BA series, five-speed manual. Repainted to match the factory colour, with light green flecks added.",
+    "tag": "Sea Cliff Bridge, NSW",
+    "badge": "LIVE",
+    "video": "hero/bridge",
+    "alt": "The dark blue Astina driving along Sea Cliff Bridge, seen from a drone"
+  },
+
+  "story": {
+    "nav": "Story",
+    "title": "Build story",
+    "events": [
+      {
+        "date": "1997-11",
+        "title": "Built in Japan",
+        "text": "The build plate in the engine bay reads BA, paint 11N, November 1997.",
+        "image": "story/build-plate",
+        "alt": "Mazda build plate showing model BA, paint 11N and built date Nov 97"
+      },
+      {
+        "date": "",
+        "title": "Bought",
+        "text": ""
+      },
+      {
+        "date": "",
+        "title": "Repainted",
+        "text": "Matched as closely as possible to the factory colour, with light green flecks added."
+      },
+      {
+        "date": "",
+        "title": "New steering wheel",
+        "text": "NRG RST-006BK on a SAAS boss kit.",
+        "image": "gallery/steering-wheel",
+        "alt": "Black NRG steering wheel with a SAAS horn button"
+      },
+      {
+        "date": "2026-08-16",
+        "title": "On the street",
+        "text": "The tall hatch wing and five-spoke Mazda alloys are already on.",
+        "image": "story/first-photos",
+        "alt": "Rear three-quarter view of the Astina parked on a street"
+      },
+      {
+        "date": "2026-11-11",
+        "title": "Down to Sea Cliff Bridge",
+        "text": "A stop at Bald Hill lookout beside a red Mazda 3 MPS, then across the bridge with a drone following.",
+        "image": "story/coast-drive",
+        "alt": "The Astina parked beside a red Mazda 3 MPS under a big cloudy sky"
+      },
+      {
+        "date": "2026-12-20",
+        "title": "Photographed inside and out",
+        "text": "Bodywork, cabin and engine bay, with about 106,490 km on the odometer.",
+        "image": "story/walk-around",
+        "alt": "Front three-quarter view of the Astina with trees reflected in the bonnet"
+      },
+      {
+        "status": "coming-soon",
+        "title": "Deeper exhaust",
+        "text": "HKS, Magnaflow or a custom mandrel-bent system."
+      },
+      {
+        "status": "coming-soon",
+        "title": "Lip spoiler",
+        "text": "For the roof or the hatch."
+      }
+    ]
+  },
+
+  "gallery": {
+    "nav": "Gallery",
+    "title": "Gallery",
+    "photos": [
+      { "image": "gallery/bridge-bend", "caption": "Sea Cliff Bridge, November 2026", "alt": "The Astina following the bends of Sea Cliff Bridge above the ocean" },
+      { "image": "gallery/lookout-rear", "caption": "Bald Hill lookout", "alt": "Rear three-quarter view of the dark blue Astina parked above the coastline" },
+      { "image": "gallery/steering-wheel", "caption": "NRG RST-006BK steering wheel", "alt": "Black NRG steering wheel with a yellow centre mark and a SAAS horn button" },
+      { "image": "gallery/bridge-away", "caption": "Heading along the bridge", "alt": "The Astina driving along the bridge with cliffs ahead and the sea below" },
+      { "image": "gallery/wing", "caption": "Hatch wing and roof spoiler", "alt": "Close rear view of the tall hatch wing, roof spoiler and full-width tail-lights" },
+      { "image": "gallery/lookout-pair", "caption": "Beside a Mazda 3 MPS at Bald Hill", "alt": "The Astina parked beside a red Mazda 3 MPS with storm clouds over the sea" },
+      { "image": "gallery/bridge-rail", "caption": "The drone's closest pass", "alt": "Side view of the Astina driving past the bridge railing" },
+      { "image": "gallery/engine", "caption": "DOHC 16-valve four-cylinder", "alt": "Engine bay with the intake manifold and the DOHC 16-valve cover" },
+      { "image": "gallery/badge", "caption": "323 Astina badge", "alt": "Red tail-light panel with the Mazda and 323 Astina badges" },
+      { "image": "gallery/wheel", "caption": "Five-spoke alloy on Yokohama BluEarth", "alt": "Silver five-spoke Mazda alloy wheel with a Yokohama tyre" },
+      { "image": "gallery/cabin", "caption": "Cabin from the passenger door", "alt": "Front seats, gear lever and steering wheel seen from the passenger side" },
+      { "image": "gallery/bridge-cliff", "caption": "Under the cliffs", "alt": "The Astina on the bridge below a steep green hillside" },
+      { "image": "gallery/seat-fabric", "caption": "Seat fabric", "alt": "Dark seat fabric with small red, blue and green triangles in a net pattern" }
+    ]
+  },
+
+  "labels": {
+    "pauseVideo": "Pause video",
+    "playVideo": "Play video",
+    "comingSoon": "Coming soon",
+    "close": "Close",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "backToTop": "Back to top"
+  }
+}

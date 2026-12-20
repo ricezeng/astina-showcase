@@ -1,0 +1,38 @@
+{
+  "//": "Boxes (crop, hide) are [left, top, right, bottom] as fractions of the upright photo. 'at' is the time in seconds for a still from a video. See README.md.",
+  "images": [
+    { "out": "gallery/bridge-bend", "from": "DJI_0195.MP4", "at": 148, "share": true },
+    { "out": "gallery/lookout-rear", "from": "IMG_6131.HEIC", "crop": [0, 0.17, 1, 0.99] },
+    { "out": "gallery/bridge-away", "from": "DJI_0195.MP4", "at": 164.2 },
+    { "out": "gallery/lookout-pair", "from": "DJI_0188.MP4", "at": 21, "crop": [0, 0.06, 1, 0.94], "hide": [[0.356, 0.708, 0.391, 0.75], [0.792, 0.494, 0.809, 0.515], [0.713, 0.525, 0.729, 0.549]] },
+    { "out": "gallery/wing", "from": "IMG_6637.HEIC", "crop": [0, 0.2, 1, 0.88] },
+    { "out": "gallery/steering-wheel", "from": "IMG_6655.HEIC", "crop": [0.04, 0.17, 1, 0.72] },
+    { "out": "gallery/bridge-rail", "from": "DJI_0195.MP4", "at": 155.5, "crop": [0.28, 0.3, 1, 0.94] },
+    { "out": "gallery/engine", "from": "IMG_6662.HEIC", "crop": [0, 0.1, 1, 0.84] },
+    { "out": "gallery/wheel", "from": "IMG_6644.HEIC", "crop": [0.13, 0.05, 0.87, 0.97] },
+    { "out": "gallery/badge", "from": "IMG_6127.HEIC", "crop": [0, 0.535, 0.79, 0.83] },
+    { "out": "gallery/bridge-cliff", "from": "DJI_0202.MP4", "at": 26, "crop": [0.14, 0.28, 0.86, 1] },
+    { "out": "gallery/cabin", "from": "IMG_6651.HEIC", "crop": [0, 0.06, 1, 0.74] },
+    { "out": "gallery/seat-fabric", "from": "IMG_6651.HEIC", "crop": [0.2, 0.64, 0.86, 0.95] },
+
+    { "out": "story/build-plate", "from": "IMG_6661.HEIC", "turn": 4.6, "crop": [0.277, 0.068, 0.4378, 0.1627], "hide": [[0.3155, 0.1087, 0.4005, 0.1178]] },
+    { "out": "story/first-photos", "from": "IMG_4175.HEIC", "crop": [0, 0.24, 1, 0.8025] },
+    { "out": "story/coast-drive", "from": "IMG_6149.HEIC", "crop": [0, 0.32, 1, 0.8825], "hide": [[0.541, 0.742, 0.651, 0.786], [0, 0.562, 0.013, 0.581]] },
+    { "out": "story/walk-around", "from": "IMG_6632.HEIC", "crop": [0, 0.27, 1, 0.8325] }
+  ],
+  "videos": [
+    {
+      "out": "hero/bridge",
+      "from": "DJI_0202.MP4",
+      "start": 2,
+      "length": 17,
+      "crossfade": 1,
+      "fps": 30,
+      "maxMB": 8,
+      "cuts": {
+        "wide": { "width": 1920, "height": 1080, "mp4Quality": 28, "webmQuality": 48 },
+        "phone": { "crop": "1216:2160:(iw-1216)*0.48:0", "width": 720, "height": 1280, "mp4Quality": 28, "webmQuality": 46 }
+      }
+    }
+  ]
+}

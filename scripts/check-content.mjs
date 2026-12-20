@@ -1,0 +1,81 @@
+// Checks content.json before every build, and on its own with: npm run check
+// Problems stop the build. Notes are only for information.
+
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv from 'ajv';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = async (file) => JSON.parse(await readFile(path.join(root, file), 'utf8'));
+
+export async function loadContent() {
+  const content = await read('content.json').catch((error) => {
+    throw new Error(`content.json can't be read. ${error.message}`);
+  });
+  const media = await read('src/generated/media.json').catch(() => {
+    throw new Error('No processed photos or videos yet. Run: npm run media');
+  });
+  const { problems, notes } = check(content, media, await read('content.schema.json'));
+  if (problems.length) throw new Error(`content.json needs fixing:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+  return { content, media, notes };
+}
+
+function check(content, media, schema) {
+  const validate = new Ajv({ allErrors: true, verbose: true }).compile(schema);
+  if (!validate(content)) return { problems: validate.errors.map(explain), notes: [] };
+
+  const problems = [];
+  const notes = [];
+  const exists = (file) => existsSync(path.join(root, 'public/media', file));
+
+  const needImage = (name, where) => {
+    const image = media.images[name];
+    if (!image) problems.push(`${where}: there is no image called "${name}" in scripts/media.config.json, or npm run media hasn't been run.`);
+    else if (!image.widths.every((w) => exists(`${name}-${w}.webp`))) problems.push(`${where}: files for "${name}" are missing. Run: npm run media`);
+  };
+
+  const { hero, story, gallery, site } = content;
+  const cuts = media.videos[hero.video];
+  if (!cuts?.wide || !cuts?.phone) problems.push(`hero.video: "${hero.video}" needs a "wide" and a "phone" cut in scripts/media.config.json.`);
+  else {
+    for (const cut of ['wide', 'phone']) {
+      for (const type of ['mp4', 'webm', 'webp']) {
+        if (!exists(`${hero.video}-${cut}.${type}`)) problems.push(`hero.video: public/media/${hero.video}-${cut}.${type} is missing. Run: npm run media`);
+      }
+    }
+  }
+
+  if (site.shareImage && !media.images[site.shareImage]?.share) problems.push(`site.shareImage: add "share": true to "${site.shareImage}" in scripts/media.config.json, then run npm run media.`);
+  if (!site.url) notes.push('site.url is empty. Fill it in when the site goes online so link previews show a picture.');
+
+  story?.events.forEach((event, i) => {
+    if (event.image) needImage(event.image, `story.events[${i}]`);
+    if (!event.date && !event.status) notes.push(`Story event "${event.title}" is hidden until it has a date.`);
+  });
+  gallery?.photos.forEach((photo, i) => needImage(photo.image, `gallery.photos[${i}]`));
+
+  return { problems, notes };
+}
+
+function explain({ instancePath, keyword, params, message, data, parentSchema }) {
+  const where = instancePath.slice(1).replace(/\/(\d+)/g, '[$1]').replaceAll('/', '.') || 'top level';
+  if (keyword === 'additionalProperties') return `${where}: "${params.additionalProperty}" isn't a known setting. Check the spelling.`;
+  if (keyword === 'required') return `${where}: "${params.missingProperty}" is missing.`;
+  if (keyword === 'dependencies') return `${where}: add "${params.missingProperty}" to describe the "${params.property}".`;
+  if (keyword === 'pattern') return `${where}: "${data}" isn't valid. Expected: ${parentSchema.description ?? message}`;
+  if (keyword === 'minLength') return `${where}: this can't be empty.`;
+  return `${where}: ${message}.`;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const { notes } = await loadContent();
+    console.log('content.json is fine.');
+    for (const note of notes) console.log(`  Note: ${note}`);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

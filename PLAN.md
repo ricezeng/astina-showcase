@@ -1,8 +1,8 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: **waiting for approval**. Nothing has been built yet.
+Status: approved 20 Dec 2026. Build step 1 (shell) is done. Next: step 2, the 3D viewer.
 
-Numbers marked "measured" come from test encodes and a small throwaway build run in Chrome on this Mac.
+"Measured" numbers come from the real build where it exists, and otherwise from a small throwaway test on this Mac.
 
 ## 1. Page structure
 
@@ -57,8 +57,8 @@ All text, media, colours and hotspots live in one file. Shortened example:
 ```json
 {
   "site": { "title": "1997 Mazda 323 Astina" },
-  "theme": { "background": "#070f1c", "accent": "#b9e6b0", "live": "#d0142c" },
-  "hero": { "tag": "Sea Cliff Bridge, NSW", "badge": "LIVE", "video": "hero/bridge" },
+  "theme": { "background": "#070f1c", "text": "#e8edf3", "accent": "#b9e6b0", "live": "#d0142c" },
+  "hero": { "title": ["1997 Mazda", "323 Astina"], "tag": "Sea Cliff Bridge, NSW", "badge": "LIVE", "video": "hero/bridge" },
   "viewer": {
     "model": "models/astina.glb",
     "splat": null,
@@ -76,8 +76,8 @@ All text, media, colours and hotspots live in one file. Shortened example:
   },
   "interior": { "panorama": null },
   "drive": { "scene": "coastal-bridge", "sounds": null },
-  "timeline": [{ "date": "1997-11", "title": "Built in Japan" }],
-  "gallery": [{ "src": "gallery/bald-hill-rear", "alt": "Rear view above the coast" }]
+  "story": { "title": "Build story", "events": [{ "date": "1997-11", "title": "Built in Japan" }] },
+  "gallery": { "title": "Gallery", "photos": [{ "image": "gallery/wing", "alt": "Close rear view of the hatch wing" }] }
 }
 ```
 
@@ -100,19 +100,16 @@ car-showcase/
 │  ├─ media.mjs             originals → public/media
 │  ├─ media.config.json     which file, cut, crop, rotation, mask
 │  ├─ check-content.mjs
-│  └─ blender/astina.py     builds the low-poly car and cabin
+│  └─ blender/astina.py     builds the low-poly car and cabin (step 2)
 ├─ public/
-│  ├─ media/                hero, gallery, hotspots, timeline, interior, audio
-│  └─ models/               astina.glb now, the scan later
+│  ├─ media/                hero, gallery, story, then hotspots, interior, audio
+│  └─ models/               astina.glb (step 2), the scan later
 └─ src/
-   ├─ main.js               reads content.json, builds the page
-   ├─ styles/
-   ├─ sections/             hero, viewer, interior, drive, timeline, gallery
-   └─ three/                downloaded only when a 3D part is opened
-      ├─ stage.js           one shared renderer, adjusts quality to hold frame rate
-      ├─ viewer/            model or splat loading, hotspots, edit mode
-      ├─ interior/          360° look-around
-      └─ drive/             road, handling, cameras, controls, engine sound
+   ├─ page.js               builds the HTML from content.json at build time
+   ├─ main.js               starts each section's behaviour
+   ├─ lib/  styles/  fonts/
+   ├─ sections/             one folder each: hero, story, gallery, then viewer, interior, drive
+   └─ three/                shared 3D code, downloaded only when a 3D part is opened (step 2)
 ```
 
 ## 5. Media rules
@@ -127,10 +124,10 @@ car-showcase/
 
 | Item | Target | Measured |
 |---|---|---|
-| Code on first load | Under 80 KB | 46 KB (GSAP and loader only) |
-| Hero, wide | Under 8 MB | 4.0 MB WebM, 7.5 MB MP4 |
-| Hero, phone | Under 3 MB | 2.9 MB MP4 |
-| Gallery photo, 1600 px wide | Under 250 KB | 140 KB |
+| Code on first load | Under 80 KB | 57 KB |
+| Hero, wide | Under 8 MB | 4.3 MB WebM, 6.6 MB MP4 |
+| Hero, phone | Under 3 MB | 2.0 MB WebM, 2.7 MB MP4 |
+| Gallery photo, 1600 px wide | Under 250 KB | Most are under. Two busy ones are up to 400 KB |
 | Three.js, when a 3D part opens | Under 150 KB | 137 KB |
 | Spark, only when there is a real scan | About 1 MB | 954 KB |
 | Scan file | Under 15 MB, up to 1 million splats | Not yet known |
