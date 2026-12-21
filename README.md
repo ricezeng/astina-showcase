@@ -98,6 +98,29 @@ The view from the driver's seat, under `interior` in `content.json`. It uses the
 
 The photo must be equirectangular, twice as wide as it is high, as 360° cameras save it. It fades in over the modelled cabin once it has loaded, and the pins stay on it. `?edit` can also save a 360° render of the modelled cabin (`seat-360.png`) to try this out.
 
+## Drive
+
+The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The road, land, sea, sky and trees are made in the browser, so only the code and the car are downloaded, when Drive is opened.
+
+| Setting | Does |
+|---|---|
+| `model` | A lighter copy of the 3D car, for speed: `models/astina-game.glb` |
+| `eye` | Where the driver's eyes are, for the view from the seat |
+| `keys`, `touch` | How to drive, shown on the page and in the drive |
+| `car` | The handling: `mass` in kg, `power` in kW at `powerRpm`, `torque` in Nm at `torqueRpm`, `redline`, the `gears` ratios and the `final` drive ratio. Any left out are the Astina's |
+| `gauges` | The highest marks on the dials on the screen, and where the red starts on the rev counter |
+| `engineSound` | A recording of the engine, or `null` for the made-up sound |
+
+**Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts the car back on the road. The gearbox is automatic. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
+
+**The lighter car.** Drive uses about 80,000 triangles in 1 MB instead of 360,000 in 2.7 MB. To make it again after changing the model, see `scripts/model/README.md`.
+
+**Renew the stills.** Run `npm run dev`, open Drive, and type `driving.saveStills()` in the browser's console. It saves `poster-drive-wide.png` and `poster-drive-tall.png`. Move them to `scripts/model/` and run `npm run media`.
+
+**Use a recording of the engine.** Record it running at steady revs, say 3,000 rpm, for a few seconds, and cut a piece that loops without a click. Save it as MP3, which every browser plays, in `public/sounds/`, and set `"engineSound": { "file": "sounds/engine.mp3", "rpm": 3000 }`. It plays faster or slower to follow the revs.
+
+**Change the road.** Its points are listed in `src/three/world/road.js`, with their height and whether they are cliff road or bush. The land, bridge, barriers and trees follow from them.
+
 ## Use it for another car
 
 1. Copy the project and empty `references/` and `public/media/`.
@@ -105,7 +128,7 @@ The photo must be equirectangular, twice as wide as it is high, as 360° cameras
 3. Put a 3D model of the car in `public/models/`.
 4. Run `npm run media`, then `npm run dev`.
 
-Leave out `viewer`, `interior`, `story` or `gallery` in `content.json` to drop that section. `interior` needs `viewer`, as it uses the same 3D car.
+Leave out `viewer`, `interior`, `drive`, `story` or `gallery` in `content.json` to drop that section. `interior` and `drive` need `viewer`, as they use the same 3D car.
 
 ## Where things are
 
@@ -115,10 +138,11 @@ content.schema.json     the rules content.json is checked against
 scripts/                media processing and the content check
 scripts/model/          builds the 3D car
 public/media/           processed photos and videos (made by npm run media)
-public/models/          the 3D car
+public/models/          the 3D car, and its lighter copy for Drive
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
-src/three/              3D code, downloaded only when the 3D car is opened
+src/three/              3D code, downloaded only when the 3D car or Drive is opened
+src/three/world/        the coast road, land, bridge, sea and sky for Drive
 src/lib/                shared helpers
 references/             originals, kept out of git
 ```

@@ -4,6 +4,7 @@
 import { html } from './lib/html.js';
 import { hero } from './sections/hero/template.js';
 import { interior, stage, viewer } from './sections/viewer/template.js';
+import { drive, driveStage } from './sections/drive/template.js';
 import { story } from './sections/story/template.js';
 import { gallery } from './sections/gallery/template.js';
 
@@ -11,16 +12,18 @@ import { gallery } from './sections/gallery/template.js';
 const SECTIONS = [
   ['viewer', viewer],
   ['interior', interior, 'inside'], // uses the 3D car of the viewer
+  ['drive', drive], // uses the viewer's paint and number plate
   ['story', story],
   ['gallery', gallery],
 ];
 
 export function renderPage(content, media) {
-  const sections = SECTIONS.filter(([id]) => content[id] && (id !== 'interior' || content.viewer));
+  const sections = SECTIONS.filter(([id]) => content[id] && (!['interior', 'drive'].includes(id) || content.viewer));
   const links = sections.map(([key, , id = key]) => ({ id, text: content[key].nav ?? content[key].title }));
   const body = html`${hero(content, media, links)}
     <main>${sections.map(([, template]) => template(content, media))}</main>
     ${content.viewer && stage(content, media)}
+    ${content.viewer && content.drive && driveStage(content, media)}
     <footer class="footer"><span>${content.site.title}</span><a href="#top">${content.labels.backToTop}</a></footer>`;
   return { language: content.site.language, head: head(content, media), body: String(body) };
 }

@@ -1,0 +1,83 @@
+import { html } from '../../lib/html.js';
+import { DIALS } from '../../three/textures.js';
+import { cross, still } from '../viewer/template.js';
+
+// On the page: a still of the car on the coast road and how to drive it. The drive is a
+// full-screen dialog; its code, the car and the world are only downloaded when it's opened.
+
+export function drive({ drive, labels }, media) {
+  return html`<section class="drive" id="drive">
+    <h2>${drive.title}</h2>
+    ${drive.text && html`<p class="drive-text">${drive.text}</p>`}
+    <div class="drive-front">${still(drive, media)}<button class="drive-open" type="button" data-drive hidden>${labels.drive}</button></div>
+    <dl class="drive-how">
+      <div><dt>${labels.keyboard}</dt><dd>${drive.keys}</dd></div>
+      <div><dt>${labels.touchscreen}</dt><dd>${drive.touch}</dd></div>
+    </dl>
+  </section>`;
+}
+
+/** The drive itself. The car's colours and number plate come from viewer. */
+export function driveStage({ drive, viewer, labels }, media) {
+  const { paint, plate } = viewer;
+  const gauges = { rpm: drive.gauges?.rpm ?? DIALS.rpm.most, speed: drive.gauges?.speed ?? DIALS.speed.most, red: drive.gauges?.red };
+  return html`<dialog class="drive-stage" data-view="chase" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
+    data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-eye="${drive.eye.join(',')}" data-car="${drive.car && JSON.stringify(drive.car)}"
+    data-rpm-most="${gauges.rpm}" data-speed-most="${gauges.speed}" data-sound="${drive.engineSound && `./${drive.engineSound.file}`}" data-sound-rpm="${drive.engineSound?.rpm}">
+    <div class="stage-poster">${still(drive, media)}</div>
+    <canvas class="stage-canvas drive-canvas" tabindex="0" role="img" aria-label="${drive.alt}"></canvas>
+    <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
+    <div class="drive-hud" aria-hidden="true">
+      ${dial('rpm', DIALS.rpm, { most: gauges.rpm, every: 1000, label: 1000, red: gauges.red, unit: labels.rpm, reading: 'drive-gear' })}
+      ${dial('speed', DIALS.speed, { most: gauges.speed, every: 20, label: 40, unit: labels.kmh, reading: 'drive-kmh' })}
+    </div>
+    <div class="drive-touch" aria-hidden="true">
+      <div class="drive-steer"><span class="drive-knob"></span></div>
+      <button class="drive-pedal" type="button" tabindex="-1" data-pedal="brake">${labels.brake}</button>
+      <button class="drive-pedal" type="button" tabindex="-1" data-pedal="gas">${labels.gas}</button>
+    </div>
+    <p class="stage-hint drive-hint"><span class="hint-keys">${drive.keys}</span><span class="hint-touch">${drive.touch}</span></p>
+    <div class="drive-tools">
+      <button class="drive-tool" type="button" data-tool="camera" aria-pressed="false" title="${labels.camera}" aria-label="${labels.camera}">${icons.camera}</button>
+      <button class="drive-tool" type="button" data-tool="sound" aria-pressed="false" title="${labels.mute}" aria-label="${labels.mute}">${icons.sound}</button>
+      <button class="drive-tool" type="button" data-tool="reset" title="${labels.reset}" aria-label="${labels.reset}">${icons.reset}</button>
+    </div>
+    <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
+  </dialog>`;
+}
+
+/**
+ * A round dial like the car's own, drawn at build time. Its needle points at nought and is
+ * turned by the game. reading: the class of the number shown in it (the gear or the speed).
+ */
+function dial(name, { from, to }, { most, every, label, red, unit, reading }) {
+  const at = (value, radius) => {
+    const angle = ((from + ((to - from) * value) / most) * Math.PI) / 180;
+    return `${(Math.cos(angle) * radius).toFixed(1)} ${(-Math.sin(angle) * radius).toFixed(1)}`;
+  };
+  const ticks = [];
+  for (let value = 0; value <= most + 1e-6; value += every / 2) {
+    const major = Math.abs(value / every - Math.round(value / every)) < 1e-6;
+    ticks.push(`M${at(value, 91)}L${at(value, major ? 78 : 85)}`);
+  }
+  const numbers = [];
+  for (let value = 0; value <= most + 1e-6; value += label) numbers.push([value / (name === 'rpm' ? 1000 : 1), at(value, 63)]);
+  const span = (((to - from) * (most - (red ?? most))) / most);
+  return html`<svg class="drive-dial" data-dial="${name}" viewBox="-100 -100 200 200">
+    <circle class="dial-face" r="99" />
+    ${red && html`<path class="dial-red" d="M${at(red, 94)}A94 94 0 ${Math.abs(span) > 180 ? 1 : 0} 1 ${at(most, 94)}" />`}
+    <path class="dial-ticks" d="${ticks.join('')}" />
+    ${numbers.map(([text, place]) => html`<text x="${place.split(' ')[0]}" y="${place.split(' ')[1]}">${text}</text>`)}
+    <text class="dial-unit" y="${name === 'rpm' ? 30 : 60}">${unit}</text>
+    <text class="dial-reading ${reading}" y="${name === 'rpm' ? 62 : 36}"></text>
+    <g class="needle"><path d="M${at(0, -14)}L${at(0, 82)}" /></g>
+    <circle class="dial-cap" r="8" />
+  </svg>`;
+}
+
+const icon = (paths) => html`<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const icons = {
+  camera: icon(html`<path d="M3 7.5h12v9H3zM15 10.5l6-3v9l-6-3" />`),
+  sound: icon(html`<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path class="sound-on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="sound-off" d="m16 9.5 5 5m0-5-5 5" />`),
+  reset: icon(html`<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" />`),
+};

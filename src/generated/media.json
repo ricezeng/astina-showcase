@@ -270,6 +270,28 @@
     1600
    ],
    "placeholder": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADwBACdASoUABkAPu1oq0+ppiOiMBgIATAdiWcAz2QRT4Rk7IwW/wkfV8L3u91SBAAA/uvt9+uYdBn+b9rLkBFNmM/mbpTWIT46VBiV1Prw9x7JRssCPndg840OPD2uS77rbwG1XEBy2zrs4jCw1cAA"
+  },
+  "drive/road-wide": {
+   "width": 2400,
+   "height": 1350,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAABQBACdASoUAAsAPu1iqU2ppaOiMAgBMB2JQBdkERg/whc5haQ3fyNksk2AAP7D+WcCMKZdeGYLC6D77A8txrZMhZ+Uv+qfz8VAECUJ9oAcfQeoQd+NTaO78IFdMyWQKYAAAA=="
+  },
+  "drive/road-tall": {
+   "width": 2400,
+   "height": 3000,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAAAQBQCdASoUABkAPtFUoE2oJKMiN+gBABoJYwC7ADJQkI9wkoCDPSPhzmvMaQwogBAAAP6ub32xfo3Ui8j9zvOG6pqbkUDUsGHPdBHjWFth0+poN3qfeHYk5KFx89nfU5PFGs8CSa+iG/oN4F0ipZgCZ0JwsB8uBlMzmKkxqbxFsPs1KR3iQQKAAAA="
   }
  },
  "videos": {

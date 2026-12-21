@@ -1,0 +1,390 @@
+/* ---------------------------------------------------------------- on the page */
+
+.drive-text {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  color: var(--muted);
+}
+
+.drive-front {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin: clamp(1.75rem, 4vw, 3rem) calc(var(--gutter) * -1) 0;
+}
+
+.drive-front picture {
+  display: block;
+  width: 100%;
+}
+
+.drive-front img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 86svh;
+  object-fit: cover;
+}
+
+.drive-open {
+  position: absolute;
+  bottom: 8%;
+  padding: 0.875rem 2.25rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.drive-open:hover {
+  background: color-mix(in oklab, var(--accent) 80%, #fff);
+}
+
+.drive-how {
+  display: grid;
+  gap: 1.25rem clamp(1.25rem, 4vw, 3rem);
+  max-width: 64rem;
+  margin-top: 1.75rem;
+  color: var(--muted);
+}
+
+.drive-how dt {
+  margin-bottom: 0.25rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (min-width: 720px) {
+  .drive-how {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+/* ---------------------------------------------------------------- the drive */
+
+.drive-stage {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: var(--background);
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A plain box: in a grid, the row would grow to the image's own height on wide screens. */
+.drive-stage .stage-poster {
+  display: block;
+}
+
+.drive-stage .stage-poster picture,
+.drive-stage .stage-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The still fills the screen, as the live picture does: see lens() in game.js. */
+.drive-stage .stage-poster img {
+  object-fit: cover;
+}
+
+.drive-canvas {
+  cursor: default;
+}
+
+.drive-canvas:active {
+  cursor: default;
+}
+
+/* The picture takes the keyboard as soon as the drive opens; a ring round the whole screen would say nothing. */
+.drive-canvas:focus-visible {
+  outline: none;
+}
+
+/* Everything on top of the picture waits until the drive is ready. */
+.drive-hud,
+.drive-tools,
+.drive-touch {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.is-ready .drive-hud {
+  opacity: 1;
+}
+
+.is-ready .drive-tools,
+.is-ready .drive-touch {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* From the driver's seat the car's own gauges show the revs and speed. */
+.is-ready[data-view='seat'] .drive-hud {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- dials */
+
+.drive-hud {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.375rem;
+}
+
+.drive-dial {
+  width: clamp(6.75rem, 10vw, 8.75rem);
+  height: auto;
+  overflow: visible;
+}
+
+.dial-face {
+  fill: color-mix(in srgb, #08090b 74%, transparent);
+  stroke: color-mix(in srgb, #fff 16%, transparent);
+  stroke-width: 1.5;
+}
+
+.dial-ticks {
+  fill: none;
+  stroke: #e9ebee;
+  stroke-width: 2.5;
+}
+
+.dial-red {
+  fill: none;
+  stroke: #c23a2c;
+  stroke-width: 6;
+}
+
+.drive-dial text {
+  fill: #f0f2f4;
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.drive-dial .dial-unit {
+  fill: #b9bec5;
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+.drive-dial .dial-reading {
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+
+.needle {
+  will-change: transform;
+}
+
+.needle path {
+  stroke: #f2f3f5;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.dial-cap {
+  fill: #08090a;
+  stroke: #3a3d42;
+  stroke-width: 1.5;
+}
+
+/* ---------------------------------------------------------------- camera, sound, reset */
+
+.drive-tools {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.5rem;
+}
+
+.drive-tool {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--background) 60%, transparent);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.drive-tool:hover {
+  background: var(--line);
+}
+
+.drive-tool[data-tool='camera'][aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.drive-tool .sound-off,
+.drive-tool[aria-pressed='true'] .sound-on {
+  display: none;
+}
+
+.drive-tool[aria-pressed='true'] .sound-off {
+  display: inline;
+}
+
+/* ---------------------------------------------------------------- hints */
+
+/* At the top, between the buttons, clear of the dials. */
+.drive-hint {
+  top: calc(0.875rem + env(safe-area-inset-top));
+  bottom: auto;
+  max-width: min(46rem, 100% - 24rem);
+  padding: 0.5rem 1rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--background) 62%, transparent);
+  color: color-mix(in oklab, var(--text) 88%, var(--background));
+  font-size: 0.9375rem;
+}
+
+.drive-hint .hint-touch {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- touch: steer on the left, pedals on the right */
+
+.drive-touch {
+  display: none;
+}
+
+.drive-steer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 50%;
+  height: 70%;
+  touch-action: none;
+}
+
+/* Where the finger went down, and how far it has slid. */
+.drive-knob {
+  position: absolute;
+  left: var(--from, 6rem);
+  bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  width: 4rem;
+  height: 4rem;
+  margin-left: -2rem;
+  border: 2px solid color-mix(in srgb, #fff 45%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--background) 35%, transparent);
+  translate: calc(var(--steer, 0) * min(90px, 12vw)) 0;
+}
+
+.drive-knob::before,
+.drive-knob::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-top: 2px solid color-mix(in srgb, #fff 55%, transparent);
+  border-left: 2px solid color-mix(in srgb, #fff 55%, transparent);
+  translate: 0 -50%;
+}
+
+.drive-knob::before {
+  left: -1.25rem;
+  rotate: -45deg;
+}
+
+.drive-knob::after {
+  right: -1.25rem;
+  rotate: 135deg;
+}
+
+.drive-steer:not(.is-held) .drive-knob {
+  transition: translate 0.15s;
+}
+
+.drive-pedal {
+  position: absolute;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: end center;
+  width: 5.25rem;
+  height: 6.5rem;
+  padding-bottom: 0.75rem;
+  border: 1px solid color-mix(in srgb, #fff 28%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--background) 50%, transparent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  touch-action: none;
+  transition: background-color 0.1s;
+}
+
+.drive-pedal[data-pedal='gas'] {
+  right: calc(1rem + env(safe-area-inset-right));
+  height: 8.25rem;
+}
+
+.drive-pedal[data-pedal='brake'] {
+  right: calc(7rem + env(safe-area-inset-right));
+}
+
+.drive-pedal.is-pressed {
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+@media (pointer: coarse) {
+  .drive-touch {
+    display: block;
+  }
+
+  .drive-hint .hint-keys {
+    display: none;
+  }
+
+  .drive-hint .hint-touch {
+    display: inline;
+  }
+
+  /* The bottom of the screen is for the thumbs: the hint and dials go higher. */
+  .drive-hint {
+    top: calc(7rem + env(safe-area-inset-top));
+    max-width: calc(100% - 2rem);
+  }
+
+  .drive-hud {
+    top: calc(0.75rem + env(safe-area-inset-top));
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  .drive-dial {
+    width: 4.75rem;
+  }
+
+  .drive-dial .dial-reading {
+    font-size: 26px;
+  }
+}
+
+/* A phone held upright: the dials go below the buttons at the top. */
+@media (pointer: coarse) and (orientation: portrait) {
+  .drive-hud {
+    top: calc(4rem + env(safe-area-inset-top));
+  }
+
+  .drive-hint {
+    top: calc(10rem + env(safe-area-inset-top));
+  }
+}

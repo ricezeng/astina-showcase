@@ -229,6 +229,80 @@
         }
       }
     },
+    "drive": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Drive: the car on a made-up coast road, with keyboard and touch controls. It uses the paint and number plate in viewer.",
+      "required": ["title", "poster", "alt", "model", "eye", "keys", "touch"],
+      "properties": {
+        "nav": { "type": "string", "description": "Link text in the menu" },
+        "title": { "$ref": "#/definitions/text" },
+        "text": { "type": "string" },
+        "poster": {
+          "$ref": "#/definitions/image",
+          "description": "Stills of the start of the drive, without -wide and -tall. See README.md, Drive."
+        },
+        "alt": { "$ref": "#/definitions/text", "description": "What the still shows, for people who can't see it" },
+        "model": {
+          "type": "string",
+          "pattern": "^models/[^/]+\\.glb$",
+          "description": "A lighter copy of the 3D car, in public/models. See scripts/model/README.md."
+        },
+        "eye": { "$ref": "#/definitions/point", "description": "The driver's eyes, for the view from the seat" },
+        "keys": { "$ref": "#/definitions/text", "description": "How to drive with a keyboard" },
+        "touch": { "$ref": "#/definitions/text", "description": "How to drive on a touch screen" },
+        "car": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Figures for the handling. Any left out are those of a 1997 Mazda 323 Astina 1.8.",
+          "properties": {
+            "mass": { "type": "number", "minimum": 400, "maximum": 4000, "description": "kg, with a driver" },
+            "power": { "type": "number", "minimum": 10, "maximum": 1000, "description": "kW" },
+            "powerRpm": { "type": "number", "minimum": 1000, "maximum": 12000, "description": "Where the power is greatest" },
+            "torque": { "type": "number", "minimum": 10, "maximum": 2000, "description": "Nm" },
+            "torqueRpm": { "type": "number", "minimum": 1000, "maximum": 12000, "description": "Where the torque is greatest" },
+            "redline": { "type": "number", "minimum": 3000, "maximum": 12000, "description": "The highest revs" },
+            "gears": {
+              "type": "array",
+              "items": { "type": "number", "exclusiveMinimum": 0 },
+              "minItems": 3,
+              "maxItems": 8,
+              "description": "Gear ratios, first gear first"
+            },
+            "final": { "type": "number", "exclusiveMinimum": 0, "description": "Final drive ratio" }
+          }
+        },
+        "gauges": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The dials on the screen. The ones in the 3D dashboard are drawn in src/three/textures.js.",
+          "properties": {
+            "rpm": { "type": "number", "minimum": 1000, "description": "The rev counter's highest mark" },
+            "speed": { "type": "number", "minimum": 60, "description": "The speedo's highest mark, in km/h" },
+            "red": { "type": "number", "minimum": 1000, "description": "Where the red on the rev counter starts" }
+          }
+        },
+        "engineSound": {
+          "description": "A recording of the engine running at steady revs, played faster or slower to follow them. Leave it null for a made-up sound.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "rpm"],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^[^/].*\\.(mp3|m4a|ogg|wav)$",
+                  "description": "A short sound that loops smoothly, in public/, such as sounds/engine.m4a"
+                },
+                "rpm": { "type": "number", "minimum": 500, "maximum": 12000, "description": "The revs it was recorded at" }
+              }
+            }
+          ]
+        }
+      }
+    },
     "story": {
       "type": "object",
       "additionalProperties": false,
@@ -295,7 +369,17 @@
         "lookHint",
         "loading",
         "hint",
-        "no3d"
+        "no3d",
+        "drive",
+        "keyboard",
+        "touchscreen",
+        "gas",
+        "brake",
+        "camera",
+        "mute",
+        "reset",
+        "rpm",
+        "kmh"
       ],
       "properties": {
         "pauseVideo": { "$ref": "#/definitions/text" },
@@ -311,7 +395,17 @@
         "lookHint": { "$ref": "#/definitions/text" },
         "loading": { "$ref": "#/definitions/text" },
         "hint": { "$ref": "#/definitions/text" },
-        "no3d": { "$ref": "#/definitions/text" }
+        "no3d": { "$ref": "#/definitions/text" },
+        "drive": { "$ref": "#/definitions/text", "description": "The button that starts the drive" },
+        "keyboard": { "$ref": "#/definitions/text" },
+        "touchscreen": { "$ref": "#/definitions/text" },
+        "gas": { "$ref": "#/definitions/text" },
+        "brake": { "$ref": "#/definitions/text" },
+        "camera": { "$ref": "#/definitions/text" },
+        "mute": { "$ref": "#/definitions/text" },
+        "reset": { "$ref": "#/definitions/text" },
+        "rpm": { "$ref": "#/definitions/text", "description": "Under the numbers on the rev counter" },
+        "kmh": { "$ref": "#/definitions/text", "description": "Under the numbers on the speedo" }
       }
     }
   }

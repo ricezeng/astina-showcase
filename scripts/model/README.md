@@ -32,7 +32,7 @@ The other files there are shared tools. `data/` holds the measured body surface,
 
 ## A lighter version for a game
 
-After a build, make a version with about a fifth of the triangles:
+Drive uses it, and the drift game will. After a build, make a version with about a fifth of the triangles:
 
 ```
 node pack.mjs work/final.glb ../../public/models/astina-game.glb 0.1

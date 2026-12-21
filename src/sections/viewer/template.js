@@ -70,7 +70,7 @@ function card(part, i, labels, media) {
 }
 
 /** A wide still, and a tall one for phones held upright. */
-function still({ poster, alt }, media) {
+export function still({ poster, alt }, media) {
   return html`<picture>
     <source media="(orientation: portrait)" ${sources(`${poster}-tall`, media)} />
     <img ${sources(`${poster}-wide`, media)} src="${file(`${poster}-wide`, 1200)}" alt="${alt}" loading="lazy" decoding="async" />
@@ -83,7 +83,7 @@ function panorama(settings, media) {
   return media.images[settings.image].widths.map((width) => `${file(settings.image, width)} ${width}`).join(', ');
 }
 
-const cross = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>`;
+export const cross = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>`;
 const planned = (part) => part.status === 'coming-soon' && html`data-planned`;
 const numbers = (point) => point?.join(',');
 const file = (name, width) => `./media/${name}-${width}.webp`;

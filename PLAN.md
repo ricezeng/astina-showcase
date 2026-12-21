@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer) and 3 (Step inside) are done. Next: step 4, Drive.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Next, when you want it: the drift game.
 
 Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. A drift game with the same car comes later.
 
@@ -32,10 +32,11 @@ One scrolling page. The 3D car, Inside and Drive open full-screen from it.
 
 **Step inside.** Drag to look around the modelled cabin from the driver's seat, and pinch or scroll to zoom. Four hotspots turn your head to the steering wheel, gauges, gear lever and seats, with photos of the real ones. A button steps out to the whole car and back in. A 360° photo can replace the modelled cabin with one line in `content.json`; this is tested with a render of the cabin.
 
-**Drive.** A loop of about 2 km: cliff road, then an S-bend bridge over the water based on Sea Cliff Bridge.
-- Keyboard: arrows or WASD, C for camera, M for mute. Touch: steer on the left, pedals on the right.
-- The dash copies your real gauges: tacho to 8,000, speedo to 240.
-- Simple arcade handling with automatic shifting, so no physics library is needed.
+**Drive.** A loop of 2.1 km: a cliff road above the sea, a 520 m bridge over the water in the style of Sea Cliff Bridge, and a road back through the bush. All of it is made in the browser, so only the code and a lighter copy of the car (1 MB) are downloaded.
+- Keyboard: arrows or WASD, Space for the handbrake, C for the camera, M for sound, R to get back on the road. Touch: slide to steer on the left, pedals on the right.
+- Chase camera, or the driver's seat, where the needles move on the car's own gauges: tacho to 8,000 with red from 7,000, speedo to 240, white needles as in your photo.
+- Simple arcade handling with an automatic gearbox, so no physics library is needed. From the car's figures: 0–100 km/h in about 11 s, 206 km/h flat out.
+- Engine, tyre and wind sounds made in the browser. A recording of the real engine can replace the engine sound.
 
 **Look.** Dark and minimal, with colours from the car: the deep navy of the paint in shade for the background, pale green for anything clickable (after the flecks), tail-light red for the LIVE badge only. One self-hosted font.
 
@@ -78,7 +79,7 @@ All text, media, colours and hotspots live in one file. Shortened example:
     ]
   },
   "interior": { "panorama": null },
-  "drive": { "scene": "coastal-bridge", "sounds": null },
+  "drive": { "model": "models/astina-game.glb", "car": { "power": 92, "torque": 160, "gears": [3.307, 1.833, 1.31, 1.03, 0.795] }, "engineSound": null },
   "story": { "title": "Build story", "events": [{ "date": "1997-11", "title": "Built in Japan" }] },
   "gallery": { "title": "Gallery", "photos": [{ "image": "gallery/wing", "alt": "Close rear view of the hatch wing" }] }
 }
@@ -105,13 +106,14 @@ car-showcase/
 │  └─ model/                builds the 3D car
 ├─ public/
 │  ├─ media/                hero, gallery, story, viewer, then interior, audio
-│  └─ models/               astina.glb
+│  └─ models/               astina.glb, and astina-game.glb for Drive
 └─ src/
    ├─ page.js               builds the HTML from content.json at build time
    ├─ main.js               starts each section's behaviour
    ├─ lib/  styles/  fonts/
    ├─ sections/             one folder each: hero, viewer (with Step inside), story, gallery, then drive
    └─ three/                shared 3D code, downloaded only when a 3D part is opened
+      └─ world/             the coast road, land, bridge, sea and sky for Drive
 ```
 
 ## 5. Media rules
@@ -126,14 +128,14 @@ car-showcase/
 
 | Item | Target | Measured |
 |---|---|---|
-| Code on first load | Under 80 KB | 63 KB |
+| Code on first load | Under 80 KB | 67 KB |
 | Hero, wide | Under 8 MB | 4.3 MB WebM, 6.6 MB MP4 |
 | Hero, phone | Under 3 MB | 2.0 MB WebM, 2.7 MB MP4 |
 | Gallery photo, 1600 px wide | Under 250 KB | Most are under. Two busy ones are up to 400 KB |
-| 3D code, when a 3D part opens | Under 150 KB | 179 KB. Over target: the detailed model needs a loader and an unpacker |
-| 3D car | Under 5 MB | 2.7 MB for 360,000 triangles |
+| 3D code, when a 3D part opens | Under 150 KB | 183 KB for the 3D car, 194 KB for Drive. Over target: the detailed model needs a loader and an unpacker |
+| 3D car | Under 5 MB | 2.7 MB for 360,000 triangles. Drive's lighter copy: 1 MB for 79,000 |
 | 360° photo, 4096 px | Under 900 KB | Not taken yet. A render of the cabin: 180 KB |
-| Frame rate | 60 fps on this Mac and an iPhone 16 | 60 fps outside and in the seat on this Mac: in a full desktop window at retina resolution, and in a phone-size window with the processor slowed four times. Not yet tested on a real phone |
+| Frame rate | 60 fps on this Mac and an iPhone 16 | 60 fps outside and in the seat on this Mac: in a full desktop window at retina resolution, and in a phone-size window with the processor slowed four times. Driving: 60 fps behind the car and in the seat, at desk and retina sizes. Not yet tested on a real phone |
 
 It lowers its resolution by itself on devices that can't keep up.
 
@@ -163,8 +165,8 @@ Dark glossy paint scans badly: only 4% of the test points landed on the car.
 None of this holds up the build.
 
 - Timeline dates: when you bought the car, when it was repainted, when the steering wheel went in. Undated events stay hidden.
-- 360° interior photo, engine sound and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
-- A check of the engine figures. They come from listings for the 1.8-litre car.
+- 360° interior photo, an engine recording (Drive uses a made-up sound until then) and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
+- A check of the engine figures. They come from listings for the 1.8-litre car. Drive also uses the gear ratios and weight, which are close estimates: change them under `drive.car` if you know the real ones.
 - Free disk space: under 5 GB is left on this Mac.
 
 ## 10. Risks

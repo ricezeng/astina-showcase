@@ -2,10 +2,10 @@ import { CanvasTexture, ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace } fr
 
 // Patterns drawn in the browser, so there are no image files to download.
 
-/** Every pattern as a function that draws it on first use. */
-export const drawn = ({ plate }) => ({
+/** Every pattern as a function that draws it on first use. liveGauges: leave the rev counter and speedo needles out, for the shader to draw. */
+export const drawn = ({ plate, liveGauges = false }) => ({
   cloth: once(cloth),
-  gauges: once(gauges),
+  gauges: once(() => gauges(liveGauges)),
   panel: once(panel),
   plate: once(() => numberPlate(plate)),
   lamp: once(lampGlass),
@@ -17,13 +17,13 @@ function once(draw) {
   return () => (texture ??= draw());
 }
 
-function canvas(width, height) {
+export function canvas(width, height) {
   const element = Object.assign(document.createElement('canvas'), { width, height });
   return [element, element.getContext('2d')];
 }
 
 /** size: how many metres one tile covers. Leave it out for pictures that fit the part exactly. */
-function texture(element, { size, colour = true } = {}) {
+export function texture(element, { size, colour = true } = {}) {
   const result = new CanvasTexture(element);
   result.wrapS = result.wrapT = size ? RepeatWrapping : ClampToEdgeWrapping;
   if (size) result.repeat.set(1 / size, 1 / size);
@@ -32,7 +32,7 @@ function texture(element, { size, colour = true } = {}) {
   return result;
 }
 
-function randomFrom(seed) {
+export function randomFrom(seed) {
   let value = seed;
   return () => (value = (value * 16807) % 2147483647) / 2147483647;
 }
@@ -186,8 +186,19 @@ function numberPlate({ text = '', side = '' } = {}) {
   return texture(element);
 }
 
+/**
+ * The rev counter and speedo: centre and radius in metres on the face of the cluster, and the
+ * angles of their lowest and highest marks in degrees, anticlockwise from pointing right.
+ */
+export const DIALS = {
+  rpm: { x: -0.125, y: 0.012, radius: 0.046, from: 225, to: -45, most: 8000 },
+  speed: { x: -0.015, y: 0.012, radius: 0.05, from: 235, to: -55, most: 240 },
+};
+const NEEDLE = '#f2f3f5'; // white, as in the photo of the real gauges
+const CAP = '#08090a';
+
 /** Instrument cluster. The dials sit where the rings are in the model. */
-function gauges() {
+function gauges(live) {
   const width = 1760;
   const height = 680;
   const metre = width / 0.44;
@@ -232,17 +243,19 @@ function gauges() {
       g.font = `500 ${r * 0.115}px Archivo, Arial, sans-serif`;
       g.fillText(unit, cx, cy + r * unitAt);
     }
+    if (needle === null) return; // drawn by the shader instead
     g.lineCap = 'round';
-    line('#e8552f', 0.035, point(needle, -0.16), point(needle, 0.8));
+    line(NEEDLE, 0.035, point(needle, -0.16), point(needle, 0.8));
     g.lineCap = 'butt';
-    g.fillStyle = '#08090a';
+    g.fillStyle = CAP;
     g.beginPath();
     g.arc(cx, cy, r * 0.13, 0, 7);
     g.fill();
   }
 
-  dial({ x: -0.125, y: 0.012, radius: 0.046, marks: [0, 1, 2, 3, 4, 5, 6, 7, 8], red: 6.5 / 8, unit: 'x1000 r/min', text: 0.2 });
-  dial({ x: -0.015, y: 0.012, radius: 0.05, marks: Array.from({ length: 13 }, (_, i) => i * 20), from: 235, to: -55, unit: 'km/h', unitAt: 0.62, text: 0.125, ring: 0.7 });
+  const still = live ? null : 0;
+  dial({ ...DIALS.rpm, marks: [0, 1, 2, 3, 4, 5, 6, 7, 8], red: 7 / 8, unit: 'x1000 r/min', text: 0.2, needle: still });
+  dial({ ...DIALS.speed, marks: Array.from({ length: 13 }, (_, i) => i * 20), unit: 'km/h', unitAt: 0.62, text: 0.125, ring: 0.7, needle: still });
   dial({ x: 0.098, y: 0.034, radius: 0.027, marks: ['E', '', 'F'], to: 45, needle: 0.55, text: 0.28, ring: 0.6 });
   dial({ x: 0.098, y: -0.022, radius: 0.027, marks: ['C', '', 'H'], to: 45, needle: 0.45, text: 0.28, ring: 0.6 });
   g.strokeStyle = '#23262b';

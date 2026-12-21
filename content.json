@@ -156,6 +156,29 @@
     ]
   },
 
+  "drive": {
+    "nav": "Drive",
+    "title": "Take it for a drive",
+    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The handling is simple and the gearbox shifts for you, so anyone can drive it.",
+    "poster": "drive/road",
+    "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
+    "model": "models/astina-game.glb",
+    "eye": [-0.35, 1.15, -0.25],
+    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road.",
+    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right.",
+    "car": {
+      "mass": 1150,
+      "power": 92,
+      "powerRpm": 6000,
+      "torque": 160,
+      "torqueRpm": 4000,
+      "redline": 7000,
+      "gears": [3.307, 1.833, 1.31, 1.03, 0.795],
+      "final": 4.105
+    },
+    "gauges": { "rpm": 8000, "speed": 240, "red": 7000 },
+    "engineSound": null
+  },
   "story": {
     "nav": "Story",
     "title": "Build story",
@@ -252,6 +275,16 @@
     "close": "Close",
     "previous": "Previous photo",
     "next": "Next photo",
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "drive": "Drive",
+    "keyboard": "With a keyboard",
+    "touchscreen": "On a phone or tablet",
+    "gas": "Gas",
+    "brake": "Brake",
+    "camera": "Change camera",
+    "mute": "Sound on or off",
+    "reset": "Back on the road",
+    "rpm": "x1000 r/min",
+    "kmh": "km/h"
   }
 }

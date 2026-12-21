@@ -1,5 +1,5 @@
-import { Color, FrontSide, MeshPhysicalMaterial, Vector3 } from 'three';
-import { drawn } from './textures.js';
+import { Color, FrontSide, MeshPhysicalMaterial, Vector2 } from 'three';
+import { DIALS, drawn } from './textures.js';
 
 // Finishes for the parts of the car, by the material names in the model file.
 // A model with other names keeps the materials it came with.
@@ -79,11 +79,15 @@ const FINISHES = {
   white: { color: '#a9a9a5', roughness: 0.3, clearcoat: 0.8 },
 };
 
-/** Makes the finishes for one car. cabinLight rises when the camera is inside. */
-export function createFinishes({ paint, flecks, plate }) {
+/**
+ * Makes the finishes for one car. cabinLight rises when the camera is inside. With
+ * liveGauges, needles.value holds where the rev counter and speedo point, 0 to 1 of their dials.
+ */
+export function createFinishes({ paint, flecks, plate, liveGauges = false }) {
   const made = new Map();
-  const textures = drawn({ plate });
+  const textures = drawn({ plate, liveGauges });
   const cabinLight = { value: 0.12 };
+  const needles = { value: new Vector2() };
   const fleckColour = { value: new Color(flecks ?? '#ffffff') };
 
   function finish(material, inside) {
@@ -103,16 +107,47 @@ export function createFinishes({ paint, flecks, plate }) {
       material.normalScale.set(ribs, ribs);
     }
     const speckled = name === 'paint' && Boolean(flecks);
+    const live = name === 'gauges' && liveGauges;
     if (name === 'paint') material.color.set(paint);
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { cabinLight, fleckColour });
+      Object.assign(shader.uniforms, { cabinLight, fleckColour, needles });
       addShading(shader, { inside, speckled });
+      if (live) addNeedles(shader);
     };
-    material.customProgramCacheKey = () => `${inside}${speckled}`;
+    material.customProgramCacheKey = () => `${inside}${speckled}${live}`;
     return material;
   }
 
-  return { finish, cabinLight };
+  return { finish, cabinLight, needles };
+}
+
+/** The rev counter and speedo needles, drawn sharp at any distance where the dials are on the gauges picture. */
+function addNeedles(shader) {
+  const glsl = (n) => n.toFixed(5);
+  const colour = (hex) => new Color(hex).toArray().map(glsl).join(', '); // linear, as the shader works
+  const dial = ({ x, y, radius, from, to }, share) =>
+    `needle(face, vec2(${glsl(x)}, ${glsl(y)}), ${glsl(radius)}, radians(${glsl(from)} + ${glsl(to - from)} * ${share}))`;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform vec2 needles;
+      // How much of this point a needle covers, and its cap: x is the needle, y the cap.
+      vec2 needle(vec2 face, vec2 centre, float radius, float angle) {
+        vec2 way = vec2(cos(angle), sin(angle));
+        vec2 from = face - centre;
+        float away = length(from - way * clamp(dot(from, way), -0.16 * radius, 0.8 * radius));
+        float pixel = fwidth(away) * 0.75;
+        float middle = length(from);
+        float capPixel = fwidth(middle) * 0.75;
+        return vec2(1.0 - smoothstep(0.0175 * radius - pixel, 0.0175 * radius + pixel, away), 1.0 - smoothstep(0.13 * radius - capPixel, 0.13 * radius + capPixel, middle));
+      }`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec2 face = vec2((vMapUv.x - 0.5) * 0.44, (vMapUv.y - 0.4) * 0.17); // metres across the face, as the picture is drawn
+        vec2 a = ${dial(DIALS.rpm, 'needles.x')};
+        vec2 b = ${dial(DIALS.speed, 'needles.y')};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${colour('#f2f3f5')}), max(a.x, b.x));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${colour('#08090a')}), max(a.y, b.y));
+      }`);
 }
 
 /** Uses the shading stored in the model (how much open space each point sees), and draws the flecks in the paint. */

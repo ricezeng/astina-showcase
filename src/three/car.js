@@ -12,7 +12,7 @@ const CABIN = /^(cabin|dash|steering)/;
 export async function loadCar(url, { onProgress, ...look }) {
   const [data] = await Promise.all([download(url, onProgress), document.fonts.load('700 20px Archivo')]);
   const { scene: car } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '');
-  const { finish, cabinLight } = createFinishes(look);
+  const { finish, cabinLight, needles } = createFinishes(look);
   car.traverse((mesh) => {
     if (!mesh.isMesh) return;
     const part = partOf(mesh, car);
@@ -22,7 +22,7 @@ export async function loadCar(url, { onProgress, ...look }) {
     // Glass last, and the lamp glass after what is behind it.
     if (mesh.material.transparent) mesh.renderOrder = part === 'ground' ? -1 : 1;
   });
-  return { car, cabinLight };
+  return { car, cabinLight, needles };
 }
 
 function partOf(mesh, car) {
