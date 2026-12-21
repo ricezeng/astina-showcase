@@ -227,6 +227,49 @@
     1600
    ],
    "placeholder": "data:image/webp;base64,UklGRhwCAABXRUJQVlA4WAoAAAAQAAAAEwAAGAAAQUxQSC4BAAABuYzofxjkaNt27NHzfopt29pA+lRZgpMynVl7A66dyliA09m2Nfi+733Gnv7+IyZgAij+lwoQRsCkH1EwkG8KhH1HYJpMiVxJb0yrTrxREOkbhlR5CvhZcSLXlC3DDhwhKtgIkGaUG527Oy8CDFLNCROk0SUBDKRcO4uGfM0Ei+bAlBGzJIIupUwagTDCBBCbgggT8t0grSqZdOT7zMZ0baqEqVFmTSxn3wMsml4lciTL4iKEHy8Eiq8kAaeadNgSKECEYCHSRCEmRpjkcPakz4Jzhzz58eXHV6hs/ojKIVk+eHbj3K5jzzTOXLnzAGce3DkMkum9V89evIJJUGh0cGJQCIRBsgEWOEAgKDTAt8AkBslGBAIBAAEkAkbACCPfFMgPS0T4Bb+WfUP4CVZQOCDIAAAAcAUAnQEqFAAZAD7tZKtOqaWkIigNUTAdiUAZmtaRaERb3VX6pl2lfHQnIlrSMgN0Hx55oAD52JUl9GhIozgGU5zb/0Kk2gKvoQxjuBD4PKoiVfIfOzS2BeNCKVgUXZI14WHlJ/uWUem370/PX9uInRn+bc6Kr4kcE1YZo18vwONLnnVG1WXll0YbdOXD/5+0RZ6wlMBZL25gJ8+sdxHsQ39lbLVXdkNDX7dIBHAzBCD/BjED/l73Nu4HnTTmawBJuuOJZaWoAAA="
+  },
+  "interior/gauges": {
+   "width": 1267,
+   "height": 464,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "placeholder": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACwAwCdASoUAAcAPu1iqU2ppaQiMAgBMB2JYwDG9CGr6I3i5z5giAD+HLk9ufOYoUOGNg/xqb+RHtp0G74xnq7Qmq309wtIAAA="
+  },
+  "interior/gear-lever": {
+   "width": 2570,
+   "height": 1513,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAADQAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JZwAAVKIMpVmY/NgK2AAA/szTmVVR3Pvy8Mrx11WVXWc/HS8iQVzTbQQnASTBBXufi6XRfLhzWFlzCe0Ni5kqJ2/HXKVWOdYJS8DJyFzdmyOHCafgeKeCCAAAAA=="
+  },
+  "interior/cabin-wide": {
+   "width": 2400,
+   "height": 1350,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADwAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JaQAAXi/bYhZNBI28/+AAAP7sGrBu3243VoFSlu28i8T6wSjW65T2VquYzKN+YBQLEdpeAAA="
+  },
+  "interior/cabin-tall": {
+   "width": 2400,
+   "height": 3000,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADwBACdASoUABkAPu1oq0+ppiOiMBgIATAdiWcAz2QRT4Rk7IwW/wkfV8L3u91SBAAA/uvt9+uYdBn+b9rLkBFNmM/mbpTWIT46VBiV1Prw9x7JRssCPndg840OPD2uS77rbwG1XEBy2zrs4jCw1cAA"
   }
  },
  "videos": {

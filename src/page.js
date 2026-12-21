@@ -3,21 +3,24 @@
 
 import { html } from './lib/html.js';
 import { hero } from './sections/hero/template.js';
-import { viewer } from './sections/viewer/template.js';
+import { interior, stage, viewer } from './sections/viewer/template.js';
 import { story } from './sections/story/template.js';
 import { gallery } from './sections/gallery/template.js';
 
+// [part of content.json, template, its address on the page if that differs]
 const SECTIONS = [
   ['viewer', viewer],
+  ['interior', interior, 'inside'], // uses the 3D car of the viewer
   ['story', story],
   ['gallery', gallery],
 ];
 
 export function renderPage(content, media) {
-  const sections = SECTIONS.filter(([id]) => content[id]);
-  const links = sections.map(([id]) => ({ id, text: content[id].nav ?? content[id].title }));
+  const sections = SECTIONS.filter(([id]) => content[id] && (id !== 'interior' || content.viewer));
+  const links = sections.map(([key, , id = key]) => ({ id, text: content[key].nav ?? content[key].title }));
   const body = html`${hero(content, media, links)}
     <main>${sections.map(([, template]) => template(content, media))}</main>
+    ${content.viewer && stage(content, media)}
     <footer class="footer"><span>${content.site.title}</span><a href="#top">${content.labels.backToTop}</a></footer>`;
   return { language: content.site.language, head: head(content, media), body: String(body) };
 }

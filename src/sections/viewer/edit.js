@@ -1,27 +1,43 @@
-import { MathUtils, Raycaster, Vector2, Vector3 } from 'three';
+import {
+  CubeCamera, HalfFloatType, MathUtils, Mesh, OrthographicCamera, PlaneGeometry, Raycaster, ShaderMaterial, Vector2,
+  Vector3, WebGLCubeRenderTarget,
+} from 'three';
 
 // Only with ?edit in the address. Click the car to get the numbers for a hotspot in
-// content.json, and save the stills that show before the 3D car has loaded.
+// content.json, and save the stills that show before the 3D car has loaded. In the
+// driver's seat it also saves a 360° picture of the modelled cabin.
 
-export function startEditing({ root, canvas, camera, controls, car, stage, scene, lenses }) {
+export function startEditing({ root, canvas, camera, controls, car, stage, scene, eye, look, lens, inside }) {
   const panel = document.createElement('form');
   panel.className = 'stage-edit';
   panel.innerHTML = `<p>Click the car, then copy the lines into content.json.</p><textarea rows="5" readonly></textarea>
-    <p><button type="button" data-copy>Copy</button> <button type="button" data-lens="wide">Save wide still</button> <button type="button" data-lens="tall">Save tall still</button></p>`;
+    <p><button type="button" data-copy>Copy</button> <button type="button" data-shape="wide">Save wide still</button> <button type="button" data-shape="tall">Save tall still</button>
+    <button type="button" data-round hidden>Save 360° picture</button></p>`;
   root.append(panel);
   const output = panel.querySelector('textarea');
+  const round = panel.querySelector('[data-round]');
   const list = (vector) => `[${vector.toArray().map((n) => Number(n.toFixed(3))).join(', ')}]`;
 
   let hit = null;
   const write = () => {
-    output.value = [
-      ...(hit ? [`"position": ${list(hit.point)},`, `"facing": ${list(hit.facing)},`] : []),
-      `"camera": ${list(camera.position)},`,
-      `"target": ${list(controls.target)}`,
-    ].join('\n');
+    const seat = inside();
+    round.hidden = !seat || !eye;
+    output.value = seat
+      ? [...(hit ? [`"position": ${list(hit.point)},`] : []), `"eye": ${list(eye)},`, `"look": ${list(look.direction().add(eye))},`, `"lens": ${Math.round(camera.fov)}`].join('\n')
+      : [
+          ...(hit ? [`"position": ${list(hit.point)},`, `"facing": ${list(hit.facing)},`] : []),
+          `"camera": ${list(camera.position)},`,
+          `"target": ${list(controls.target)}`,
+        ].join('\n');
   };
-  controls.addEventListener('change', write);
-  write();
+  // The camera moves in two ways, so this simply checks after every frame.
+  let seen = '';
+  (function watch() {
+    const now = camera.matrixWorld.elements.join() + inside();
+    if (now !== seen) write();
+    seen = now;
+    requestAnimationFrame(watch);
+  })();
 
   const ray = new Raycaster();
   let down = null;
@@ -36,29 +52,65 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
     write();
   });
 
-  /** A still with a see-through background, taken from where the camera is now. */
-  function still(name, width = 2400) {
-    const { shape, angle } = lenses[name];
-    const height = Math.round(width / shape);
+  /** Draws one picture at a given size, then puts the stage back. */
+  function snapshot(width, height, draw) {
     const { renderer } = stage;
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
-    camera.clearViewOffset();
-    camera.aspect = shape;
-    camera.fov = angle;
-    camera.updateProjectionMatrix();
     const { grain } = stage.scene.getObjectByName('floor').material.uniforms;
     grain.value = 0; // grain would make the file several times larger
-    renderer.render(stage.scene, camera);
+    draw(renderer);
     grain.value = 1;
     const picture = canvas.toDataURL('image/png');
     stage.resize();
     return picture;
   }
 
+  /** A still with a see-through background, taken from where the camera is now, with the lens of the stage. */
+  function still(shape, width = 2400) {
+    const aspect = shape === 'wide' ? 16 / 9 : 4 / 5;
+    const fov = lens(shape);
+    return snapshot(width, Math.round(width / aspect), (renderer) => {
+      camera.clearViewOffset();
+      Object.assign(camera, { aspect, fov });
+      camera.updateProjectionMatrix();
+      renderer.render(stage.scene, camera);
+    });
+  }
+
+  /** The view all round from the driver's eye, laid out like a photo from a 360° camera: the front in the middle. */
+  function seat360(width = 4096) {
+    const cube = new WebGLCubeRenderTarget(1536, { type: HalfFloatType });
+    const lens360 = new CubeCamera(0.03, 60, cube);
+    lens360.position.copy(eye);
+    lens360.update(stage.renderer, stage.scene);
+    const flat = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        uniforms: { map: { value: cube.texture } },
+        vertexShader: 'varying vec2 place; void main() { place = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `uniform samplerCube map; varying vec2 place;
+          void main() {
+            float across = (place.x - 0.5) * 6.2831853, up = (place.y - 0.5) * 3.1415927;
+            gl_FragColor = textureCube(map, vec3(-sin(across) * cos(up), sin(up), cos(across) * cos(up)));
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }),
+    );
+    const picture = snapshot(width, width / 2, (renderer) => renderer.render(flat, new OrthographicCamera()));
+    cube.dispose();
+    flat.geometry.dispose();
+    flat.material.dispose();
+    return picture;
+  }
+
+  const save = (name, picture) => Object.assign(document.createElement('a'), { download: name, href: picture }).click();
   panel.addEventListener('click', ({ target }) => {
-    if (target.dataset.lens) Object.assign(document.createElement('a'), { download: `poster-${target.dataset.lens}.png`, href: still(target.dataset.lens) }).click();
+    const { shape } = target.dataset;
+    if (shape) save(`poster-${inside() ? 'inside-' : ''}${shape}.png`, still(shape));
+    if ('round' in target.dataset) save('seat-360.png', seat360());
     if ('copy' in target.dataset) navigator.clipboard.writeText(output.value);
   });
-  window.editing = { still, scene, stage, camera, controls, car, Vector3, MathUtils };
+  window.editing = { still, seat360, scene, stage, camera, controls, car, look, Vector3, MathUtils };
 }

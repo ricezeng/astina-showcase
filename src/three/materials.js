@@ -64,7 +64,7 @@ const FINISHES = {
   cloth: { color: '#34353a', roughness: 0.97 },
   seatinsert: { color: '#ffffff', roughness: 0.96, map: 'cloth' },
   doorcloth: { color: '#26282d', roughness: 0.97 },
-  headliner: { color: '#a39a8d', roughness: 0.97 },
+  headliner: { color: '#8d877e', roughness: 0.97 },
   carpet: { color: '#1b1b1d', roughness: 1 },
   mat: { color: '#2f2e2b', roughness: 1 },
   belt: { color: '#141416', roughness: 0.8 },

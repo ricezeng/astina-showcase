@@ -105,6 +105,57 @@
     ]
   },
 
+  "interior": {
+    "nav": "Inside",
+    "title": "Step inside",
+    "text": "The cabin is modelled from photos too. Sit in the driver's seat and look all the way around.",
+    "poster": "interior/cabin",
+    "alt": "3D view from the driver's seat: the NRG steering wheel, the gauges and the dashboard",
+    "eye": [-0.35, 1.13, -0.27],
+    "look": [-0.35, 0.81, 0.62],
+    "panorama": null,
+    "hotspots": [
+      {
+        "id": "steering-wheel",
+        "title": "Steering wheel",
+        "text": "NRG RST-006BK on a BA boss kit, with a SAAS horn button.",
+        "image": "gallery/steering-wheel",
+        "alt": "Black NRG steering wheel with a yellow centre mark and a SAAS horn button",
+        "position": [-0.19, 0.79, 0.3],
+        "target": [-0.36, 0.8, 0.29],
+        "lens": 40
+      },
+      {
+        "id": "gauges",
+        "title": "Gauges",
+        "text": "Tacho to 8,000 rpm with the red zone from 7,000, speedo to 240 km/h, and fuel and temperature on the right.",
+        "note": "106,489 km on the odometer, 20 December 2026.",
+        "image": "interior/gauges",
+        "alt": "Tacho, speedo, fuel and temperature gauges, with 106,489 km on the odometer",
+        "position": [-0.372, 0.83, 0.596],
+        "lens": 24
+      },
+      {
+        "id": "gear-lever",
+        "title": "Gear lever",
+        "text": "Five-speed manual, with the handbrake just behind it.",
+        "image": "interior/gear-lever",
+        "alt": "Gear lever with a black boot, in front of the handbrake",
+        "position": [0, 0.665, 0.352],
+        "lens": 34
+      },
+      {
+        "id": "seats",
+        "title": "Seats",
+        "text": "Grey cloth, woven with darker tiles and small red, blue and green marks.",
+        "image": "gallery/seat-fabric",
+        "alt": "Dark seat fabric with small red, blue and green triangles in a net pattern",
+        "position": [0.365, 0.8, -0.37],
+        "lens": 40
+      }
+    ]
+  },
+
   "story": {
     "nav": "Story",
     "title": "Build story",
@@ -192,8 +243,11 @@
     "playVideo": "Play video",
     "comingSoon": "Coming soon",
     "explore": "Explore in 3D",
+    "stepInside": "Step inside",
+    "stepOut": "Step out",
     "loading": "Loading",
     "hint": "Drag to turn. Pinch or scroll to zoom.",
+    "lookHint": "Drag to look around. Pinch or scroll to zoom.",
     "no3d": "The 3D car didn't load. Close this and try again.",
     "close": "Close",
     "previous": "Previous photo",

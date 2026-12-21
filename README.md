@@ -45,6 +45,8 @@ Options for images. Boxes are `[left, top, right, bottom]` as fractions of the u
 | `turn` | Straightens by this many degrees, before cropping and hiding |
 | `at` | Takes a still from a video at this second |
 | `share` | Also makes the picture shown in link previews |
+| `widths` | The widths to make, in pixels, in place of 480, 800, 1200 and 1600 |
+| `maxKB` | Size limit for the largest width, 250 if left out. Smaller widths get a share by area |
 
 All processed files have their metadata removed, including GPS position.
 
@@ -67,6 +69,35 @@ Everything about it is under `viewer` in `content.json`: the info cards, the pai
 
 How this car was built, and how to change it: `scripts/model/README.md`.
 
+## Step inside
+
+The view from the driver's seat, under `interior` in `content.json`. It uses the cabin of the 3D car, so it needs `viewer` too. Visitors drag to look around and pinch or scroll to zoom. A button on the stage steps in and out of the car.
+
+| Setting | Does |
+|---|---|
+| `eye` | Where the driver's eyes are |
+| `look` | What the driver looks at first |
+| `hotspots` | The parts to point out. `position` is where the pin sits, `target` what the driver looks at if that isn't the pin, `lens` the angle of view |
+| `panorama` | A 360° photo shown in place of the modelled cabin, or `null` |
+
+**Place a hotspot.** As for the outside: open the cabin with `?edit`, click the part, look at it the way you want, and copy the lines.
+
+**Renew the still.** Save both stills in `?edit` while in the seat. They are called `poster-inside-wide.png` and `poster-inside-tall.png`. Move them to `scripts/model/` and run `npm run media`.
+
+**Add a 360° photo.**
+
+1. Take it from the driver's seat at head height, with the front of the camera towards the windscreen. Everything outside the windows shows too: take it where that's fine, or blur it with `hide`.
+2. Put it in `references/` and add a line to `scripts/media.config.json`. It is large, so it gets its own sizes:
+
+   ```json
+   { "out": "interior/seat-360", "from": "seat-360.jpg", "widths": [2048, 4096], "maxKB": 900 }
+   ```
+
+3. Run `npm run media` and set `"panorama": { "image": "interior/seat-360" }`.
+4. If the middle of the photo isn't straight ahead, add `"turn"`: how many degrees to the right of straight ahead it faces. 90 if it shows the right-hand door, -90 for the left.
+
+The photo must be equirectangular, twice as wide as it is high, as 360° cameras save it. It fades in over the modelled cabin once it has loaded, and the pins stay on it. `?edit` can also save a 360° render of the modelled cabin (`seat-360.png`) to try this out.
+
 ## Use it for another car
 
 1. Copy the project and empty `references/` and `public/media/`.
@@ -74,7 +105,7 @@ How this car was built, and how to change it: `scripts/model/README.md`.
 3. Put a 3D model of the car in `public/models/`.
 4. Run `npm run media`, then `npm run dev`.
 
-Leave out `viewer`, `story` or `gallery` in `content.json` to drop that section.
+Leave out `viewer`, `interior`, `story` or `gallery` in `content.json` to drop that section. `interior` needs `viewer`, as it uses the same 3D car.
 
 ## Where things are
 

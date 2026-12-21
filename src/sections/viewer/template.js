@@ -1,37 +1,58 @@
 import { html } from '../../lib/html.js';
 import { photo } from '../../lib/photo.js';
 
-// On the page: a still of the model and the list of parts. The dialog holds the live
-// version. Its code and the model are only downloaded when someone opens it.
+// On the page: stills of the 3D car, from outside and from the driver's seat, each with
+// its list of parts. The stage is a full-screen dialog with the live 3D car. Its code and
+// the model are only downloaded when someone opens it.
+
 export function viewer({ viewer, labels }, media) {
-  const { poster, view, paint, plate, hotspots } = viewer;
-  const still = html`<picture>
-    <source media="(orientation: portrait)" ${sources(`${poster}-tall`, media)} />
-    <img ${sources(`${poster}-wide`, media)} src="${file(`${poster}-wide`, 1200)}" alt="${viewer.alt}" loading="lazy" decoding="async" />
-  </picture>`;
+  return section(viewer, { id: 'viewer', mode: 'outside', first: 0, button: labels.explore, labels, media });
+}
 
-  return html`<section class="viewer" id="viewer">
-    <h2>${viewer.title}</h2>
-    ${viewer.text && html`<p class="viewer-text">${viewer.text}</p>`}
-    <div class="viewer-front">${still}<button class="viewer-open" type="button" data-open hidden>${labels.explore}</button></div>
-    <ol class="viewer-parts">${hotspots.map((part, i) => html`<li><button type="button" data-open="${i}" ${planned(part)}>
-      <span class="part-number">${i + 1}</span><span class="part-title">${part.title}</span>
-      ${part.status && html`<span class="part-status">${labels.comingSoon}</span>`}
-      <span class="part-text">${part.text}</span></button></li>`)}</ol>
+export function interior({ viewer, interior, labels }, media) {
+  return section(interior, { id: 'inside', mode: 'inside', first: viewer.hotspots.length, button: labels.stepInside, labels, media });
+}
 
-    <dialog class="viewer-stage" autofocus aria-label="${viewer.title}" data-model="./${viewer.model}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
-      data-paint="${paint.colour}" data-flecks="${paint.flecks}" data-plate="${plate?.text}" data-plate-side="${plate?.side}">
-      <div class="stage-poster">${still}</div>
-      <canvas class="stage-canvas" tabindex="0" role="img" aria-label="${viewer.alt}"></canvas>
-      <div class="stage-pins" aria-hidden="true">${hotspots.map((part, i) => html`<button class="pin" type="button" tabindex="-1" data-part="${i}" ${planned(part)}
-        data-position="${numbers(part.position)}" data-facing="${numbers(part.facing)}" data-camera="${numbers(part.camera)}" data-target="${numbers(part.target)}" data-via="${numbers(part.via)}" data-lens="${part.lens}"><span>${i + 1}</span></button>`)}</div>
-      <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
-      <p class="stage-hint">${labels.hint}</p>
-      <div class="stage-cards">${hotspots.map((part, i) => card(part, i, labels, media))}</div>
-      <ol class="stage-parts">${hotspots.map((part, i) => html`<li><button type="button" data-part="${i}" aria-pressed="false" ${planned(part)}><span class="part-number">${i + 1}</span>${part.title}</button></li>`)}</ol>
-      <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
-    </dialog>
+function section(part, { id, mode, first, button, labels, media }) {
+  const hotspots = part.hotspots ?? [];
+  return html`<section class="viewer viewer-${mode}" id="${id}">
+    <h2>${part.title}</h2>
+    ${part.text && html`<p class="viewer-text">${part.text}</p>`}
+    <div class="viewer-front">${still(part, media)}<button class="viewer-open" type="button" data-open="${mode}" hidden>${button}</button></div>
+    ${hotspots.length > 0 && html`<ol class="viewer-parts" style="--count:${hotspots.length}">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-part="${first + i}" ${planned(spot)}>
+      <span class="part-number">${i + 1}</span><span class="part-title">${spot.title}</span>
+      ${spot.status && html`<span class="part-status">${labels.comingSoon}</span>`}
+      <span class="part-text">${spot.text}</span></button></li>`)}</ol>`}
   </section>`;
+}
+
+/** The live 3D car. Its parts outside come first, then the ones in the cabin, numbered from 1 again. */
+export function stage({ viewer, interior, labels }, media) {
+  const { view, paint, plate } = viewer;
+  const outside = viewer.hotspots;
+  const seat = interior?.hotspots ?? [];
+  const pin = (spot, index, mode) => html`<button class="pin" type="button" tabindex="-1" data-part="${index}" data-for="${mode}" ${planned(spot)}
+    data-position="${numbers(spot.position)}" data-facing="${numbers(spot.facing)}" data-camera="${numbers(spot.camera)}" data-target="${numbers(spot.target)}" data-via="${numbers(spot.via)}" data-lens="${spot.lens}"><span>${number(index)}</span></button>`;
+  const number = (index) => (index < outside.length ? index + 1 : index - outside.length + 1);
+  const parts = (spots, mode, first) => html`<ol class="stage-parts" data-for="${mode}">${spots.map((spot, i) => html`<li><button type="button" data-part="${first + i}" aria-pressed="false" ${planned(spot)}><span class="part-number">${i + 1}</span>${spot.title}</button></li>`)}</ol>`;
+
+  return html`<dialog class="viewer-stage" data-mode="outside" autofocus aria-label="${viewer.title}" data-model="./${viewer.model}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
+    data-paint="${paint.colour}" data-flecks="${paint.flecks}" data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-alt-outside="${viewer.alt}"
+    ${interior && html`data-eye="${numbers(interior.eye)}" data-look="${numbers(interior.look)}" data-alt-inside="${interior.alt}" data-panorama="${panorama(interior.panorama, media)}" data-panorama-turn="${interior.panorama?.turn}"`}>
+    <div class="stage-poster" data-for="outside">${still(viewer, media)}</div>
+    ${interior && html`<div class="stage-poster" data-for="inside">${still(interior, media)}</div>`}
+    <canvas class="stage-canvas" tabindex="0" role="img" aria-label="${viewer.alt}"></canvas>
+    <div class="stage-pins" aria-hidden="true">${outside.map((spot, i) => pin(spot, i, 'outside'))}${seat.map((spot, i) => pin(spot, outside.length + i, 'inside'))}</div>
+    <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
+    <p class="stage-hint" data-for="outside">${labels.hint}</p>
+    ${interior && html`<p class="stage-hint" data-for="inside">${labels.lookHint}</p>`}
+    <div class="stage-cards">${[...outside, ...seat].map((spot, i) => card(spot, i, labels, media))}</div>
+    ${parts(outside, 'outside', 0)}
+    ${interior && parts(seat, 'inside', outside.length)}
+    ${interior && html`<button class="stage-switch" type="button" data-for="outside" data-go="inside">${labels.stepInside}</button>
+      <button class="stage-switch" type="button" data-for="inside" data-go="outside">${labels.stepOut}</button>`}
+    <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
+  </dialog>`;
 }
 
 function card(part, i, labels, media) {
@@ -46,6 +67,20 @@ function card(part, i, labels, media) {
     </div>
     <button class="card-close" type="button" aria-label="${labels.close}">${cross}</button>
   </article>`;
+}
+
+/** A wide still, and a tall one for phones held upright. */
+function still({ poster, alt }, media) {
+  return html`<picture>
+    <source media="(orientation: portrait)" ${sources(`${poster}-tall`, media)} />
+    <img ${sources(`${poster}-wide`, media)} src="${file(`${poster}-wide`, 1200)}" alt="${alt}" loading="lazy" decoding="async" />
+  </picture>`;
+}
+
+/** The sizes of a 360° photo, for the stage to pick from: "url width, url width". */
+function panorama(settings, media) {
+  if (!settings) return null;
+  return media.images[settings.image].widths.map((width) => `${file(settings.image, width)} ${width}`).join(', ');
 }
 
 const cross = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>`;

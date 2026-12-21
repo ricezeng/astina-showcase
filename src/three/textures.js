@@ -37,63 +37,65 @@ function randomFrom(seed) {
   return () => (value = (value * 16807) % 2147483647) / 2147483647;
 }
 
-/** Seat cloth: a loose grey net on black, with small red, blue and green fins where the lines meet. */
+/**
+ * Seat cloth, as in the close-up photo: a grey twill woven with rows of darker rounded
+ * tiles, every other row half a tile along, and one small red, blue or green mark in the
+ * lighter lines beside each tile.
+ */
 function cloth() {
   const size = 1024;
-  const count = 8;
+  const count = 8; // tiles across one tile of texture, which covers 20 cm
   const step = size / count;
   const [element, g] = canvas(size, size);
   const random = randomFrom(77);
-  const wrap = (i) => ((i % count) + count) % count;
-  const shifts = Array.from({ length: count * count }, () => [(random() - 0.5) * step * 0.34, (random() - 0.5) * step * 0.3]);
-  const knot = (i, j) => {
-    const [x, y] = shifts[wrap(j) * count + wrap(i)];
-    return [(i + 0.5) * step + x, (j + 0.5) * step + y];
-  };
-  const each = (draw) => {
-    for (let j = -1; j <= count; j++) for (let i = -1; i <= count; i++) draw(i, j);
-  };
+  const wrap = (n) => ((n % count) + count) % count; // so the edges of the texture meet
+  const jitter = Array.from({ length: count * count }, () => (random() - 0.5) * step * 0.05);
 
-  g.fillStyle = '#121215';
+  g.fillStyle = '#404045';
   g.fillRect(0, 0, size, size);
-  g.lineCap = 'round';
-  for (const [colour, width] of [['#26262a', 0.19], ['#56565a', 0.1]]) {
-    g.strokeStyle = colour;
-    g.lineWidth = step * width;
-    each((i, j) => {
-      const [ax, ay] = knot(i, j);
-      const [bx, by] = knot(i + 1, j);
-      const [cx, cy] = knot(i, j + 1);
-      const bend = (wrap(i + j) % 2 ? 1 : -1) * step * 0.17;
+  const gap = step * 0.13;
+  const slant = -0.16; // the tiles lean, as the weave does
+  for (let j = -1; j <= count; j++) {
+    for (let i = -1; i <= count; i++) {
+      const x = (i + (j % 2 ? 0.5 : 0)) * step;
+      const y = j * step;
+      g.setTransform(1, 0, slant, 1, -slant * (y + step / 2), 0);
+      g.fillStyle = '#2a2a2e';
       g.beginPath();
-      g.moveTo(ax, ay);
-      g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + bend, bx, by);
-      g.moveTo(ax, ay);
-      g.quadraticCurveTo((ax + cx) / 2 - bend, (ay + cy) / 2, cx, cy);
-      g.stroke();
-    });
+      g.roundRect(x + gap, y + gap, step - gap * 2, step - gap * 2, [step * 0.34, step * 0.12, step * 0.34, step * 0.12]);
+      g.fill();
+    }
   }
-  const colours = ['#c04a33', '#3c69b8', '#3d9460'];
-  each((i, j) => {
-    const colour = colours[wrap(wrap(i) * 3 + wrap(j) * 5) % 4];
-    if (!colour) return;
-    const [x, y] = knot(i, j);
-    const s = step * 0.2;
-    g.fillStyle = colour;
-    g.beginPath();
-    g.moveTo(x - s * 1.5, y - s * 0.35);
-    g.quadraticCurveTo(x - s * 0.2, y - s * 0.1, x + s * 0.55, y - s * 0.95);
-    g.quadraticCurveTo(x + s * 0.25, y + s * 0.1, x + s * 0.5, y + s * 0.9);
-    g.quadraticCurveTo(x - s * 0.2, y + s * 0.1, x - s * 1.5, y - s * 0.35);
-    g.fill();
-  });
+  g.setTransform(1, 0, 0, 1, 0, 0);
 
-  // Weave
+  // One mark per tile, in the line above it or beside it, by colour.
+  const marks = [
+    ['#d45a40', (x, y, s) => [[x - s * 0.55, y - s * 0.08], [x + s * 0.5, y - s * 0.06], [x - s * 0.45, y + s * 0.1]]],
+    ['#4b8ad8', (x, y, s) => [[x - s * 0.05, y - s * 0.5], [x + s * 0.06, y - s * 0.44], [x + s * 0.02, y + s * 0.5]]],
+    ['#4fb37d', (x, y, s) => [[x, y - s * 0.32], [x + s * 0.17, y + s * 0.2], [x - s * 0.17, y + s * 0.2]]],
+  ];
+  for (let j = -1; j <= count; j++) {
+    for (let i = -1; i <= count; i++) {
+      const kind = (wrap(i) + wrap(j) * 2) % 3;
+      const [colour, shape] = marks[kind];
+      const left = (i + (j % 2 ? 0.5 : 0)) * step;
+      const top = j * step;
+      const nudge = jitter[wrap(j) * count + wrap(i)];
+      // red and green sit in the line above the tile, blue in the line to its right
+      const at = kind === 1 ? [left + step - slant * step * 0.25, top + step * 0.45] : [left + step * (kind ? 0.2 : 0.62) - slant * step * 0.05, top + gap * 0.5];
+      g.fillStyle = colour;
+      g.beginPath();
+      for (const [x, y] of shape(at[0] + nudge, at[1], step * 0.5)) g.lineTo(x, y);
+      g.fill();
+    }
+  }
+
+  // Twill: fine diagonal ribs, and a little unevenness in the yarn
   const image = g.getImageData(0, 0, size, size);
   for (let i = 0; i < image.data.length; i += 4) {
     const x = (i / 4) % size;
     const y = Math.floor(i / 4 / size);
-    const shade = ((x >> 2) + (y >> 2)) % 2 ? 1.12 : 0.86;
+    const shade = 1 + 0.09 * Math.sin(((x + y) * Math.PI * 2) / 8) + (random() - 0.5) * 0.06;
     for (let k = 0; k < 3; k++) image.data[i + k] *= shade;
   }
   g.putImageData(image, 0, 0);

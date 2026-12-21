@@ -165,6 +165,70 @@
         }
       }
     },
+    "interior": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Step inside: looking around from the driver's seat of the 3D car in viewer, or a 360° photo",
+      "required": ["title", "poster", "alt", "eye", "look"],
+      "properties": {
+        "nav": { "type": "string", "description": "Link text in the menu" },
+        "title": { "$ref": "#/definitions/text" },
+        "text": { "type": "string" },
+        "poster": {
+          "$ref": "#/definitions/image",
+          "description": "Stills from the driver's seat, without -wide and -tall. Save them from the site opened with ?edit, in the seat."
+        },
+        "alt": { "$ref": "#/definitions/text", "description": "What the view from the seat looks like, for people who can't see it" },
+        "eye": { "$ref": "#/definitions/point", "description": "The driver's eyes" },
+        "look": { "$ref": "#/definitions/point", "description": "What the driver looks at first" },
+        "panorama": {
+          "description": "A 360° photo from the driver's seat, in place of the modelled cabin. Leave it null to use the model.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["image"],
+              "properties": {
+                "image": { "$ref": "#/definitions/image", "description": "Needs \"widths\": [2048, 4096] in scripts/media.config.json" },
+                "turn": { "type": "number", "description": "If the middle of the photo isn't straight ahead: degrees to turn it to the right" }
+              }
+            }
+          ]
+        },
+        "hotspots": {
+          "type": "array",
+          "description": "Numbered in this order",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "text", "position"],
+            "dependencies": { "image": ["alt"] },
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Small letters, digits and dashes" },
+              "title": { "$ref": "#/definitions/text" },
+              "status": { "const": "coming-soon" },
+              "text": { "$ref": "#/definitions/text" },
+              "image": { "$ref": "#/definitions/image" },
+              "alt": { "type": "string" },
+              "specs": { "$ref": "#/properties/viewer/properties/hotspots/items/properties/specs" },
+              "note": { "type": "string", "description": "Small print under the text" },
+              "position": { "$ref": "#/definitions/point" },
+              "target": {
+                "$ref": "#/definitions/point",
+                "description": "What the driver looks at. The position, if left out."
+              },
+              "lens": {
+                "type": "number",
+                "minimum": 10,
+                "maximum": 80,
+                "description": "Angle of view in degrees when looking at it, 32 if left out"
+              }
+            }
+          }
+        }
+      }
+    },
     "story": {
       "type": "object",
       "additionalProperties": false,
@@ -226,6 +290,9 @@
         "next",
         "backToTop",
         "explore",
+        "stepInside",
+        "stepOut",
+        "lookHint",
         "loading",
         "hint",
         "no3d"
@@ -239,6 +306,9 @@
         "next": { "$ref": "#/definitions/text" },
         "backToTop": { "$ref": "#/definitions/text" },
         "explore": { "$ref": "#/definitions/text" },
+        "stepInside": { "$ref": "#/definitions/text" },
+        "stepOut": { "$ref": "#/definitions/text" },
+        "lookHint": { "$ref": "#/definitions/text" },
         "loading": { "$ref": "#/definitions/text" },
         "hint": { "$ref": "#/definitions/text" },
         "no3d": { "$ref": "#/definitions/text" }

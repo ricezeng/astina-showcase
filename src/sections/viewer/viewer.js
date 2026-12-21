@@ -1,19 +1,20 @@
 import { calm } from '../../lib/motion.js';
 
-// Opens the 3D stage and its info cards. Three.js, the model and everything else in
-// scene.js are downloaded the first time someone opens the stage or is about to.
+// Opens the 3D stage, outside the car or in the driver's seat, and its info cards.
+// Three.js, the model and everything else in scene.js are downloaded the first time
+// someone opens the stage or is about to.
 
-export function startViewer(root) {
-  const stage = root.querySelector('.viewer-stage');
+export function startStage(stage) {
   const status = stage.querySelector('.stage-status');
+  const canvas = stage.querySelector('.stage-canvas');
   const cards = [...stage.querySelectorAll('.stage-card')];
   const buttons = [...stage.querySelectorAll('.stage-parts button')];
-  const openers = [...root.querySelectorAll('[data-open]')];
-  const main = root.querySelector('.viewer-open');
+  const openers = [...document.querySelectorAll('[data-open]')];
   let loading = null;
   let scene = null;
   let current = null;
-  let opener = main;
+  let opener = openers[0];
+  const inside = () => stage.dataset.mode === 'inside';
 
   const progress = (share) => {
     if (!scene) status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`;
@@ -26,7 +27,7 @@ export function startViewer(root) {
         scene = ready;
         status.textContent = '';
         stage.classList.add('is-ready');
-        if (stage.open) scene.start(current);
+        if (stage.open) scene.start(inside(), current);
       })
       .catch((error) => {
         console.error(error);
@@ -43,21 +44,29 @@ export function startViewer(root) {
     document.startViewTransition(change);
   }
 
-  function open(index, from) {
+  /** Outside the car or in the driver's seat. Each has its own parts, still and hint. */
+  function setMode(mode) {
+    stage.dataset.mode = mode;
+    stage.classList.remove('is-touched');
+    canvas.setAttribute('aria-label', mode === 'inside' ? stage.dataset.altInside : stage.dataset.altOutside);
+  }
+
+  function open(mode, index, from) {
     opener = from;
     morph(() => {
       stage.classList.remove('is-failed');
+      setMode(mode);
       stage.showModal();
       document.documentElement.classList.add('is-locked');
       if (!scene) progress(0);
       load();
-      scene?.start(null);
+      scene?.start(mode === 'inside', null);
       select(index);
     });
   }
 
-  /** Shows one card and flies to its part, or goes back to the whole car with null. */
-  function select(index) {
+  /** Shows one card and goes to its part, or goes back with null. */
+  function select(index, { move = true } = {}) {
     current = index;
     cards.forEach((card, i) => (card.hidden = i !== index));
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
@@ -68,12 +77,20 @@ export function startViewer(root) {
       card.focus({ preventScroll: true });
       buttons[index].scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'instant' : 'smooth' });
     }
-    scene?.show(index);
+    if (move) scene?.show(index);
+  }
+
+  /** Gets in or out of the car without leaving the stage. */
+  function go(mode) {
+    select(null, { move: false });
+    setMode(mode);
+    scene?.go(mode === 'inside');
+    stage.querySelector(`.stage-switch[data-for="${mode}"]`)?.focus({ preventScroll: true });
   }
 
   for (const button of openers) {
     button.hidden = false;
-    button.addEventListener('click', () => open(button.dataset.open ? Number(button.dataset.open) : null, button));
+    button.addEventListener('click', () => open(button.dataset.open, button.dataset.part ? Number(button.dataset.part) : null, button));
     if (!navigator.connection?.saveData) {
       button.addEventListener('pointerenter', load, { once: true });
       button.addEventListener('focus', load, { once: true });
@@ -81,7 +98,9 @@ export function startViewer(root) {
   }
   stage.addEventListener('click', ({ target }) => {
     const part = target.closest('[data-part]');
+    const way = target.closest('[data-go]');
     if (part) select(Number(part.dataset.part) === current ? null : Number(part.dataset.part));
+    else if (way) go(way.dataset.go);
     else if (target.closest('.card-close')) select(null);
     else if (target.closest('.stage-close')) morph(() => stage.close());
   });

@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell) and 2 (3D viewer) are done. Next: step 3, Step inside.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer) and 3 (Step inside) are done. Next: step 4, Drive.
 
 Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. A drift game with the same car comes later.
 
@@ -30,7 +30,7 @@ One scrolling page. The 3D car, Inside and Drive open full-screen from it.
 | Spoiler | Coming soon | Tall hatch wing and roof spoiler now. Planned: a roof or hatch lip |
 | Paint (extra) | Fitted | Repainted to match the factory colour, with light green flecks |
 
-**Step inside.** Drag to look around the modelled cabin: dash, gauges, seats and steering wheel are already there. When the 360° photo exists, it can replace the cabin with one line in `content.json`.
+**Step inside.** Drag to look around the modelled cabin from the driver's seat, and pinch or scroll to zoom. Four hotspots turn your head to the steering wheel, gauges, gear lever and seats, with photos of the real ones. A button steps out to the whole car and back in. A 360° photo can replace the modelled cabin with one line in `content.json`; this is tested with a render of the cabin.
 
 **Drive.** A loop of about 2 km: cliff road, then an S-bend bridge over the water based on Sea Cliff Bridge.
 - Keyboard: arrows or WASD, C for camera, M for mute. Touch: steer on the left, pedals on the right.
@@ -110,7 +110,7 @@ car-showcase/
    ├─ page.js               builds the HTML from content.json at build time
    ├─ main.js               starts each section's behaviour
    ├─ lib/  styles/  fonts/
-   ├─ sections/             one folder each: hero, viewer, story, gallery, then interior, drive
+   ├─ sections/             one folder each: hero, viewer (with Step inside), story, gallery, then drive
    └─ three/                shared 3D code, downloaded only when a 3D part is opened
 ```
 
@@ -126,13 +126,14 @@ car-showcase/
 
 | Item | Target | Measured |
 |---|---|---|
-| Code on first load | Under 80 KB | 62 KB |
+| Code on first load | Under 80 KB | 63 KB |
 | Hero, wide | Under 8 MB | 4.3 MB WebM, 6.6 MB MP4 |
 | Hero, phone | Under 3 MB | 2.0 MB WebM, 2.7 MB MP4 |
 | Gallery photo, 1600 px wide | Under 250 KB | Most are under. Two busy ones are up to 400 KB |
-| 3D code, when a 3D part opens | Under 150 KB | 176 KB. Over target: the detailed model needs a loader and an unpacker |
+| 3D code, when a 3D part opens | Under 150 KB | 179 KB. Over target: the detailed model needs a loader and an unpacker |
 | 3D car | Under 5 MB | 2.7 MB for 360,000 triangles |
-| Frame rate | 60 fps on this Mac and an iPhone 16 | Phone-size window on this Mac: 60 fps, also with the processor slowed four times. Full desktop size: 38 to 52 fps while other programs were rendering. Not yet tested on a real phone |
+| 360° photo, 4096 px | Under 900 KB | Not taken yet. A render of the cabin: 180 KB |
+| Frame rate | 60 fps on this Mac and an iPhone 16 | 60 fps outside and in the seat on this Mac: in a full desktop window at retina resolution, and in a phone-size window with the processor slowed four times. Not yet tested on a real phone |
 
 It lowers its resolution by itself on devices that can't keep up.
 
@@ -162,7 +163,7 @@ Dark glossy paint scans badly: only 4% of the test points landed on the car.
 None of this holds up the build.
 
 - Timeline dates: when you bought the car, when it was repainted, when the steering wheel went in. Undated events stay hidden.
-- 360° interior photo, engine sound and exhaust close-up.
+- 360° interior photo, engine sound and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
 - A check of the engine figures. They come from listings for the 1.8-litre car.
 - Free disk space: under 5 GB is left on this Mac.
 

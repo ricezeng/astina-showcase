@@ -32,13 +32,13 @@ The other files there are shared tools. `data/` holds the measured body surface,
 
 ## A lighter version for a game
 
-After a build, keep a tenth of the triangles:
+After a build, make a version with about a fifth of the triangles:
 
 ```
 node pack.mjs work/final.glb ../../public/models/astina-game.glb 0.1
 ```
 
-That gives about 80,000 triangles in 1 MB.
+The 0.1 asks for a tenth, but the simplifier stops wherever the shape would visibly change, so it ends at about 80,000 triangles in 1 MB.
 
 ## Names in the model
 

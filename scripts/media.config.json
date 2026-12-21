@@ -20,6 +20,11 @@
     { "out": "viewer/astina-wide", "from": "../scripts/model/poster-wide.png" },
     { "out": "viewer/astina-tall", "from": "../scripts/model/poster-tall.png" },
 
+    { "out": "interior/cabin-wide", "from": "../scripts/model/poster-inside-wide.png" },
+    { "out": "interior/cabin-tall", "from": "../scripts/model/poster-inside-tall.png" },
+    { "out": "interior/gauges", "from": "IMG_6647.MOV", "at": 19.6, "turn": 90, "crop": [0.1, 0, 0.76, 0.43] },
+    { "out": "interior/gear-lever", "from": "IMG_6651.HEIC", "crop": [0.02, 0.4, 0.62, 0.665] },
+
     { "out": "story/build-plate", "from": "IMG_6661.HEIC", "turn": 4.6, "crop": [0.277, 0.068, 0.4378, 0.1627], "hide": [[0.3155, 0.1087, 0.4005, 0.1178]] },
     { "out": "story/first-photos", "from": "IMG_4175.HEIC", "crop": [0, 0.24, 1, 0.8025] },
     { "out": "story/coast-drive", "from": "IMG_6149.HEIC", "crop": [0, 0.32, 1, 0.8825], "hide": [[0.541, 0.742, 0.651, 0.786], [0, 0.562, 0.013, 0.581]] },

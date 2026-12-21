@@ -117,9 +117,9 @@ async function processImage(job, source) {
   for (const box of job.hide ?? []) img = await hide(img, box);
   if (job.crop) img = await pixels(from(img).extract(toPixels(job.crop, img)));
 
-  const widths = IMAGE_WIDTHS.filter((w) => w <= img.width);
-  if (!widths.length || (widths.at(-1) < 1600 && img.width - widths.at(-1) > 200)) widths.push(img.width);
-  for (const width of widths) await writeFile(path.join(outDir, `${job.out}-${width}.webp`), await toWebp(img, width, job.quality));
+  const widths = (job.widths ?? IMAGE_WIDTHS).filter((w) => w <= img.width);
+  if (!widths.length || (!job.widths && widths.at(-1) < 1600 && img.width - widths.at(-1) > 200)) widths.push(img.width);
+  for (const width of widths) await writeFile(path.join(outDir, `${job.out}-${width}.webp`), await toWebp(img, width, job));
 
   if (job.share) {
     await from(img)
@@ -138,9 +138,12 @@ async function processImage(job, source) {
   };
 }
 
-/** Busy photos (leaves, fabric) come out large, so their quality drops a little until they fit. */
-async function toWebp(img, width, quality = 78) {
-  const limit = MAX_KB * 1024 * Math.min(1, (width / 1600) ** 1.5);
+/**
+ * Busy photos (leaves, fabric) come out large, so their quality drops a little until they fit.
+ * A job can set its own widths and size limit (maxKB, for the largest width), as a 360° photo needs.
+ */
+async function toWebp(img, width, { quality = 78, maxKB = MAX_KB, widths } = {}) {
+  const limit = maxKB * 1024 * Math.min(1, (width / (widths ? Math.max(...widths) : 1600)) ** 1.5);
   for (;;) {
     const file = await from(img).resize({ width }).webp({ quality, effort: 5, smartSubsample: true }).toBuffer();
     if (file.length <= limit || quality <= 60) return file;

@@ -36,7 +36,7 @@ function check(content, media, schema) {
     else if (!image.widths.every((w) => exists(`${name}-${w}.webp`))) problems.push(`${where}: files for "${name}" are missing. Run: npm run media`);
   };
 
-  const { hero, viewer, story, gallery, site } = content;
+  const { hero, viewer, interior, story, gallery, site } = content;
   const cuts = media.videos[hero.video];
   if (!cuts?.wide || !cuts?.phone) problems.push(`hero.video: "${hero.video}" needs a "wide" and a "phone" cut in scripts/media.config.json.`);
   else {
@@ -54,6 +54,12 @@ function check(content, media, schema) {
     if (!existsSync(path.join(root, 'public', viewer.model))) problems.push(`viewer.model: public/${viewer.model} doesn't exist.`);
     for (const shape of ['wide', 'tall']) needImage(`${viewer.poster}-${shape}`, 'viewer.poster');
     viewer.hotspots.forEach((part, i) => part.image && needImage(part.image, `viewer.hotspots[${i}]`));
+  }
+  if (interior && !viewer) problems.push('interior: Step inside sits in the 3D car, so it needs viewer as well.');
+  else if (interior) {
+    for (const shape of ['wide', 'tall']) needImage(`${interior.poster}-${shape}`, 'interior.poster');
+    interior.hotspots?.forEach((part, i) => part.image && needImage(part.image, `interior.hotspots[${i}]`));
+    if (interior.panorama) needImage(interior.panorama.image, 'interior.panorama.image');
   }
   story?.events.forEach((event, i) => {
     if (event.image) needImage(event.image, `story.events[${i}]`);

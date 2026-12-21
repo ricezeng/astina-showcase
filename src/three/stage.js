@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, BackSide, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh,
+  ACESFilmicToneMapping, BackSide, CircleGeometry, Color, DataTexture, DoubleSide, Float32BufferAttribute, Group, MathUtils, Mesh,
   MeshBasicMaterial, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer,
 } from 'three';
 
@@ -18,8 +18,10 @@ export function createStage(canvas, camera, { glow }) {
   scene.environment = studio(renderer);
   scene.environmentIntensity = 1.4;
   scene.add(floor(glow));
+  const room = visibleRoom();
+  scene.add(room);
 
-  const stage = { scene, renderer, onFrame: null, onResize: null, redraw, start, stop, resize };
+  const stage = { scene, renderer, onFrame: null, onResize: null, redraw, start, stop, resize, showRoom };
   const pace = { step: 0, times: [], last: 0, first: 0, settled: false };
   let loop = 0;
   let changed = true;
@@ -63,6 +65,16 @@ export function createStage(canvas, camera, { glow }) {
     changed = true;
   }
 
+  /**
+   * The studio is only seen from inside the car, through its windows: share 0 to 1.
+   * Outside, the car stands on the page itself.
+   */
+  function showRoom(share) {
+    const opacity = MathUtils.smoothstep(share, 0.3, 1);
+    room.visible = opacity > 0;
+    for (const { material } of room.children) material.opacity = opacity;
+  }
+
   function start() {
     if (loop) return;
     changed = true;
@@ -95,37 +107,82 @@ export function createStage(canvas, camera, { glow }) {
   return stage;
 }
 
-/** Dark room with large soft lights, turned into reflections for every surface. */
-function studio(renderer) {
-  const room = new Scene();
-  const walls = new Mesh(new SphereGeometry(30, 32, 16), new MeshBasicMaterial({ side: BackSide, vertexColors: true }));
-  shade(walls.geometry, (place) => {
+const COOL = [0.93, 0.97, 1.05];
+
+/** The soft boxes round the car: where, width, height, brightness at the top and bottom, colour. */
+const LAMPS = [
+  [[0, 9, 0], 5.5, 13, 5],
+  ...[-1, 1].flatMap((side) => [
+    [[side * 8, 4.2, 0.5], 12, 1.5, 4.6, 2.2], // along the shoulder line
+    [[side * 9.5, 2.6, 7.5], 2.4, 4.6, 3.2, 0.6, COOL],
+    [[side * 5.5, 2.5, -11], 4.5, 3.4, 2.6, 0.2, COOL],
+  ]),
+  [[0, 3.6, 12], 8, 1.5, 3, 1.6, COOL],
+  [[0, 4.6, -12], 8, 1.8, 3.2, 1.6],
+];
+
+/** A soft box facing the car. It can be brighter at the top, so its reflection fades out downwards. */
+function lamp(material, [place, width, height, top, bottom = top, colour = [1, 1, 1]]) {
+  const panel = new Mesh(new PlaneGeometry(width, height, 1, 12), material);
+  shade(panel.geometry, ({ y }) => bottom + (top - bottom) * (y / height + 0.5) ** 2, colour);
+  panel.position.set(...place);
+  panel.lookAt(0, 0.4, 0);
+  return panel;
+}
+
+/** Walls of the dark room, a little lighter towards the horizon. */
+function walls(material) {
+  const sphere = new Mesh(new SphereGeometry(30, 48, 24), material);
+  shade(sphere.geometry, (place) => {
     const up = place.y / 30;
     return up > 0 ? 0.07 + 0.06 * (1 - up) ** 3 : 0.055;
   }, [0.82, 0.95, 1.14]);
-  room.add(walls);
+  return sphere;
+}
 
-  /** A soft box facing the car. It can be brighter at the top, so its reflection fades out downwards. */
-  const lamp = (place, width, height, top, bottom = top, colour = [1, 1, 1]) => {
-    const panel = new Mesh(new PlaneGeometry(width, height, 1, 12), new MeshBasicMaterial({ side: DoubleSide, vertexColors: true }));
-    shade(panel.geometry, ({ y }) => bottom + (top - bottom) * (y / height + 0.5) ** 2, colour);
-    panel.position.set(...place);
-    panel.lookAt(0, 0.4, 0);
-    room.add(panel);
-  };
-  const cool = [0.93, 0.97, 1.05];
-  lamp([0, 9, 0], 5.5, 13, 5);
-  for (const side of [-1, 1]) {
-    lamp([side * 8, 4.2, 0.5], 12, 1.5, 4.6, 2.2); // along the shoulder line
-    lamp([side * 9.5, 2.6, 7.5], 2.4, 4.6, 3.2, 0.6, cool);
-    lamp([side * 5.5, 2.5, -11], 4.5, 3.4, 2.6, 0.2, cool);
-  }
-  lamp([0, 3.6, 12], 8, 1.5, 3, 1.6, cool);
-  lamp([0, 4.6, -12], 8, 1.8, 3.2, 1.6);
+/**
+ * The same room in the scene itself, for the view out of the windows. Its walls are
+ * darker than the ones the car reflects, close to the page, and the soft boxes fade
+ * out at their edges as real ones do.
+ */
+function visibleRoom() {
+  const settings = { vertexColors: true, transparent: true, opacity: 0, depthWrite: false };
+  const group = new Group();
+  const lamps = new MeshBasicMaterial({ ...settings, side: DoubleSide, color: new Color().setScalar(0.8), alphaMap: softEdge() });
+  const room = walls(new MeshBasicMaterial({ ...settings, side: BackSide, color: new Color().setScalar(0.32) }));
+  group.add(room, ...LAMPS.map((place) => lamp(lamps, place)));
+  // See-through things are drawn by distance to their middle, and the walls' middle is the car.
+  for (const part of group.children) part.renderOrder = part === room ? -5 : -4;
+  group.visible = false;
+  return group;
+}
+
+/** Dark room with large soft lights, turned into reflections for every surface. */
+function studio(renderer) {
+  const room = new Scene();
+  room.add(walls(new MeshBasicMaterial({ side: BackSide, vertexColors: true })));
+  const material = new MeshBasicMaterial({ side: DoubleSide, vertexColors: true });
+  room.add(...LAMPS.map((settings) => lamp(material, settings)));
 
   const maker = new PMREMGenerator(renderer);
   const { texture } = maker.fromScene(room, 0.012, 0.1, 100);
   maker.dispose();
+  return texture;
+}
+
+/** A rectangle that fades out towards its edges, for the soft boxes. */
+function softEdge() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  const fade = (n) => MathUtils.smoothstep(Math.min(n, 1 - n), 0, 0.16);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const value = 255 * fade((x + 0.5) / size) * fade((y + 0.5) / size);
+      pixels.set([value, value, value, 255], (y * size + x) * 4);
+    }
+  }
+  const texture = new DataTexture(pixels, size, size);
+  texture.needsUpdate = true;
   return texture;
 }
 
