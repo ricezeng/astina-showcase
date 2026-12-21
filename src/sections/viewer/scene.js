@@ -23,11 +23,11 @@ const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, 
 export async function createScene(root, { onProgress }) {
   const canvas = root.querySelector('.stage-canvas');
   const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 700);
-  const { paint, flecks, plate, plateSide, place: address, placeTurn, brightness } = root.dataset;
+  const { paint, flecks, plate, plateSide, tyre, place: address, placeTurn, brightness } = root.dataset;
   const eye = point(root.dataset.eye); // the driver's
   const stage = createStage(canvas, camera, { place: address, turn: Number(placeTurn) || 0, phone: PHONE, eye });
   const { car } = await loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, {
-    paint, flecks, plate: { text: plate, side: plateSide }, place: stage.place, onProgress,
+    paint, flecks, plate: { text: plate, side: plateSide }, tyre: tyre && JSON.parse(tyre), place: stage.place, onProgress,
   });
   const ready = stage.add(car);
 

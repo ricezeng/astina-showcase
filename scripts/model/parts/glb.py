@@ -31,7 +31,7 @@ def write(out, groups):
     while len(buf) % 4: buf.append(0)
     g = dict(asset=dict(version='2.0', generator='astina build'), scene=0, scenes=[dict(nodes=roots)], nodes=nodes, meshes=meshes, materials=mats, accessors=ac, bufferViews=bv, buffers=[dict(byteLength=len(buf))]); j = json.dumps(g, separators=(',', ':')).encode(); j += b' '*(-len(j) % 4)
     Path(out).write_bytes(struct.pack('<III', 0x46546C67, 2, 28+len(j)+len(buf))+struct.pack('<II', len(j), 0x4E4F534A)+j+struct.pack('<II', len(buf), 0x004E4942)+bytes(buf)); return len(mats)
-UVMATS = {'revlens', 'clearlens', 'amber', 'red', 'plate', 'panelred', 'seatinsert', 'gauges', 'headglass'}
+UVMATS = {'revlens', 'clearlens', 'amber', 'red', 'plate', 'panelred', 'seatinsert', 'gauges', 'headglass', 'tyre'}
 if __name__ == '__main__':
     gr = []; seen = {}
     for f in sys.argv[2:]:

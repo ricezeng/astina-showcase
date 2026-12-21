@@ -3,7 +3,7 @@ import { CanvasTexture, ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMi
 // Patterns drawn in the browser, so there are no image files to download.
 
 /** Every pattern as a function that draws it on first use. liveGauges: leave the rev counter and speedo needles out, for the shader to draw. */
-export const drawn = ({ plate, liveGauges = false }) => ({
+export const drawn = ({ plate, tyre, liveGauges = false }) => ({
   cloth: once(cloth),
   gauges: once(() => gauges(liveGauges)),
   panel: once(panel),
@@ -11,6 +11,7 @@ export const drawn = ({ plate, liveGauges = false }) => ({
   lamp: once(lampGlass),
   ribs: once(ribs),
   surface: (kind) => (surfaces[kind] ??= relief(SURFACES[kind])),
+  tyre: once(() => tyreWall(tyre)),
 });
 const surfaces = {};
 
@@ -121,29 +122,129 @@ function panel() {
   return texture(element, { size: 0.0128 });
 }
 
+/** The upright ribs in the glass of a headlight: how many there are in one picture, and how wide they are in metres. */
+export const LAMP_RIBS = { count: 16, width: 0.0053 };
+
 /**
- * Ribbed headlight glass: bright streaks, each a little different. The picture fades to
- * clear towards the bottom, which is where the model puts the glass in front of the projector.
+ * Ribbed headlight glass: bright streaks, each a little different, and dark lines where two ribs
+ * meet. The picture fades to clear towards the bottom, which is where the model puts the glass in
+ * front of the projector.
  */
 function lampGlass() {
-  const count = 16;
-  const rib = 32;
+  const count = LAMP_RIBS.count;
+  const rib = 64;
   const [element, g] = canvas(count * rib, 64);
   const image = g.createImageData(element.width, element.height);
   const random = randomFrom(31);
-  const shine = Array.from({ length: count }, () => 0.35 + 0.65 * random());
+  const shine = Array.from({ length: count }, () => 0.25 + 0.75 * random());
   for (let y = 0; y < element.height; y++) {
     const strength = 1 - y / (element.height - 1);
     for (let x = 0; x < element.width; x++) {
       const across = (x % rib) / rib;
-      const streak = Math.exp(-(((across - 0.3) / 0.16) ** 2)) * shine[Math.floor(x / rib)] + 0.25 * Math.exp(-(((across - 0.95) / 0.05) ** 2));
-      image.data.set([236, 242, 246, 255 * (0.14 + 0.62 * streak * strength)], (y * element.width + x) * 4);
+      const streak = (0.55 * Math.exp(-(((across - 0.34) / 0.13) ** 2)) + 0.5 * Math.exp(-(((across - 0.3) / 0.035) ** 2))) * shine[Math.floor(x / rib)] * strength;
+      const join = 0.6 * Math.exp(-(((across - 0.93) / 0.045) ** 2)) * strength; // the dark line where two ribs meet
+      const light = (246 * (streak + 0.06)) / (streak + join + 0.06);
+      image.data.set([light, light, light * 0.985, 255 * Math.min(1, 0.06 + streak + join)], (y * element.width + x) * 4);
     }
   }
   g.putImageData(image, 0, 0);
   const result = texture(element);
   result.wrapS = RepeatWrapping;
-  result.repeat.set(1 / (count * 0.0052), 1);
+  result.repeat.set(1 / (count * LAMP_RIBS.width), 1);
+  return result;
+}
+
+/** Where the relief on a tyre begins and how far it goes, in metres from the middle of the wheel, and how high it is. */
+export const SIDEWALL = { from: 0.206, to: 0.29, depth: 0.0009, pixels: [4096, 256] };
+
+/**
+ * The outside of a tyre, unrolled: clockwise from left to right, and outwards from the bottom up.
+ * Red is the height, green how light it is: the ribs swallow light. brand and model: the raised
+ * names, left and right. size: the small print.
+ */
+function tyreWall({ brand = '', model = '', size = '' } = {}) {
+  const [width, height] = SIDEWALL.pixels;
+  const [element, g] = canvas(width, height);
+  const up = (radius) => height * (1 - (radius - SIDEWALL.from) / (SIDEWALL.to - SIDEWALL.from));
+  const round = (degrees) => (degrees / 360) * width;
+  const level = (high, light) => `rgb(${Math.round(high * 255)}, ${Math.round(light * 255)}, 0)`;
+  const flat = level(0.3, 1);
+  const band = [0.2325, 0.2775]; // the wide band in the middle
+  g.fillStyle = flat;
+  g.fillRect(0, 0, width, height);
+
+  /** Ribs a couple of millimetres apart over a shape. lean: how far they lean over, in pixels. */
+  function ribbed(shape, { lean = 0, step = 6, low = 0.16, high = 0.42 } = {}) {
+    g.save();
+    shape();
+    g.clip();
+    g.fillStyle = level(low, 0.72);
+    g.fillRect(0, 0, width, height);
+    g.strokeStyle = level(high, 0.86);
+    g.lineWidth = step * 0.48;
+    for (let x = -height; x < width + height; x += step) {
+      g.beginPath();
+      g.moveTo(x + 0.5, height);
+      g.lineTo(x + 0.5 + lean, 0);
+      g.stroke();
+    }
+    g.restore();
+  }
+  const slab = (from, to, [low, high], slant = 0) => () => {
+    g.beginPath();
+    g.moveTo(round(from - slant), up(low));
+    g.lineTo(round(from + slant), up(high));
+    g.lineTo(round(to + slant), up(high));
+    g.lineTo(round(to - slant), up(low));
+    g.closePath();
+  };
+  const ring = (radius, thick = 2.4) => {
+    g.fillStyle = level(0.62, 1);
+    g.fillRect(0, up(radius) - thick / 2, width, thick);
+  };
+
+  // Two smooth fields for the names, and ribs between them, with a slanted edge.
+  for (const [from, to] of [[-41, 41], [139, 221], [319, 401]]) {
+    ribbed(slab(from, to, band, 0));
+    ribbed(slab(from - 3, from + 16, band, 7), { step: 5, low: 0.1, high: 0.34, lean: 60 });
+    ribbed(slab(to - 16, to + 3, band, -7), { step: 5, low: 0.1, high: 0.34, lean: -60 });
+  }
+  ribbed(slab(-10, 370, [0.2788, 0.2872]), { step: 7, lean: 90, low: 0.1, high: 0.5 });
+  for (const radius of [0.2312, 0.2782, 0.2878]) ring(radius);
+  for (const radius of [0.2145, 0.2262]) ring(radius, 1.6);
+  g.fillStyle = level(0.5, 1);
+  for (let k = 0; k < 13; k++) g.fillRect(round(k * 27.7 + 6), up(band[0]), 1.6, height - up(band[0])); // the thin marks the mould leaves
+
+  const [stripe, s] = canvas(6, 1);
+  s.fillStyle = level(0.12, 0.72);
+  s.fillRect(0, 0, 6, 1);
+  s.fillStyle = level(0.5, 0.8);
+  s.fillRect(0, 0, 3, 1);
+  const stripes = g.createPattern(stripe, 'repeat');
+
+  /** Raised letters along the sidewall. tall: their height in metres. filled: with ribs inside. */
+  function letters(text, middle, radius, tall, { filled = true, font = '900', slant = 0 } = {}) {
+    if (!text) return;
+    const size = (tall / (SIDEWALL.to - SIDEWALL.from)) * height * 1.39; // capitals are about 0.72 of the size of the type
+    const stretch = width / (2 * Math.PI * radius) / (height / (SIDEWALL.to - SIDEWALL.from)); // so that they are not squeezed
+    g.save();
+    g.setTransform(stretch, 0, -slant * stretch, 1, round(middle), up(radius));
+    g.font = `${font} ${size}px "Archivo", "Arial Black", Arial, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.strokeStyle = level(0.95, 1);
+    g.lineWidth = filled ? 3.5 : 1.2;
+    g.strokeText(text, 0, 0);
+    g.fillStyle = filled ? stripes : level(0.95, 1);
+    g.fillText(text, 0, 0);
+    g.restore();
+  }
+  letters(brand, 270, 0.2553, 0.0225);
+  letters(model, 90, 0.2553, 0.022, { slant: 0.18 });
+  for (const [text, middle] of [[size, 152], [brand, 236], ['TUBELESS', 296], ['RADIAL', 318], [size, 20]]) letters(text, middle, 0.2203, 0.0052, { filled: false, font: '700' });
+  const result = texture(element, { colour: false });
+  result.wrapS = RepeatWrapping;
   return result;
 }
 

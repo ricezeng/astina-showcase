@@ -9,23 +9,27 @@ import sharp from 'sharp';
 
 const VIEW = 4096; // width of the picture all round
 const PHONE_VIEW = 2560;
-const GROUND = { size: 16, pixels: 1536 }; // the ground round the car, seen from above
+const GROUND = { size: 16, pixels: 2048 }; // the ground round the car, seen from above
 const GRAIN = { size: 1.25, pixels: 1024, overlap: 0.16 }; // a small piece of it, close up
 const LIGHTS = 128;
 
 /**
- * height: how high the camera stood. brightest: light above this is cut, 1 being white paper.
+ * height: how high the camera stood. brightest: light above this is cut, 1 being white paper. The
+ * sun is taken out before that, see takeSun().
  * tidy: things to paint out, in this order. area is the outline as [direction, height] points,
  * and from is how far to the side (and up) to copy the filling from. The copy is matched to what
  * is around it, unless match is false.
  * edge: how far the flat ground reaches and how far away the things behind it are, as
- * [direction, distance, distance] all the way round.
+ * [direction, distance, distance] all the way round. A third number is how high the land has risen
+ * at that second distance, where long grass or a bank begins at the edge.
  * front: one thing that stands nearer than the rest, such as a tree. See cutOut().
  * grain: the middle of a clean piece of ground near the camera, as [x, z].
  */
 export async function processPlace(job, source, out) {
   const { height = 1.6, brightest = 300, tidy = [], edge = [[0, 40, 40]], front = null, grain = [0, 0] } = job;
-  const photo = readHdr(await readFile(source), brightest);
+  const photo = readHdr(await readFile(source));
+  const sun = takeSun(photo);
+  photo.brightest = brightest;
   for (const step of tidy) paintOut(photo, step);
 
   const view = scaled(photo, VIEW);
@@ -40,7 +44,7 @@ export async function processPlace(job, source, out) {
   await sharp(closeUp(photo, height, grain), { raw: { width: GRAIN.pixels, height: GRAIN.pixels, channels: 3 } }).webp({ quality: 55, effort: 6 }).toFile(`${out}-grain.webp`);
 
   const cells = cellsOf(photo);
-  const settings = { height, range, ground: { size: GROUND.size, white: ground.white }, grain: GRAIN.size, edge, lights: lightsOf(cells), daylight: daylightOf(cells) };
+  const settings = { height, range, ground: { size: GROUND.size, white: ground.white }, grain: GRAIN.size, edge, sun: sun && { ...sun, share: shareOf(sun, cells) }, lights: lightsOf(cells), daylight: daylightOf(cells) };
   if (front) settings.front = await cutOut(view, gain, range, front, out);
   await writeFile(`${out}.json`, `${JSON.stringify(settings)}\n`);
   return ['.webp', '-phone.webp', '-gain.webp', '-ground.webp', '-grain.webp', ...(front ? ['-behind.webp', '-shape.webp'] : []), '.json'];
@@ -360,6 +364,65 @@ function smooth(x, from, to) {
 
 // ---------------------------------------------------------------- where the light comes from
 
+const WHITE = 10; // as bright as the sun stays in the picture. Enough to look white, with a glow
+
+/**
+ * Takes the sun out of the photo: as a light of its own it casts sharp shadows. Returns the way to
+ * it, the light it brings to a surface that faces it, and the radius of its disc in radians. In a
+ * sky without a sun it returns null.
+ */
+function takeSun(photo) {
+  const { width, height } = photo;
+  const step = (2 * Math.PI) / width; // radians from one pixel to the next
+  const brightness = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const at = (x, y) => {
+    const light = [0, 0, 0];
+    photo.add(light, x, y, 1);
+    return light;
+  };
+  let middle = [0, 0];
+  let most = 0;
+  for (let y = 0; y < height / 2; y++) {
+    for (let x = 0; x < width; x++) {
+      const bright = brightness(at(x, y));
+      if (bright > most) [most, middle] = [bright, [x, y]];
+    }
+  }
+  const reach = 0.09; // radians: the disc with the glare round it
+  const up = (y) => (0.5 - (y + 0.5) / height) * Math.PI;
+  const across = Math.min(width / 2, reach / step / Math.max(0.05, Math.cos(up(middle[1]))));
+  const light = [0, 0, 0];
+  const way = [0, 0, 0];
+  const taken = [];
+  for (let y = Math.max(0, Math.floor(middle[1] - reach / step)); y < Math.min(height / 2, middle[1] + reach / step); y++) {
+    for (let x = Math.floor(middle[0] - across); x < middle[0] + across; x++) {
+      const here = at(x, y);
+      const bright = brightness(here);
+      if (bright <= WHITE) continue;
+      const size = step * step * Math.cos(up(y)) * (1 - WHITE / bright);
+      here.forEach((value, c) => (light[c] += value * size));
+      const turned = ((x + 0.5) / width - 0.5) * 2 * Math.PI;
+      const here3d = [Math.cos(up(y)) * Math.cos(turned), Math.sin(up(y)), Math.cos(up(y)) * Math.sin(turned)];
+      here3d.forEach((value, c) => (way[c] += value * bright * size));
+      taken.push([here3d, bright * size]);
+      photo.set(x, y, here.map((value) => (value * WHITE) / bright));
+    }
+  }
+  if (brightness(light) < 0.3) return null;
+  const length = Math.hypot(...way);
+  way.forEach((value, c) => (way[c] = value / length));
+  // The light of an even disc lies, squared and on average, at half its radius squared from the middle.
+  const spread = taken.reduce((sum, [there, share]) => sum + share * there.reduce((d, value, c) => d + (value - way[c]) ** 2, 0), 0) / length;
+  return { way: way.map(short), light: light.map(short), size: short(Math.sqrt(2 * spread)) };
+}
+
+/** How much of the light on open ground comes from the sun. */
+function shareOf({ way, light }, { cells }) {
+  const fromSun = (0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2]) * way[1];
+  const fromSky = cells.reduce((sum, { bright, up, size }) => sum + (up > 0 ? bright * size * Math.sin(up) : 0), 0);
+  return short(fromSun / (fromSun + fromSky));
+}
+
 /** The photo as 512 by 256 cells of light, each with how much of the view all round it fills. */
 function cellsOf(photo) {
   const [width, height] = [512, 256];
@@ -436,7 +499,7 @@ function halton(k, base) {
 const srgb = (v) => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 
 /** Reads a Radiance .hdr picture. It stays packed, as a large one would take half a gigabyte unpacked. */
-function readHdr(file, brightest) {
+function readHdr(file) {
   const start = file.indexOf('\n\n') + 2;
   const end = file.indexOf('\n', start);
   const [, height, , width] = file.toString('latin1', start, end).trim().split(/\s+/).map(Number);
@@ -470,7 +533,7 @@ function readHdr(file, brightest) {
   function add(sum, x, y, share) {
     const i = (Math.min(height - 1, Math.max(0, y)) * width + ((x % width) + width) % width) * 4;
     const scale = scales[rgbe[i + 3]];
-    for (let c = 0; c < 3; c++) sum[c] += Math.min(brightest, rgbe[i + c] * scale) * share;
+    for (let c = 0; c < 3; c++) sum[c] += Math.min(photo.brightest, rgbe[i + c] * scale) * share;
   }
   /** The same between pixels. u and v run from 0 to 1 over the photo. */
   function sample(sum, u, v, share) {
@@ -489,5 +552,6 @@ function readHdr(file, brightest) {
     const scale = 2 ** (8 - e);
     rgbe.set([...light.map((v) => Math.min(255, Math.max(0, Math.round(v * scale)))), e + 128], (y * width + ((x % width) + width) % width) * 4);
   }
-  return { width, height, add, sample, set };
+  const photo = { width, height, brightest: Infinity, add, sample, set };
+  return photo;
 }

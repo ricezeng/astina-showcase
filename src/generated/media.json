@@ -216,7 +216,7 @@
     1600,
     2400
    ],
-   "placeholder": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADQAwCdASoUAAsAPu1iqU2ppaQiMAgBMB2JZwDKAB6vtVQRlUdb0AAA/trGH+6TGTe9XREmjW5mCNbZ9utp1s8C0Chy6JMd8uNFz1GLyLLCAhgqUpuQ9YS782AAAA=="
+   "placeholder": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAADwAwCdASoUAAsAPu1iqk4ppaQiMAgBMB2JYwC7ACKmAhr2/KeimfkAAP5b90pZkM5Te9frDkC+IOCSq7TjMYOn6AV5jRrLOcKEBoNY7LMUfiaw183ts18g3Gr3d2aaJRkN5uvmUAA="
   },
   "viewer/astina-tall": {
    "width": 2400,
@@ -227,7 +227,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAACwBACdASoUABkAPu1ur1IppiQiqAgBMB2JZwDOOA3mSlCHSd8HkurdncYkwHhAAP6ful6BS2jI2qMYLF0nlBUNWBpP4JgIbTkDyPzJ2nlPmLNeczJdQBBSr2A+5JEWRixCmRx5kO4Wml/djizYCALAm4oPIHZb/uBix304AAA="
+   "placeholder": "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAADQBACdASoUABkAPu1qrFEppaQiqAqpMB2JYwC2yBEl+zfUQnpmzw6X98QxJzkagAD+6pFFSdeWK1iR8M9hk8R++ehKtgqFGohrdwEMnwkxY1H2plVMi/LwoXT9afPDZPj1f89JlnDt62Y9Rg47ICovzL8QdkB1tHW+XHDix3vtNCRr/0aQfJRROAAAAA=="
   },
   "interior/gauges": {
    "width": 1267,
@@ -260,7 +260,7 @@
     1600,
     2400
    ],
-   "placeholder": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADQAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JZQAAUUb3AgE8aMNfRAAA/gNNeX5W6KokVOr+EViGEM3WSWCeXPupCrpZPOIxPXsxqPchRl6NOCxL+WovdXeoLEHGYCBWCXXjm1NH1AXvU0ekGpU1egAA"
+   "placeholder": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAACQAwCdASoUAAsAPu1iqk2ppaQiMAgBMB2JZQAAPYYJBmQ2/+dgAPd+G1KfSXPoCJMqmPNdzhCyRf6hpW4nIR+6/BF+JWvlvxDk+D8eM0k6YpNy24PIcuLru0RwB+YMiuW9En1jJZwAAA=="
   },
   "interior/cabin-tall": {
    "width": 2400,
@@ -271,7 +271,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAAAwBQCdASoUABkAPu1oqk+ppaOiKA1RMB2JZwAALnF7QAK99Hg+B3IlMpJjuhwd/fcAAAD+2EDZXBSNt90E/DDH8nk2rU+cBb9WUeF+k7zV4lGQ3CJYv6AM1YBIiP1lbK2TifUbCtXaMzjsMbtfiIz1mzDlNnJYuXwWKs63Q2fGFLHFr6Mo29EExbfXYHmp8m7B0pHEw7FCqhrLLxRVCAAA"
+   "placeholder": "data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAADwBACdASoUABkAPu1sq1EppaOiqAqpMB2JZQDM0A3qLaoaXm8zI6lYXu7zHCdlMBAA/soFpaib8p6YaLFtg2DQ3fqatplr8w6ZrQrEI4l89gtkbMlhUOEiItfNfCBzQrZIA2a5rZdizTN+4w1hlzgbZtHaQNQ769DiqjeZ+4iAdBGXk0TNAlgEdy5x7BDCFW4ThMv0vfKtcX9nlWkIwPTXiAAAAA=="
   },
   "drive/road-wide": {
    "width": 2400,
@@ -282,7 +282,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwBACdASoUAAsAPu1kq04ppaQiMAgBMB2JQBdkERg/v4tsqhjdknNrUw4A/sP5ZwIwpl14ZgskPxgJbWasC9WxgYG0872ZH0W+tQIatSzD4jUTeNBtpZw+3ps80vRCmAA="
+   "placeholder": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAwBACdASoUAAsAPu1iqk2ppaQiMAgBMB2JQBdkERg/v4tsqhjdknNrUw4A/sP5ZwIwpl14ZgskPxgJbWasC9WxgYG0872ZH0W+tQIatSzD7S32LYlY54NUZ7yOZMituWAAAA=="
   },
   "drive/road-tall": {
    "width": 2400,
@@ -293,7 +293,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAAAwBQCdASoUABkAPtFUoE2oJKMiN+gBABoJYwC7ADJQkI9ouj5Wm6+IC1DBCkm51apwAAD+rm99sX6N1IvI/c7zhuqam5JoRjjTrR+uvzHI6FqvPANrnadqXjgZdsc5R88xeDnga0yZ4TfGXlyjQcpIoVBqAAgDUZZzkxl3YV6eysQ0g5kCDfAA"
+   "placeholder": "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAAAwBQCdASoUABkAPtFUoU2oJKMiN+gBABoJYwC90DJQkI9ouj5Wm6+IC1DBEdMWy8ikAAD+rm99sX6N1IvI/c7zhuqam5JoTmFmK/yJMK5GI4iNSyaEk07UvHAy7Y5uJtkE9fOcYMmeE3xl5co0HKSKFQagAIA1GUfqYM6zOdIwZQqs41hogAAA"
   }
  },
  "videos": {
@@ -311,18 +311,16 @@
   }
  },
  "places": {
-  "place/victoria-curve": {
+  "place/airfield": {
    "files": [
-    "place/victoria-curve.webp",
-    "place/victoria-curve-phone.webp",
-    "place/victoria-curve-gain.webp",
-    "place/victoria-curve-ground.webp",
-    "place/victoria-curve-grain.webp",
-    "place/victoria-curve-behind.webp",
-    "place/victoria-curve-shape.webp",
-    "place/victoria-curve.json"
+    "place/airfield.webp",
+    "place/airfield-phone.webp",
+    "place/airfield-gain.webp",
+    "place/airfield-ground.webp",
+    "place/airfield-grain.webp",
+    "place/airfield.json"
    ],
-   "credit": "Victoria Curve 01 by Greg Zaal, Poly Haven, CC0"
+   "credit": "Derelict Airfield 01 by Alexander Scholten, Poly Haven, CC0"
   }
  }
 }

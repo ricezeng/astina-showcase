@@ -5,10 +5,12 @@ import {
   Vector3, Vector4, WebGLRenderTarget,
 } from 'three';
 import { lightCabin } from './daylight.js';
+import { createSun } from './sun.js';
 
 // The car stands in a real place: a 360° photo with its full range of light, prepared by
 // scripts/place.mjs. The photo is laid over the ground and over what stands around it, it
 // lights the car, and the paint and glass mirror it. The car's shadow is worked out from it too.
+// The sun, if it shines, is a light of its own: see sun.js.
 
 const SHADE = 12; // metres across the car's shadow on the ground
 
@@ -50,10 +52,12 @@ async function picture(url, { colour = false, round = false, tiled = false } = {
 
 /**
  * Sets the place up for one renderer. turn: degrees to turn it round the car.
- * Returns its scenery, the soft light for rough surfaces, shade(car) for the car's shadow and cabin,
- * and what the car's own materials need to mirror it (uniforms and mirror, see materials.js).
+ * Returns its scenery with the sun, the soft light for rough surfaces, shade(car) for the car's shadow
+ * and cabin, and what the car's own materials need to mirror it (uniforms and mirror, see materials.js).
  */
-export function createPlace(renderer, { settings, view, gain, ground, grain, behind, shape }, { turn = 0, lights = 128 } = {}) {
+export function createPlace(renderer, { settings, view, gain, ground, grain, behind, shape }, { turn = 0, phone = false } = {}) {
+  const lights = phone ? 64 : 128;
+  const sun = settings.sun && createSun(renderer, settings.sun, MathUtils.degToRad(turn), phone ? { sharp: 1024, shadows: 16 } : {});
   const angle = MathUtils.degToRad(turn);
   const shadow = new WebGLRenderTarget(1024, 1024, { format: RedFormat, type: HalfFloatType, minFilter: LinearMipmapLinearFilter });
   const uniforms = {
@@ -66,13 +70,22 @@ export function createPlace(renderer, { settings, view, gain, ground, grain, beh
     // The light on every corner of the cabin and where it comes from, and all the light there is outside.
     placeDay: { value: null },
     placeDayFrom: { value: null },
-    placeDayAll: { value: settings.daylight.all },
+    placeDayAll: { value: settings.daylight.all + (settings.sun?.light[1] ?? 0) },
     // The lens: how wide it is open and how far away it is sharp, in metres. 0 is sharp everywhere.
     placeLens: { value: new Vector2(0, 6) },
+    // Without a sun. These have to be there all the same, or the pictures get mixed up.
+    sunShadow: { value: null },
+    sunArea: { value: new Vector4(0, 0, 1, 0) },
   };
+
+  if (sun) {
+    Object.assign(uniforms, sun.uniforms);
+    sun.uniforms.sunArea.value.w = settings.sun.share;
+  }
 
   const scenery = new Group();
   scenery.name = 'place';
+  if (sun) scenery.add(sun.lamp, sun.lamp.target);
   const cover = {
     frontBehind: { value: behind ?? null },
     frontShape: { value: shape ?? null },
@@ -83,6 +96,7 @@ export function createPlace(renderer, { settings, view, gain, ground, grain, beh
 
   const place = {
     scenery,
+    sun,
     uniforms,
     mirror: MIRROR,
     light: null,
@@ -94,6 +108,7 @@ export function createPlace(renderer, { settings, view, gain, ground, grain, beh
   /** Works out the car's shadow on the ground, and the daylight in its cabin. */
   function shade(car) {
     drawShadow(renderer, shadow, car, settings.lights.slice(0, lights), angle);
+    sun?.shade(car);
     uniforms.placeDay.value?.renderTarget.dispose();
     const { all, ways } = settings.daylight;
     [uniforms.placeDay.value, uniforms.placeDayFrom.value] = lightCabin(renderer, car, { all, ways: ways.slice(0, lights) }, angle).textures;
@@ -110,9 +125,10 @@ export function createPlace(renderer, { settings, view, gain, ground, grain, beh
 
 // Shared by the scenery and the car: how to look things up in the photo.
 const LOOKUP = `
-  uniform sampler2D placeView, placeGain, placeGround, placeShadow;
+  uniform sampler2D placeView, placeGain, placeGround, placeShadow, sunShadow;
   uniform vec2 placeTurn, placeLens;
   uniform vec4 placeSizes; // stops in the gain picture, height of the camera, metres across the ground picture, its white
+  uniform vec4 sunArea; // see sun.js. Its last number is 0 without a sun
 
   vec2 placeTurned(vec2 world) {
     return mat2(placeTurn.x, placeTurn.y, -placeTurn.y, placeTurn.x) * world;
@@ -147,11 +163,15 @@ const LOOKUP = `
     float over = blur * float(textureSize(placeView, 0).x) * 0.15915494;
     return placeBlurred(placeView, at, over) * exp2(textureLod(placeGain, at, max(0.0, log2(max(over, 0.001)) - 2.0)).r * placeSizes.x);
   }
-  // How much of the sky's light the car keeps from a place on the ground, blurred over some metres.
+  // How much of the light the car keeps from a place on the ground, blurred over some metres.
   float placeShaded(vec2 world, float blur) {
     vec2 at = world / ${SHADE.toFixed(1)} + 0.5;
     vec2 edge = smoothstep(0.0, 0.08, at) * smoothstep(0.0, 0.08, 1.0 - at);
-    return textureLod(placeShadow, at, log2(max(1.0, blur / ${SHADE.toFixed(1)} * float(textureSize(placeShadow, 0).x)))).r * edge.x * edge.y;
+    float sky = textureLod(placeShadow, at, log2(max(1.0, blur / ${SHADE.toFixed(1)} * float(textureSize(placeShadow, 0).x)))).r * edge.x * edge.y;
+    if (sunArea.w == 0.0) return sky;
+    at = (world - sunArea.xy) / sunArea.z + 0.5;
+    float sun = clamp(at, 0.0, 1.0) == at ? textureLod(sunShadow, at, log2(max(1.0, blur / sunArea.z * float(textureSize(sunShadow, 0).x)))).r : 0.0;
+    return mix(sky, sun, sunArea.w);
   }
   // The ground seen from above, up to a few metres from the car. w is how much this picture counts here.
   vec4 placeGroundAt(vec2 world, float blur) {
@@ -289,12 +309,22 @@ function measure(renderer, camera, material) {
 /**
  * Everything round the car except the flat ground. The photo is laid over a shell that is as far
  * away as the hills or the sea. Seen from where the photo was taken this makes no difference,
- * but when the camera moves, the ground moves past what is behind it.
+ * but when the camera moves, the ground moves past what is behind it. Where the land rises from the
+ * edge of the flat ground, such as a verge with long grass, the photo is laid over that bank as well.
  */
+const BANK = 6; // steps up the bank
 function aroundOf(uniforms, { height, edge }, angle) {
-  const geometry = shell(WAYS, [0, 1, 2, 3, 4, 5, 6], (way, step) => {
-    const [reach, beyond] = edgeAt(edge, way);
-    const foot = Math.atan2(-height, reach);
+  const banked = edge.some(([, , , rise]) => rise);
+  const steps = Array.from({ length: BANK + 7 }, (_, i) => i - BANK);
+  const geometry = shell(WAYS, banked ? steps : steps.slice(BANK), (way, step) => {
+    const [reach, beyond, rise = 0] = edgeAt(edge, way);
+    if (step < 0) {
+      // Up the bank: steep where the grass begins, like the grass itself, and flatter further back.
+      const share = 1 + step / BANK;
+      const down = MathUtils.lerp(Math.atan2(height, reach), Math.atan2(height - rise, beyond), share);
+      return [(height - rise * share) / Math.tan(down), rise * share];
+    }
+    const foot = banked ? Math.atan2(rise - height, beyond) : Math.atan2(-height, reach);
     const up = MathUtils.lerp(foot, Math.PI / 2, (step / 6) ** 1.6);
     const away = beyond * Math.min(1 / Math.cos(up), 2); // overhead the shell closes, or it would never end
     return [away * Math.cos(up), height + away * Math.sin(up)];

@@ -12,9 +12,9 @@ import {
  * nothing moves, step() draws the view again and again with all the pixels there are, each time
  * shifted by a fraction of a pixel and seen from another spot on the lens, and averages the light.
  * Edges and fine lines come out smooth, and whatever is not at the sharp distance goes softly
- * out of focus. count: how many pictures are averaged.
+ * out of focus. count: how many pictures are averaged. before(k, count): called ahead of the k-th.
  */
-export function createFilm(renderer, { count }) {
+export function createFilm(renderer, { count, before = null }) {
   const quick = new WebGLRenderTarget(1, 1, { type: HalfFloatType, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, samples: 4 });
   const sensor = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
   const sum = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
@@ -26,7 +26,7 @@ export function createFilm(renderer, { count }) {
   const add = new Mesh(geometry, new ShaderMaterial({
     ...common,
     uniforms: { picture: { value: sensor.texture }, share: { value: 1 } },
-    fragmentShader: 'uniform sampler2D picture; uniform float share; varying vec2 at; void main() { gl_FragColor = vec4(textureLod(picture, at, 0.0).rgb, share); }',
+    fragmentShader: 'uniform sampler2D picture; uniform float share; varying vec2 at; void main() { gl_FragColor = vec4(min(textureLod(picture, at, 0.0).rgb, 6.0), share); }', // the limit keeps the edges of bright spots smooth
     blending: CustomBlending,
     blendEquation: AddEquation,
     blendSrc: SrcAlphaFactor,
@@ -88,6 +88,7 @@ export function createFilm(renderer, { count }) {
 
   /** One more picture of a view that stands still, averaged with the ones before. Comes after draw(). */
   function step(scene, camera) {
+    before?.(done, count);
     const back = shift(camera, done);
     expose(sensor, scene, camera);
     back();

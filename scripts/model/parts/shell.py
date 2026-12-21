@@ -41,7 +41,12 @@ cow = hit('p6632@cowlR', [(165,364),(400,366),(600,362),(750,352),(900,338),(110
 if __name__ == '__main__': print('even-fit rms mm', round(e1_, 1), round(e2_, 1), round(e3_, 1)); print('cowl line', (cow*1000).round().astype(int).tolist()); print('widths of the roof moulding (mm):', [int(1000*np.linalg.norm(g_.pos(along(O, 12)[k:k+1])-g_.pos(along(I_, 12)[k:k+1]))) for k in range(12)])
 wb = np.vstack([cow[cow[:, 1] > .02], ]); wb = wb[np.argsort(wb[:, 1])]; wbuv = CH['long'].inv(np.vstack([snap((.188, .0, .909)), wb])); wbuv[0, 0] = 0; wbuv = spline(np.vstack([wbuv[:0:-1]*[-1, 1], wbuv]), 1., 500); wbuv = wbuv[wbuv[:, 0] >= 0]; wbuv[0, 0] = 0; cowl_b = LN('cowl', (.6, .2, 1.13), (0, .06), uv=wbuv, ch='long'); cowl_f = -cowl_b
 # ---- holes for lamps and handles ----
-IND = LN('indOut', (-.76, .50, .46), closed=True); GLS = LN('hlOut', (-.69, .52, .585), closed=True)
+def evened(l, ends, radii, ref):
+    """a traced lamp outline as it was moulded: even edges above and below, upright ends, round corners. ends: arcs of the inner and outer end; radii: inner end above and below, then outer end above and below"""
+    z, v = l.uv[:, 0], l.uv[:, 1]; a, b = ends; g = (v > a+.035) & (v < b-.045); m = np.median(z); above, below = [np.poly1d(np.polyfit(v[g & s], z[g & s], 2)) for s in (z > m, z < m)]
+    t = np.linspace(0, np.pi/2, 10); corner = lambda end, way, edge, up, r: (lambda q: np.c_[edge(q)-up*r*(1-np.cos(t)), q])(end+way*r*(1-np.sin(t))); side = lambda edge, p, q: (lambda k: np.c_[edge(k), k])(np.linspace(p, q, 80)[1:-1])
+    return LN('indOut', ref, uv=np.vstack([side(above, a+radii[0], b-radii[2]), corner(b, -1, above, 1, radii[2]), corner(b, -1, below, -1, radii[3])[::-1], side(below, b-radii[3], a+radii[1]), corner(a, 1, below, -1, radii[1]), corner(a, 1, above, 1, radii[0])[::-1]]), closed=True)
+IND = evened(LN('indOut', (-.76, .50, .46), closed=True), (.3664, .6630), (.011, .014, .013, .021), (-.76, .50, .46)); GLS = LN('hlOut', (-.69, .52, .585), closed=True)
 def oval(center, a, b, tilt=0., e=2.0, ch='girth', n=120):
     """closed superellipse on the body: a = half length, b = half height (m), tilt in degrees"""
     c = CH[ch]; X0 = snap(center)[0]; uv0 = c.inv(X0[None])[0]; N0 = c.nrm(uv0[None])[0]; ex = unit(np.array([1., 0, 0])-N0*N0[0]); ey = np.cross(N0, ex); ey = ey*np.sign(ey[2]); q = superellipse(a, b, e, n); t_ = np.radians(tilt); q = q@np.array([[np.cos(t_), np.sin(t_)], [-np.sin(t_), np.cos(t_)]]); X = X0+q[:, :1]*ex+q[:, 1:]*ey; l = Line(ch, uv=c.inv(X), closed=True); return l if l.d(X0[None])[0] > 0 else -l

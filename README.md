@@ -53,7 +53,7 @@ All processed files have their metadata removed, including GPS position.
 
 ## The 3D car
 
-Everything about it is under `viewer` in `content.json`: the info cards, the paint (`paint`) and the text on the number plates (`plate`).
+Everything about it is under `viewer` in `content.json`: the info cards, the paint (`paint`), the text on the number plates (`plate`) and the names on the side of the tyres (`tyre`).
 
 **Place a hotspot.** Run `npm run dev`, add `?edit` to the address and open the 3D car. Click the spot on the car, turn it to the view you want, and copy the lines into the hotspot.
 
@@ -68,7 +68,7 @@ Everything about it is under `viewer` in `content.json`: the info cards, the pai
 
 **Use another model.** Put a `.glb` in `public/models/` and set `model`. It needs sizes in metres, the front facing +Z and the road at height 0. Materials with a name from `src/three/materials.js`, such as `paint`, get that finish. All others keep their own look. `phoneModel` is optional: a lighter copy that phones load instead.
 
-**The place.** The car stands in a real place: a 360° photo that is also the only light on it, so what you see behind the car is what shows in its paint and windows.
+**The place.** The car stands in a real place: a 360° photo that is also the only light on it, so what you see behind the car is what shows in its paint and windows. If the sun shines in the photo, it is taken out and becomes a lamp of its own, which casts sharp shadows on the car, on the ground and into the cabin.
 
 | Setting in `place` | Does |
 |---|---|
@@ -78,7 +78,7 @@ Everything about it is under `viewer` in `content.json`: the info cards, the pai
 
 **Use another place.**
 
-1. Pick a 360° photo saved as a Radiance `.hdr` file, 4,096 pixels wide or more. [Poly Haven](https://polyhaven.com/hdris) has hundreds that are free for any use. Flat, open ground and a cloudy sky work best. A normal 360° JPG won't do: it doesn't hold how much brighter the sky is than the ground, and the car would look flat.
+1. Pick a 360° photo saved as a Radiance `.hdr` file, 4,096 pixels wide or more. [Poly Haven](https://polyhaven.com/hdris) has hundreds that are free for any use. Flat, open ground works best. Sun with a few clouds gives the liveliest paint, and an evenly grey sky the dullest. A normal 360° JPG won't do: it doesn't hold how much brighter the sky is than the ground, and the car would look flat.
 2. Add it under `places` in `scripts/media.config.json`. `download` is the web address of the file. For a photo of your own, use `from` and put it in `references/`:
 
    ```json
@@ -94,7 +94,7 @@ These options make it look right up close. Directions are in degrees from the le
 |---|---|
 | `height` | How high the camera stood, in metres. 1.6 if left out |
 | `tidy` | Paints things out, such as a bin or a parked car: the outline (`area`), and how far to the side to copy the filling from (`from`) |
-| `edge` | How far the flat ground reaches, and how far away the things behind it are, all the way round |
+| `edge` | How far the flat ground reaches, how far away the things behind it are, and how high the land has risen there, all the way round |
 | `front` | One thing that stands closer than the rest, such as a tree |
 | `grain` | A clean spot of ground near the camera. It gives all the ground its detail up close |
 
@@ -185,4 +185,4 @@ src/lib/                shared helpers
 references/             originals, kept out of git
 ```
 
-The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Victoria Curve 01 by Greg Zaal, from Poly Haven, under CC0. A bench, a bin, some rocks and a parked car have been painted out of it.
+The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Derelict Airfield 01 by Alexander Scholten, from Poly Haven, under CC0.

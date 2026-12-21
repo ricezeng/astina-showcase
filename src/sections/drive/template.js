@@ -19,10 +19,10 @@ export function drive({ drive, labels }, media) {
 
 /** The drive itself. The car's colours and number plate come from viewer. */
 export function driveStage({ drive, viewer, labels }, media) {
-  const { paint, plate } = viewer;
+  const { paint, plate, tyre } = viewer;
   const gauges = { rpm: drive.gauges?.rpm ?? DIALS.rpm.most, speed: drive.gauges?.speed ?? DIALS.speed.most, red: drive.gauges?.red };
   return html`<dialog class="drive-stage" data-view="chase" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
-    data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-eye="${drive.eye.join(',')}" data-car="${drive.car && JSON.stringify(drive.car)}"
+    data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}" data-eye="${drive.eye.join(',')}" data-car="${drive.car && JSON.stringify(drive.car)}"
     data-rpm-most="${gauges.rpm}" data-speed-most="${gauges.speed}" data-sound="${drive.engineSound && `./${drive.engineSound.file}`}" data-sound-rpm="${drive.engineSound?.rpm}">
     <div class="stage-poster">${still(drive, media)}</div>
     <canvas class="stage-canvas drive-canvas" tabindex="0" role="img" aria-label="${drive.alt}"></canvas>

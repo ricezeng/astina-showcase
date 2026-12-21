@@ -17,7 +17,7 @@ const STILL = 150; // milliseconds without a change before that starts, so it ne
  */
 export function createStage(canvas, camera, { place: address, turn = 0, phone = false, eye = null }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  const film = createFilm(renderer, { count: SETTLE });
+  const film = createFilm(renderer, { count: SETTLE, before: (k, count) => place.sun?.aim(k, count) });
   const scene = new Scene();
   scene.environmentRotation.y = MathUtils.degToRad(turn);
   const stage = { scene, renderer, film, place: null, onFrame: null, onResize: null, add, focus, redraw, start, stop, resize, drawSettled };
@@ -30,7 +30,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
 
   /** The place, as soon as its pictures are here. */
   stage.place = loadPlace(address, { phone }).then((files) => {
-    place = createPlace(renderer, files, { turn, lights: phone ? 64 : 128 });
+    place = createPlace(renderer, files, { turn, phone });
     scene.add(place.scenery);
     scene.environment = place.light.texture;
     return place;
@@ -69,6 +69,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
 
   function draw(now) {
     changed = false;
+    place?.sun?.aim();
     film.draw(scene, camera);
     film.restart();
     if (!pace.settled) keepPace(now);
@@ -76,6 +77,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
 
   /** Takes all the pictures at once, for a still. */
   function drawSettled() {
+    place.sun?.aim();
     film.draw(scene, camera);
     film.restart();
     while (film.busy) film.step(scene, camera);

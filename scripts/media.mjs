@@ -118,7 +118,7 @@ function allSteps() {
       from: job.from ?? path.relative(sourceDir, path.join(downloadDir, path.basename(new URL(job.download).pathname))),
       download: job.download,
       md5: job.md5,
-      inputs: [job, 'place 1'],
+      inputs: [job, 'place 2'],
       outputs: () => manifest.places[job.out]?.files ?? ['missing'],
       work: async (source) => {
         const files = await processPlace(job, source, path.join(outDir, job.out));

@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026, because the first version wasn't realistic enough. It waits for your OK. Steps 6 to 8 (section 11) were approved with step 5, one preview at a time. Next is step 6, sound. The drift game is parked.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026 and again on 22 Dec 2026, as you asked for more realism both times. On 22 Dec 2026 you also approved step 6 (sound) and asked for manual driving, a turbo, a twin muffler with flames and a boost, and a robot that fights in a ruined city (steps 6b to 6d in section 11). These come next, before the open world. The drift game is parked.
 
 Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. The drift game with the same car is parked.
 
@@ -64,7 +64,7 @@ All text, media, colours and hotspots live in one file. Shortened example:
   "viewer": {
     "model": "models/astina.glb",
     "paint": { "colour": "#0d1b2c", "flecks": "#d3ecca" },
-    "place": { "image": "place/victoria-curve", "turn": 150, "brightness": 1.35 },
+    "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
     "hotspots": [
       {
         "id": "exhaust",
@@ -189,11 +189,12 @@ None of this holds up the build.
 You asked for a more realistic Drive (lighting, detail, textures), an open world, better engine sound and a more detailed car. Four steps, each with a preview as before.
 
 **5. The car, closer to the photos (21 Dec 2026).** The viewer, Step inside and Drive all use the car. The first version stood in a dark studio. You found it not realistic enough, so the light, the surroundings and the paint were done again:
-- Place: the car stands in a lay-by on a real coast road, from a 360° photo. The photo is also the only light, so the paint and windows mirror the same sky, rocks and road that you see around the car, and its shadow on the asphalt follows from that light. It is a free photo from South Africa. Another 360° photo can take its place in `content.json`.
+- Place: the car stands on an old airfield in the evening sun, in a free 360° photo. The photo is also the only light, so the paint and windows mirror the same sky, trees and tarmac that you see around the car. The sun casts sharp shadows of its own, also into the cabin. Another 360° photo can take its place in `content.json`. (The first place was an overcast lay-by, which made the car look flat.)
+- Wheels and tyres (22 Dec 2026): the alloys were measured again on your close-up photo, with their deep windows, brake dust and valves. The tyres have the ribs and names of yours.
 - Camera: bright and dark areas behave as in a photo, and what lies further away is slightly out of focus. Once the view stands still, 24 pictures are averaged into one, so edges and thin lines are smooth.
-- Paint: a deep, dark blue under a clear coat, compared side by side with your photos. No more grey haze on it, and the green flecks are as small as on the car.
+- Paint: a dark slate blue under a clear coat, compared side by side with your photos. The flecks are a fine glitter with a few bright glints, as in your close-ups. Up close the clear coat is very slightly uneven, like sprayed paint.
 - Cabin: every corner gets the daylight that really reaches it through the windows. The inside mirror shows what is behind the car.
-- Shape detail: lamps with reflectors and ribbed glass, recessed door handles, the roof spoiler with its brake light, struts, springs, arms and driveshafts behind the wheels, the fuel tank, tyre tread, the demister lines, and cabin trim that closes every gap you could see from the driver's seat.
+- Shape detail: headlights with fine ribs, indicators in their clear box, recessed door handles, the roof spoiler with its brake light, struts, springs, arms and driveshafts behind the wheels, the fuel tank, tyre tread, the demister lines, and cabin trim that closes every gap you could see from the driver's seat.
 - Corrections from your photos: straighter gaps round the bonnet, even mouldings beside the windscreen and below the side windows, and wiper pivots standing in their sunken panel.
 - Surfaces: grained plastics, woven seats, carpet and roof lining. They are drawn in the browser, so they add nothing to the download.
 - Size: 3 MB for the car and 1 MB for the place. Phones get a lighter car of 2.2 MB and a smaller place of 0.5 MB. Drive uses the lighter car, with its own light.
@@ -203,6 +204,12 @@ You asked for a more realistic Drive (lighting, detail, textures), an open world
 - Tyre, road and wind sounds that change with the ground: asphalt, gravel, grass, sand. Gearbox whine and knocks over bumps.
 - Your recording, when you have one, replaces the made-up engine. It follows the revs and throttle smoothly, not like a tape played faster.
 - I can only measure sound, not listen to it, so you'll be the judge.
+
+**6b. Manual driving (asked for on 22 Dec 2026).** A switch between automatic, manual with paddles or keys, and manual with a clutch. Engine and clutch behave like real ones: revs drop and rise with each change, the rev limiter cuts in, wheels spin, and with the clutch in your hands the engine can stall.
+
+**6c. Mods (asked for on 22 Dec 2026).** A turbo, with its whistle and blow-off valve. A twin muffler that is louder and deeper, pops and shoots flames when you lift off, and has a boost button: long flames from both pipes and a very strong push that recharges. They can be fitted together.
+
+**6d. The robot (asked for on 22 Dec 2026).** At the press of a button the car unfolds into a robot made of its own panels, and the coast turns into a ruined city of metal with hostile machines to fight. The robot walks, runs, jumps, aims and shoots, on a keyboard and on a phone. It can fold back into the car there too, and return to the coast. The design and all names are our own, not those of a film or toy brand.
 
 **7. Open world.**
 - About 3 × 3 km of made-up coast in the style of this stretch of the Illawarra: the cliff road and the bridge, a beach, a small seaside town with a few streets, a winding road up the escarpment to a lookout, a forest road along the top, and a gravel car park.

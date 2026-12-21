@@ -1,5 +1,6 @@
 import { AddEquation, BackSide, Color, CustomBlending, DoubleSide, FrontSide, Matrix4, MeshPhysicalMaterial, OneFactor, OneMinusSrcAlphaFactor, ShaderChunk, Vector2 } from 'three';
-import { DIALS, drawn, SURFACES } from './textures.js';
+import { SUN_SEEN } from './sun.js';
+import { DIALS, drawn, LAMP_RIBS, SIDEWALL, SURFACES } from './textures.js';
 
 // Finishes for the parts of the car, by the material names in the model file.
 // A model with other names keeps the materials it came with. surface: a fine relief from
@@ -43,8 +44,8 @@ const FINISHES = {
   // Wheels
   alloy: { color: '#c4c8cc', roughness: 0.34, metalness: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.15 },
   alloydark: { color: '#7d8184', roughness: 0.5, metalness: 0.5 },
-  tyre: { color: '#1b1c1e', roughness: 0.86 },
-  tyremark: { color: '#2b2c2f', roughness: 0.7 },
+  alloycap: { color: '#a4a6a8', roughness: 0.36, metalness: 0.7, clearcoat: 0.4 },
+  tyre: { color: '#1b1c1e', roughness: 0.86, wall: true },
   disc: { color: '#9a9895', roughness: 0.34, metalness: 1 },
   caliper: { color: '#55524e', roughness: 0.6, metalness: 0.5 },
   spring: { color: '#1c1d20', roughness: 0.45, clearcoat: 0.4 }, // painted coil springs
@@ -93,15 +94,16 @@ const FINISHES = {
 // line, and above the road) and half its width and height; glass the colour of the glass; fade
 // where that turns into another colour, from and to metres from the centre line.
 // behindRibs: this shows through ribbed glass, except in a circle: its middle, as above, and its size.
+// upright: its pattern stands upright, measured straight across the car.
 const IN_PLACE = {
   paint: { metalness: 1, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.015 },
   glassS: { color: '#0a0c0f', roughness: 0.02, opacity: 0.62, clearcoat: 1 },
   glassR: { color: '#0a0c0f', roughness: 0.02, opacity: 0.62, clearcoat: 1 },
-  headglass: { color: '#ffffff', roughness: 0.02, opacity: 0.55, clearcoat: 1, map: 'lamp' },
+  headglass: { color: '#ffffff', roughness: 0.02, opacity: 0.85, clearcoat: 1, map: 'lamp', upright: true },
   clearlens: { color: '#e8ecee', roughness: 0.06, opacity: 0.1, clearcoat: 1, ribs: 0.6 },
-  indclear: { color: '#5a5c5e', roughness: 0.4, lamp: { bowl: [0.5, 0.462, 0.17, 0.034], glass: '#c4c7c8' } },
-  indorange: { color: '#4a1e08', roughness: 0.4, lamp: { bowl: [0.5, 0.462, 0.17, 0.034], glass: '#cf6424', fade: [0.5, 0.425, '#aba198'] } },
-  reflector: { color: '#c4c9cc', roughness: 0.12, metalness: 1, behindRibs: [0.601, 0.568, 0.047] },
+  indclear: { color: '#4c4e50', roughness: 0.4, lamp: { bowl: [0.5, 0.462, 0.17, 0.034], glass: '#adafae' } },
+  indorange: { color: '#3c1504', roughness: 0.4, lamp: { bowl: [0.5, 0.462, 0.17, 0.034], glass: '#c04a0c', fade: [0.5, 0.425, '#a3988c'] } },
+  reflector: { color: '#d2d2ce', roughness: 0.12, metalness: 1, behindRibs: [0.601, 0.568, 0.047] },
   lensball: { color: '#66727d', roughness: 0.02, metalness: 1, clearcoat: 1 },
   orange: { color: '#c65a08', roughness: 0.2, clearcoat: 1 },
   amber: { color: '#5a2404', roughness: 0.2, clearcoat: 1, lamp: { bowl: [0.625, 0.88, 0.13, 0.036], glass: '#a85008' } },
@@ -110,10 +112,11 @@ const IN_PLACE = {
   panelred: { color: '#b4b4b4', roughness: 0.25, clearcoat: 1, map: 'panel' },
   revlens: { color: '#54514e', roughness: 0.25, clearcoat: 1, lamp: { bowl: [0.397, 0.888, 0.085, 0.036], glass: '#8f8b86' } },
   brakelamp: { color: '#4d0408', roughness: 0.3, clearcoat: 1 },
-  tyre: { color: '#2d2c2b', roughness: 0.88, grime: 0.35 },
-  tyremark: { color: '#3a3938', roughness: 0.75 },
-  alloy: { color: '#bcbfc1', roughness: 0.3, metalness: 0.6, clearcoat: 0.8, clearcoatRoughness: 0.08, grime: 0.75 },
-  alloydark: { color: '#6d7072', roughness: 0.5, metalness: 0.5, grime: 0.8 },
+  tyre: { color: '#272625', roughness: 0.86, grime: 0.3, wall: true },
+  alloy: { color: '#b6b6ad', roughness: 0.5, metalness: 0.25, clearcoat: 0.35, clearcoatRoughness: 0.25, grime: 0.9 },
+  alloydark: { color: '#5b5854', roughness: 0.6, metalness: 0.4, grime: 0.8 },
+  disc: { color: '#6a6561', roughness: 0.4, metalness: 1 },
+  caliper: { color: '#35302c', roughness: 0.75, metalness: 0.3, grime: 0.6 },
 
   // The cabin, in the brightness these materials really have
   dash: { color: '#3d3d3e', roughness: 0.68, surface: ['grain', 1.3] },
@@ -132,9 +135,9 @@ const PAINT_IN_PLACE = 0.8; // daylight shows more of the paint's own colour tha
  * liveGauges, needles.value holds where the rev counter and speedo point, 0 to 1 of their dials.
  * place: a real place from place.js for the car to stand in and mirror.
  */
-export function createFinishes({ paint, flecks, plate, place = null, liveGauges = false }) {
+export function createFinishes({ paint, flecks, plate, tyre, place = null, liveGauges = false }) {
   const made = new Map();
-  const textures = drawn({ plate, liveGauges });
+  const textures = drawn({ plate, tyre, liveGauges });
   const cabinLight = { value: 0.12 };
   const needles = { value: new Vector2() };
   const fleckColour = { value: new Color(flecks ?? '#ffffff') };
@@ -147,7 +150,7 @@ export function createFinishes({ paint, flecks, plate, place = null, liveGauges 
     return made.get(key);
   }
 
-  function make(name, { map, ribs, surface, lamp, behindRibs, grime = 0, ...look }, inside) {
+  function make(name, { map, ribs, surface, lamp, behindRibs, upright, wall, grime = 0, ...look }, inside) {
     const material = new MeshPhysicalMaterial({ ...look, name, side: FrontSide });
     const relief = surface && {
       surfaceMap: { value: textures.surface(surface[0]) },
@@ -169,14 +172,15 @@ export function createFinishes({ paint, flecks, plate, place = null, liveGauges 
     if (mirror) Object.assign(material.userData, { mirrorView: { value: null }, mirrorAt: { value: new Matrix4() } }); // see mirror.js
     if (name === 'paint') material.color.set(paint).multiplyScalar(place ? PAINT_IN_PLACE : 1);
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { cabinLight, fleckColour, needles, ...relief, ...place?.uniforms, ...(mirror && material.userData) });
-      addShading(shader, { inside, speckled, relief: Boolean(relief), grime, lamp, behindRibs, mirror, place });
+      Object.assign(shader.uniforms, { cabinLight, fleckColour, needles, ...relief, ...(wall && { tyreMap: { value: textures.tyre() } }), ...place?.uniforms, ...(mirror && material.userData) });
+      addShading(shader, { inside, speckled, relief: Boolean(relief), wall, grime, lamp, behindRibs, mirror, place });
       if (!glass) darkBehind(shader);
       if (live) addNeedles(shader);
       if (place) standIn(shader, place, glass);
+      if (upright) shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vec2(abs(vWorld.x) * ${glsl(1 / (LAMP_RIBS.count * LAMP_RIBS.width))}, vMapUv.y));`);
       if (place && look.clearcoat && !glass) underCoat(shader);
     };
-    material.customProgramCacheKey = () => `${inside}${speckled}${live}${Boolean(relief)}${glass}${grime}${lamp || behindRibs || mirror ? name : ''}${Boolean(place)}${Boolean(place && look.clearcoat)}`;
+    material.customProgramCacheKey = () => `${inside}${speckled}${live}${Boolean(relief)}${glass}${grime}${wall || lamp || behindRibs || upright || mirror ? name : ''}${Boolean(place)}${Boolean(place?.sun)}${Boolean(place && look.clearcoat)}`;
     return material;
   }
 
@@ -215,6 +219,12 @@ function standIn(shader, place, glass) {
     .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>', place.mirror);
+  if (place.sun) {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${SUN_SEEN}`)
+      .replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+        directLight.color *= sunlight( vWorld, inverseTransformDirection( nonPerturbedNormal, viewMatrix ), inverseTransformDirection( directLight.direction, viewMatrix ), ${glass ? 'false' : 'true'} );`));
+  }
   if (glass) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       #ifdef FLIP_SIDED
@@ -259,7 +269,7 @@ function addNeedles(shader) {
  * Uses the shading stored in the model (how much open space each point sees), draws the
  * flecks in the paint and lays the fine relief on the cabin's surfaces.
  */
-function addShading(shader, { inside, speckled, relief, grime, lamp, behindRibs, mirror, place }) {
+function addShading(shader, { inside, speckled, relief, wall, grime, lamp, behindRibs, mirror, place }) {
   const insert = (stage, after, code) => {
     shader[stage] = shader[stage].replace(`#include <${after}>`, `#include <${after}>\n${code}`);
   };
@@ -277,6 +287,8 @@ function addShading(shader, { inside, speckled, relief, grime, lamp, behindRibs,
   }
   insert('fragmentShader', 'common', `centroid varying float vOpen; uniform float cabinLight; ${day ? 'varying vec3 vDay; varying vec3 vDayFrom; uniform float placeDayAll;' : ''}`);
   if (speckled) insert('fragmentShader', 'lights_physical_pars_fragment', flecksIn(place));
+  if (speckled && place) insert('fragmentShader', 'clearcoat_normal_fragment_maps', PEEL);
+  if (wall) addSidewall(insert);
   if (grime) addGrime(insert, grime);
   if (mirror) insert('fragmentShader', 'common', 'uniform sampler2D mirrorView; uniform mat4 mirrorAt;');
   if (behindRibs) {
@@ -288,14 +300,15 @@ function addShading(shader, { inside, speckled, relief, grime, lamp, behindRibs,
     reflectedLight.indirectDiffuse *= vOpen;
     ${lamp ? lampLight(lamp) : ''}
     reflectedLight.indirectSpecular *= computeSpecularOcclusion(facing, vOpen, material.roughness);
-    ${behindRibs ? 'reflectedLight.indirectSpecular *= 1.0 - 0.75 * ribEdge;' : ''}
-    reflectedLight.directDiffuse *= smoothstep(0.1, 0.6, vOpen);
-    reflectedLight.directSpecular *= smoothstep(0.1, 0.6, vOpen);
+    ${behindRibs ? 'reflectedLight.indirectSpecular = mix(vec3(dot(reflectedLight.indirectSpecular, vec3(0.3, 0.6, 0.1))), reflectedLight.indirectSpecular, 0.35) * (1.0 - 0.9 * ribEdge); // each rib mixes the light of a wide strip' : ''}
+    float lit = ${place ? 'smoothstep(0.0, 0.25, vOpen)' : 'smoothstep(0.1, 0.6, vOpen)'}; // in a place, the sun has shadows of its own
+    reflectedLight.directDiffuse *= lit;
+    reflectedLight.directSpecular *= lit;
     #ifdef USE_CLEARCOAT
       clearcoatSpecularIndirect *= computeSpecularOcclusion(facing, vOpen, material.clearcoatRoughness);
-      clearcoatSpecularDirect *= smoothstep(0.1, 0.6, vOpen);
+      clearcoatSpecularDirect *= lit;
     #endif
-    ${speckled ? 'reflectedLight.indirectSpecular += flecks(normal, geometryViewDir) * smoothstep(0.1, 0.6, vOpen);' : ''}
+    ${speckled ? `reflectedLight.indirectSpecular += flecks(normal, geometryViewDir${place?.sun ? ', directLight.color' : ''}) * smoothstep(0.1, 0.6, vOpen);` : ''}
     ${mirror ? MIRROR : day ? DAY : inside ? CABIN : ''}`);
 }
 
@@ -389,21 +402,49 @@ const lampLight = ({ bowl, glass: colour, fade }) => `{
       reflectedLight.indirectDiffuse += getIBLRadiance(way, way, mix(0.8, 0.45, fine)) * through * smoothstep(-0.1, 0.5, dot(away, outward)) * smoothstep(0.0, 0.5, vOpen);
     }`;
 
-// The upright ribs in the glass of a headlight, 6 mm wide and 3.5 cm in front of the bowl. Each one
+// The upright ribs in the glass of a headlight, 3.5 cm in front of the bowl. Each one
 // is a small lens that shows a piece of the bowl from one side to the other, and no two are quite the
 // same. Where two ribs meet, the glass bends the light so much that little gets back out.
 const ribsBefore = ([x, y, size]) => `{
       vec3 eye = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
       vec2 at = vWorld.xy + eye.xy * 0.035 / max(0.3, abs(eye.z));
-      float rib = at.x / 0.006;
+      float rib = abs(at.x) / ${glsl(LAMP_RIBS.width)};
       float fine = smoothstep(0.75, 0.3, fwidth(rib));
       float ribbed = smoothstep(${glsl(size)}, ${glsl(size + 0.004)}, distance(vec2(abs(at.x), at.y), vec2(${glsl(x)}, ${glsl(y)})));
       vec2 random = fract(sin(floor(rib) * vec2(12.9898, 78.233)) * 43758.5453);
-      vec2 bend = vec2((fract(rib) * 2.0 - 1.0) * mix(0.22, 0.42, random.x) + 0.16 * (random.y - 0.5), 0.1 * (random.x - 0.5)) * fine;
+      vec2 bend = vec2((fract(rib) * 2.0 - 1.0) * mix(0.3, 0.6, random.x) + 0.2 * (random.y - 0.5), 0.12 * (random.x - 0.5)) * fine;
       normal = normalize(normal + (viewMatrix * vec4(bend * ribbed, 0.0, 0.0)).xyz);
-      ribEdge = ribbed * mix(0.3, smoothstep(0.45, 1.0, abs(fract(rib) * 2.0 - 1.0)) * (0.6 + 0.4 * random.y), fine);
+      ribEdge = ribbed * mix(0.3, smoothstep(0.35, 1.0, abs(fract(rib) * 2.0 - 1.0)) * (0.6 + 0.4 * random.y), fine);
       roughnessFactor = mix(roughnessFactor, 0.45, ribbed * (1.0 - fine));
     }`;
+
+/**
+ * The ribs and names on the outside of a tyre, see textures.js. The model says where each point of
+ * a wheel is, seen from outside: that gives the angle and the distance from the middle exactly.
+ */
+function addSidewall(insert) {
+  insert('vertexShader', 'common', 'varying vec3 vRing;');
+  insert('vertexShader', 'begin_vertex', 'vRing = vec3((uv - 0.5) * 0.64, -position.x);');
+  insert('fragmentShader', 'common', `varying vec3 vRing; uniform sampler2D tyreMap;
+    vec2 sidewall(vec2 at, float level) {
+      return textureLod(tyreMap, vec2(atan(at.x, at.y) * 0.15915494, (length(at) - ${glsl(SIDEWALL.from)}) / ${glsl(SIDEWALL.to - SIDEWALL.from)}), level).rg;
+    }`);
+  insert('fragmentShader', 'normal_fragment_maps', `{
+      const float dot1 = ${glsl((SIDEWALL.to - SIDEWALL.from) / SIDEWALL.pixels[1])}; // one pixel of the picture, in metres
+      vec2 right = dFdx(vRing.xy), down = dFdy(vRing.xy);
+      float pixel = max(length(right), length(down));
+      float wide = max(1.0, dot1 / pixel), level = max(0.0, log2(pixel / dot1));
+      vec3 across = dFdx(-vViewPosition) * wide, along = dFdy(-vViewPosition) * wide;
+      if (vRing.z > 0.0) {
+        vec2 here = sidewall(vRing.xy, level);
+        vec2 rise = vec2(sidewall(vRing.xy + right * wide, level).r, sidewall(vRing.xy + down * wide, level).r) - here.r;
+        vec3 a = cross(along, normal), b = cross(normal, across);
+        float turn = dot(across, a);
+        normal = normalize(abs(turn) * normal - sign(turn) * ${glsl(SIDEWALL.depth)} * (rise.x * a + rise.y * b));
+        diffuseColor.rgb *= here.g;
+      }
+    }`);
+}
 
 /** Brake dust and road dirt: they stay where nothing wipes them off, and thin out towards the open faces. */
 function addGrime(insert, strength) {
@@ -421,17 +462,35 @@ function addGrime(insert, strength) {
     }`);
   insert('fragmentShader', 'metalnessmap_fragment', `
     float cloud = 0.6 * speck(vSpot * 45.0) + 0.4 * speck(vSpot * 190.0);
-    float grime = ${strength.toFixed(2)} * smoothstep(0.95, 0.15, vOpen + 0.5 * (cloud - 0.5));
-    grime = max(grime, 0.16 * ${strength.toFixed(2)} * smoothstep(0.45, 0.8, cloud));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.036, 0.028), grime);
+    float dust = speck(vSpot * 900.0); // single specks, in the thinner parts
+    float grime = smoothstep(0.95, 0.15, vOpen + 0.5 * (cloud - 0.5));
+    grime = ${strength.toFixed(2)} * max(mix(grime * smoothstep(0.25, 0.75, dust + 0.6 * grime), grime, 0.45), 0.16 * smoothstep(0.45, 0.8, cloud));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.050, 0.039), grime);
     metalnessFactor *= 1.0 - grime;
     roughnessFactor = mix(roughnessFactor, 0.95, grime);`);
 }
 
+// A sprayed clear coat is never quite flat: up close, the edges of what it mirrors waver a little.
+const PEEL = `{
+    float pixel = max(length(dFdx(vPlace)), length(dFdy(vPlace)));
+    float close = smoothstep(0.0016, 0.0005, pixel);
+    if (close > 0.0) {
+      vec3 at = vPlace * 420.0, cell = floor(at), f = fract(at);
+      f = f * f * (3.0 - 2.0 * f);
+      vec3 slope = vec3(0.0);
+      for (int i = 0; i < 8; i++) {
+        vec3 corner = vec3(i & 1, (i >> 1) & 1, i >> 2);
+        vec3 share = mix(1.0 - f, f, corner);
+        slope += (scatter(cell + corner) - 0.5) * share.x * share.y * share.z;
+      }
+      clearcoatNormal = normalize(clearcoatNormal + mat3(viewMatrix) * slope * 0.006 * close);
+    }
+  }`;
+
 // The flecks: one tiny mirror in each square of an invisible grid on the paint, in real size,
-// up to a millimetre wide and about a centimetre apart, each tilted its own way. Each
-// one glints when it catches a lamp or the sun, as in the close-up photo, and stays faint
-// otherwise. Flecks smaller than a pixel give up their light in proportion to their size.
+// a fraction of a millimetre wide and a few millimetres apart, each tilted its own way, a few of
+// them a lot. Each one glints when it catches a lamp or the sun, as in the close-up photo, and
+// stays faint otherwise. Flecks smaller than a pixel give up their light in proportion to their size.
 // In a real place they lie flatter, and mirror the sky only softly.
 const flecksIn = (place) => `
   varying vec3 vPlace; varying vec3 vFace; uniform vec3 fleckColour;
@@ -440,7 +499,7 @@ const flecksIn = (place) => `
     p += dot(p, p.yxz + 33.33);
     return fract((p.xxy + p.yxx) * p.zyx);
   }
-  vec3 flecks(vec3 surface, vec3 toEye) {
+  vec3 flecks(vec3 surface, vec3 toEye${place?.sun ? ', vec3 sunlit' : ''}) {
     bool x = vFace.x > vFace.y && vFace.x > vFace.z, y = !x && vFace.y > vFace.z;
     vec2 place = x ? vPlace.yz : y ? vPlace.xz : vPlace.xy;
     float pixel = max(length(dFdx(vPlace)), length(dFdy(vPlace)));
@@ -448,16 +507,16 @@ const flecksIn = (place) => `
     vec3 along = cross(surface, across);
     vec3 total = vec3(0.0);
     for (int i = 0; i < 3; i++) {
-      float square = i == 0 ? 0.0083 : i == 1 ? 0.0127 : 0.0191;
+      float square = i == 0 ? 0.0037 : i == 1 ? 0.0061 : 0.0113;
       vec2 at = place / square + float(i) * 41.7 + 500.0;
       vec3 random = scatter(vec3(floor(at), float(i) * 7.0 + (x ? 1.0 : y ? 2.0 : 3.0)));
-      float size = mix(0.0001, i == 2 ? 0.00048 : 0.0003, random.z * random.z);
+      float size = mix(0.00006, i == 2 ? 0.00026 : 0.00018, random.z * random.z);
       float away = length(fract(at) - 0.15 - 0.7 * random.xy) * square;
       float share = size / (size + 0.5 * pixel);
       float cover = (1.0 - smoothstep(size, size + pixel, away)) * share * share;
       if (cover <= 0.0) continue;
       vec3 tilt = scatter(random * 91.7 + 3.1) - 0.5;
-      vec3 flake = normalize(surface + (across * tilt.x + along * tilt.y) * ${place ? '0.3' : '0.7'});
+      vec3 flake = normalize(surface + (across * tilt.x + along * tilt.y) * ${place ? '(0.2 + 1.6 * random.x * random.x * random.x)' : '0.7'});
       vec3 light = vec3(0.0);
       #ifdef USE_ENVMAP
         light += textureLod(envMap, envMapRotation * inverseTransformDirection(reflect(-toEye, flake), viewMatrix), roughnessToMip(${place ? '0.3' : '0.05'})).rgb * envMapIntensity;
@@ -465,10 +524,10 @@ const flecksIn = (place) => `
       #if NUM_DIR_LIGHTS > 0
         for (int k = 0; k < NUM_DIR_LIGHTS; k++) {
           vec3 between = normalize(directionalLights[k].direction + toEye);
-          light += directionalLights[k].color * pow(saturate(dot(flake, between)), 900.0) * 60.0;
+          light += ${place?.sun ? 'sunlit' : 'directionalLights[k].color'} * pow(saturate(dot(flake, between)), ${place ? '500.0) * 40.0' : '900.0) * 60.0'};
         }
       #endif
-      total += cover * light;
+      total += cover * ${place ? 'min(light, vec3(12.0))' : 'light'};
     }
     return total * fleckColour * 0.35;
   }`;

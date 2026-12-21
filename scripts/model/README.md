@@ -25,7 +25,7 @@ python3.12 -m venv .venv
 | `rear.py` | Plate recess, bumper blade, roof spoiler, wing, rear badges and plate, exhaust tip. The shapes of the wing and the roof spoiler are in `spoilers.py` |
 | `misc.py` | Mirrors, wipers and the sunken panel they stand in, mud flaps, fuel door |
 | `under.py` | Wheel arches, floor, exhaust, brakes |
-| `wheel.py` | Alloys and tyres |
+| `wheel.py` | Alloys and tyres. The face of the alloys is in `spokes.py`: their windows and creases were measured on a close-up photo of one wheel (`data/wheel.json`) |
 | `cabin.py` | Dashboard, seats, doors, steering wheel, and the trim that closes the cabin round the windows and wheel arches |
 | `detail.py` | Struts, springs, arms and driveshafts seen through the wheels, the fuel tank, and the demister lines in the rear glass. It runs after the others, as the lines follow the glass from `trim.py` |
 

@@ -51,7 +51,7 @@ export async function createGame(root, { onProgress }) {
   const camera = new PerspectiveCamera(LENS.wide, 1, 0.1, 7000);
 
   const loading = loadCar(data.model, {
-    paint: data.paint, flecks: data.flecks, plate: { text: data.plate, side: data.plateSide }, liveGauges: true, onProgress,
+    paint: data.paint, flecks: data.flecks, plate: { text: data.plate, side: data.plateSide }, tyre: data.tyre && JSON.parse(data.tyre), liveGauges: true, onProgress,
   });
   await new Promise(requestAnimationFrame); // shows the status before the world is built
   const world = createWorld(renderer);

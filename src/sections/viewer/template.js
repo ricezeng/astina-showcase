@@ -28,7 +28,7 @@ function section(part, { id, mode, first, button, labels, media }) {
 
 /** The live 3D car. Its parts outside come first, then the ones in the cabin, numbered from 1 again. */
 export function stage({ viewer, interior, labels }, media) {
-  const { view, paint, plate, place } = viewer;
+  const { view, paint, plate, tyre, place } = viewer;
   const outside = viewer.hotspots;
   const seat = interior?.hotspots ?? [];
   const pin = (spot, index, mode) => html`<button class="pin" type="button" tabindex="-1" data-part="${index}" data-for="${mode}" ${planned(spot)}
@@ -37,7 +37,7 @@ export function stage({ viewer, interior, labels }, media) {
   const parts = (spots, mode, first) => html`<ol class="stage-parts" data-for="${mode}">${spots.map((spot, i) => html`<li><button type="button" data-part="${first + i}" aria-pressed="false" ${planned(spot)}><span class="part-number">${i + 1}</span>${spot.title}</button></li>`)}</ol>`;
 
   return html`<dialog class="viewer-stage" data-mode="outside" autofocus aria-label="${viewer.title}" data-model="./${viewer.model}" data-phone-model="${viewer.phoneModel && `./${viewer.phoneModel}`}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
-    data-paint="${paint.colour}" data-flecks="${paint.flecks}" data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-alt-outside="${viewer.alt}"
+    data-paint="${paint.colour}" data-flecks="${paint.flecks}" data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}" data-alt-outside="${viewer.alt}"
     data-place="./media/${place.image}" data-place-turn="${place.turn}" data-brightness="${place.brightness}"
     ${interior && html`data-eye="${numbers(interior.eye)}" data-look="${numbers(interior.look)}" data-alt-inside="${interior.alt}" data-panorama="${panorama(interior.panorama, media)}" data-panorama-turn="${interior.panorama?.turn}"`}>
     <div class="stage-poster" data-for="outside">${still(viewer, media)}</div>

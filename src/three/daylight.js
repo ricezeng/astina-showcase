@@ -1,7 +1,8 @@
 import {
-  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DepthTexture, DoubleSide, GLSL3, HalfFloatType, Matrix4, Mesh,
+  AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DepthTexture, DoubleSide, GLSL3, HalfFloatType, Matrix4,
   NearestFilter, OneFactor, OrthographicCamera, Points, Scene, ShaderMaterial, Sphere, SrcColorFactor, Vector2, Vector3, WebGLRenderTarget, ZeroFactor,
 } from 'three';
+import { FLAT, shapeOf } from './shape.js';
 
 // Daylight in the cabin. It only comes in through the windows, so it is worked out once, when the
 // car is put in its place: the car is drawn as each of many lights all round sees it, and every
@@ -10,6 +11,8 @@ import {
 const SEEN = 1024; // pixels across the cabin as a light sees it
 const ROW = 512; // corners in one row of the pictures that keep their light
 const SOFT = 0.06; // metres: how far the edges of a light's shadows are softened
+const COLOUR = 0.45; // how much of the colour of the sky is left: light goes from one grey surface to the next, and eyes get used to it
+const LIFT = 1.7; // phones brighten a dark cabin when the windows are in the picture
 const SIDE = 0.05; // metres. Longer triangles are divided, so that the light can change along them
 
 /**
@@ -40,9 +43,9 @@ export function lightCabin(renderer, car, { all, ways }, angle) {
     size: { value: new Vector2(day.width, day.height) },
     reach: { value: new Vector2() }, // half the width and half the depth that a light sees, in metres
   };
-  const block = shapeOf(solid, new ShaderMaterial({ ...FLAT, side: DoubleSide }));
-  const tint = shapeOf(panes, new ShaderMaterial({ ...FLAT, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor }));
-  const geometry = shapeOf(cabin, tint.material).geometry.setIndex(null); // every corner once
+  const block = shapeOf(solid, ['pass'], new ShaderMaterial({ ...FLAT, side: DoubleSide }));
+  const tint = shapeOf(panes, ['pass'], new ShaderMaterial({ ...FLAT, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor }));
+  const geometry = shapeOf(cabin, ['normal', 'spot'], tint.material).geometry.setIndex(null); // every corner once
   const corners = new Points(geometry, new ShaderMaterial({ ...CORNERS, uniforms, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, transparent: true }));
   corners.frustumCulled = false;
   geometry.computeBoundingBox();
@@ -58,9 +61,11 @@ export function lightCabin(renderer, car, { all, ways }, angle) {
   renderer.setClearColor(0x000000, 0);
   renderer.clear();
   renderer.setClearColor(0xffffff, 1);
+  const sky = new Vector3();
   for (const [x, y, z, red, green, blue] of ways) {
     uniforms.way.value.set(x, y, z).applyAxisAngle(eye.up, angle);
-    uniforms.light.value.set(red, green, blue).multiplyScalar(all / ways.length);
+    const bright = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    uniforms.light.value.setScalar(bright).lerp(sky.set(red, green, blue), COLOUR).multiplyScalar((LIFT * all) / ways.length);
     eye.position.copy(ball.center).addScaledVector(uniforms.way.value, 8);
     eye.lookAt(ball.center);
     eye.updateMatrixWorld();
@@ -131,41 +136,6 @@ function divide({ index, attributes }, most) {
   names.forEach((name, k) => shape.setAttribute(name, new BufferAttribute(new Float32Array(values[k]), attributes[name].itemSize)));
   return shape;
 }
-
-/** Many meshes as one, in metres: where each corner is, how it faces, how much light passes it, and its number. */
-function shapeOf(meshes, material) {
-  const total = meshes.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0);
-  const lists = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), pass: new Float32Array(total), spot: new Float32Array(total) };
-  const index = new Uint32Array(meshes.reduce((sum, { geometry }) => sum + geometry.index.count, 0));
-  let corner = 0;
-  let next = 0;
-  for (const { geometry, matrixWorld: { elements: m }, material: { transparent, opacity } } of meshes) {
-    const { position, normal, spot } = geometry.attributes;
-    const corners = geometry.index.array;
-    for (let i = 0; i < corners.length; i++) index[next++] = corner + corners[i];
-    for (let i = 0; i < position.count; i++, corner++) {
-      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-      const [u, v, w] = [normal.getX(i), normal.getY(i), normal.getZ(i)];
-      for (let k = 0; k < 3; k++) {
-        lists.position[corner * 3 + k] = m[k] * x + m[k + 4] * y + m[k + 8] * z + m[k + 12];
-        lists.normal[corner * 3 + k] = m[k] * u + m[k + 4] * v + m[k + 8] * w;
-      }
-      lists.pass[corner] = transparent ? 1 - opacity : 1;
-      if (spot) lists.spot[corner] = spot.getX(i);
-    }
-  }
-  const geometry = new BufferGeometry().setIndex(new BufferAttribute(index, 1));
-  for (const [name, list] of Object.entries(lists)) geometry.setAttribute(name, new BufferAttribute(list, list.length / total));
-  const mesh = new Mesh(geometry, material);
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
-const FLAT = {
-  vertexShader: 'attribute float pass; varying float vPass; void main() { vPass = pass; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'varying float vPass; void main() { gl_FragColor = vec4(vPass); }',
-  toneMapped: false,
-};
 
 // Each corner is one pixel of the pictures. The second one adds up the ways the light comes from.
 // A light stands for a piece of the sky, so its shadows are soft: each corner looks for it from

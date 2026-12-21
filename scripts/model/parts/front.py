@@ -36,8 +36,9 @@ if __name__ == '__main__':
     # ---- indicator ----
     lay('indicator lens', indR, lambda P: IND.d(P)-.0012, 'clearlens', .0012, r=.0028, flange=True, depth=.010, gapmat='clearlens', floor=0.)
     iv = fc.inv(IND.X[::10])[:, 1]; va, vb = iv.min(), iv.max(); v_of = lambda P: fc.inv(P)[:, 1]; o1_, o2_ = vb-(vb-va)*.31, vb-(vb-va)*.80; zm_ = fc.inv(IND.X)[:, 0].mean(); print('indicator, |y| and z at 31, 58 and 80 % from the outer end', np.abs(fc.pos(np.c_[np.full(5, zm_), vb-(vb-va)*np.array([0, .31, .58, .80, 1])])[:, 1:]).round(3).tolist()); print('indicator arcs', round(va, 3), round(vb, 3), 'orange', round(o2_, 3), round(o1_, 3))
-    print('indicator reflector', relief(M, indR, lambda P: np.minimum(IND.d(P)-.004, np.maximum(v_of(P)-o1_, o2_-v_of(P))), lambda P: -.0065-.0015*np.sin(np.pi*(v_of(P)-va)/(vb-va)), 'indclear', maxd=.004, grid=.004, smooth=True))
-    print('indicator orange', relief(M, indR, lambda P: np.minimum(IND.d(P)-.004, np.minimum(o1_-v_of(P), v_of(P)-o2_)), lambda P: -.0060-.0015*np.sin(np.pi*(v_of(P)-va)/(vb-va)), 'indorange', maxd=.004, grid=.004, smooth=True))
+    box_ = lambda P: (lambda e: -.0012-e*e*(3-2*e)*(.0052+.0015*np.sin(np.pi*np.clip((v_of(P)-va)/(vb-va), 0, 1))))(np.clip((IND.d(P)-.0030)/.0022, 0, 1))
+    print('indicator reflector', relief(M, indR, lambda P: np.minimum(IND.d(P)-.0014, np.maximum(np.maximum(v_of(P)-o1_, o2_-v_of(P)), .0054-IND.d(P))), box_, 'indclear', maxd=.0026, grid=.0028, smooth=True))     # with the clear edge of the box all round
+    print('indicator orange', relief(M, indR, lambda P: np.minimum(IND.d(P)-.0054, np.minimum(o1_-v_of(P), v_of(P)-o2_)), box_, 'indorange', maxd=.0035, grid=.0035, smooth=True))
     ab = vb-(vb-va)*.085; zb_ = fc.inv(IND.X)[:, 0][np.abs(fc.inv(IND.X)[:, 1]-ab) < .006].mean(); B0, N_b = spot(np.array([ab]), np.array([zb_]), .0062); put(M, 'chrome', *lathe([(0, .0088), (.0012, .0092), (.0022, .0085), (.0010, .0066), (.0004, .0052), (.0026, .0040), (.0038, .0020), (.0041, 1e-5)], 32, N_b[0], B0[0]), 40)          # the bulb's cover at the outer end
     # ---- side marker ----
     MK = oval((.350, .838, .6765), .0465, .0172, 0); g = Region('girth', (.28, .42), (.90, 1.02)); rho = lambda P: np.clip(1-((P[:, 0]-.350)/.0468)**2-(((P[:, 2]-.6765))/.0174)**2, 0, 1)
