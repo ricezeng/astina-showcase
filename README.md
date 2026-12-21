@@ -167,6 +167,8 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 | `pictures` | The folder in `public/media/` with the city's sky and surfaces. `npm run media` makes it from the free files listed under `skies` and `surfaces` in `scripts/media.config.json` |
 | `hint` | How to move the robot, in one short line for keys and one for touch |
 
+**The fight.** Machines hold the city: hovering gun drones (hornets) and two-legged walkers with twin cannons (striders). They come from out of sight, keep their distance and fire when they can see you. More come as you destroy them, up to seven drones and three walkers at once (four and two on a phone). The robot fires the guns under its forearms with the left mouse button or F, at the sight in the middle of the screen; the right button holds its arms up and brings the camera in over its shoulder. On a phone, hold Fire: the thumb on it still turns the view, and a machine close to the sight is aimed at. The armour bar comes back after a few seconds without a hit; if it runs out, the robot is out of action for three seconds while it repairs. The car can be hit too. The display also counts the machines destroyed. The machines are in `battle/foes.js`, with how many there are, how tough and how fast at the top; the shots are in `battle/shots.js` and the explosions in `battle/blasts.js`.
+
 **The lighter car.** Drive uses the same lighter copy as phones: 258,000 triangles in 2.2 MB instead of 403,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
 
 **Lamps.** At the back of the car, glass with the material name `red` lights up when you brake, and `revlens` when you reverse, each with a glow round it. Nothing has to be set for another model that uses these names.

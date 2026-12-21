@@ -445,6 +445,166 @@
   right: calc(6.75rem + env(safe-area-inset-right));
 }
 
+/* A big button for the thumb that shoots, over the others. */
+.robot-button.robot-fire {
+  right: calc(2.25rem + env(safe-area-inset-right));
+  bottom: calc(6.75rem + env(safe-area-inset-bottom));
+  width: 5.75rem;
+  height: 5.75rem;
+  border-color: color-mix(in srgb, #ff8a5c 60%, transparent);
+  background: color-mix(in srgb, #ff5a2a 26%, transparent);
+  font-size: 0.875rem;
+}
+
+.robot-button.robot-fire.is-pressed {
+  background: color-mix(in srgb, #ff5a2a 55%, transparent);
+}
+
+[data-place='road'] .robot-fire {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the battle */
+
+.battle-hud {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.is-ready[data-place='battle'] .battle-hud {
+  opacity: 1;
+}
+
+/* Red at the edges when the robot or the car is hit. */
+.battle-hurt {
+  position: absolute;
+  inset: 0;
+  opacity: var(--hurt, 0);
+  background: radial-gradient(ellipse at center, transparent 52%, color-mix(in srgb, #ff2a12 72%, transparent) 100%);
+}
+
+/* Where the shots go. */
+.battle-sight {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.875rem 0 0 -0.875rem;
+  border: 1.5px solid color-mix(in srgb, #fff 72%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #000 30%, transparent), inset 0 0 0 1px color-mix(in srgb, #000 30%, transparent);
+  transition: scale 0.15s;
+}
+
+.battle-sight::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.is-aiming .battle-sight {
+  scale: 0.75;
+}
+
+[data-shape='car'] .battle-sight {
+  display: none;
+}
+
+/* A cross round the sight when a shot hits. */
+.battle-mark {
+  position: absolute;
+  inset: -0.75rem;
+  opacity: 0;
+  color: #fff;
+  background: linear-gradient(45deg, transparent 46%, currentColor 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, currentColor 46% 54%, transparent 54%);
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 53% 70%, transparent 71%);
+  mask: radial-gradient(circle, transparent 52%, #000 53% 70%, transparent 71%);
+}
+
+.battle-armour {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.375rem;
+  width: 12rem;
+  translate: -50% 0;
+  color: color-mix(in srgb, #fff 82%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+}
+
+.battle-bar {
+  height: 0.4375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, #000 50%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 18%, transparent);
+  overflow: hidden;
+}
+
+.battle-bar span {
+  display: block;
+  width: calc(var(--armour, 1) * 100%);
+  height: 100%;
+  background: #a6ff86;
+  background: color-mix(in oklab, #ff4d2e, #a6ff86 calc(var(--armour, 1) * 100%));
+  transition: width 0.2s;
+}
+
+.battle-count {
+  position: absolute;
+  top: calc(1.25rem + env(safe-area-inset-top));
+  right: calc(4.75rem + env(safe-area-inset-right));
+  margin: 0;
+  color: color-mix(in srgb, #fff 82%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+}
+
+.battle-count b {
+  margin-left: 0.25rem;
+  color: #fff;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  vertical-align: -0.1em;
+}
+
+.battle-message {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, #3a0d06 70%, transparent);
+  color: #fff;
+  font-weight: 600;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.battle-message:empty {
+  display: none;
+}
+
 /* ---------------------------------------------------------------- hints */
 
 .drive-message {
@@ -689,6 +849,27 @@
 
 /* A phone held upright: the dials go below the buttons at the top. */
 @media (pointer: coarse) and (orientation: portrait) {
+  /* The thumbs have the bottom: the armour goes under the buttons, or under the dials. */
+  .battle-armour {
+    top: calc(4.25rem + env(safe-area-inset-top));
+    bottom: auto;
+    width: 9rem;
+  }
+
+  [data-shape='car'] .battle-armour {
+    top: calc(9.25rem + env(safe-area-inset-top));
+  }
+
+  /* Under the buttons, as the car has more of them; and its hint under the armour. */
+  .battle-count {
+    top: calc(4.25rem + env(safe-area-inset-top));
+    right: calc(0.75rem + env(safe-area-inset-right));
+  }
+
+  [data-place='battle'][data-shape='car'] .drive-hint {
+    top: calc(12.25rem + env(safe-area-inset-top));
+  }
+
   .drive-hud {
     top: calc(4rem + env(safe-area-inset-top));
   }

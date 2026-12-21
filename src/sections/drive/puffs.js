@@ -108,5 +108,13 @@ export function createPuffs(most = 260) {
     return alive;
   }
 
-  return { mesh, add, update };
+  /** All of them gone at once. */
+  function clear() {
+    data.fill(0);
+    next = used = 0;
+    geometry.instanceCount = 0;
+    mesh.visible = false;
+  }
+
+  return { mesh, add, update, clear };
 }

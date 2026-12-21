@@ -162,7 +162,7 @@
   "drive": {
     "nav": "Drive",
     "title": "Take it for a drive",
-    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield.",
+    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield held by hostile machines.",
     "poster": "drive/road",
     "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
     "model": "models/astina-light.glb",
@@ -176,8 +176,8 @@
     "robot": {
       "pictures": "battle",
       "hint": {
-        "keys": "WASD to run, the mouse or arrow keys to look, Shift to skate, Space to jump and hold it to fly. T turns it back into the car.",
-        "touch": "Run with your left thumb and look with your right."
+        "keys": "WASD to run, the mouse or arrow keys to look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and hold it to fly. T turns it back into the car.",
+        "touch": "Run with your left thumb, look with your right, and hold Fire to shoot."
       }
     },
     "car": {
@@ -328,6 +328,10 @@
     "backToRoad": "Back to the road",
     "jump": "Jump",
     "skate": "Skate",
+    "fire": "Fire",
+    "armour": "Armour",
+    "destroyed": "Destroyed",
+    "repairing": "Too much damage. Repairing…",
     "gearbox": "Gearbox",
     "mods": "Mods",
     "automatic": "Automatic",

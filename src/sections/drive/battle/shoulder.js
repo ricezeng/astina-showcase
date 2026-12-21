@@ -12,7 +12,7 @@ export const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to
 export function createShoulder(camera, lens) {
   const look = { yaw: 0, pitch: -0.1 }; // which way it looks: up is +
   const focus = new Vector3();
-  const [way, right, at, shaken] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+  const [way, right, at, shaken, side] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   let near = 0; // closer in while aiming
   let far = 1; // how far it can go back before it hits something
   let wide = 0;
@@ -32,16 +32,21 @@ export function createShoulder(camera, lens) {
     way.set(Math.sin(look.yaw) * Math.cos(look.pitch), Math.sin(look.pitch), Math.cos(look.yaw) * Math.cos(look.pitch));
     right.crossVectors(way, UP).normalize();
     const tall = camera.aspect < 0.8 ? 0.35 : 1; // on a phone held upright there is no room beside it
-    at.copy(focus).addScaledVector(right, lerp(1.6, 2.05, near) * tall).addScaledVector(way, -lerp(9.6, 6.3, near) - 1.7 * wide);
+    // Beside its head, as far as there is room (aiming, the sight is clear of its shoulder), then back
+    // from there, in front of walls, not behind them. With a wall close behind, the camera stays
+    // beside the head, not in it.
+    const aside = lerp(1.6, 2.5, near) * tall;
+    const room = plan.flight(focus.x, focus.y, focus.z, right.x, 0, right.z, aside + 0.5) - 0.5;
+    side.copy(focus).addScaledVector(right, clamp(room, 0, aside));
+    at.copy(side).addScaledVector(way, -lerp(9.6, 6.3, near) - 1.7 * wide);
     at.y += lerp(0.9, 0.75, near) - look.pitch * 1.5;
-    // In front of walls, not behind them.
-    const back = shaken.subVectors(at, focus);
+    const back = shaken.subVectors(at, side);
     const length = back.length();
     back.divideScalar(length);
-    const free = plan.flight(focus.x, focus.y, focus.z, back.x, back.y, back.z, length + 0.6) - 0.6;
-    const share = clamp(free / length, 0.12, 1);
+    const free = plan.flight(side.x, side.y, side.z, back.x, back.y, back.z, length + 0.6) - 0.6;
+    const share = clamp(free / length, 0.05, 1);
     far = share < far ? share : far + (share - far) * ease(4);
-    at.copy(focus).addScaledVector(back, length * far);
+    at.copy(side).addScaledVector(back, length * far);
     at.y = Math.max(at.y, plan.ground(at.x, at.z) + 0.55);
     return { at, way };
   }

@@ -46,7 +46,15 @@ export function driveStage({ drive, viewer, labels }, media) {
       <div class="robot-stick"><span class="robot-ring"><span class="robot-knob"></span></span></div>
       <button class="robot-button" type="button" tabindex="-1" data-robot="jump">${labels.jump}</button>
       <button class="robot-button" type="button" tabindex="-1" data-robot="fast">${labels.skate}</button>
-    </div>`}
+      <button class="robot-button robot-fire" type="button" tabindex="-1" data-robot="fire">${labels.fire}</button>
+    </div>
+    <div class="battle-hud" aria-hidden="true">
+      <span class="battle-hurt"></span>
+      <span class="battle-sight"><span class="battle-mark"></span></span>
+      <div class="battle-armour"><span>${labels.armour}</span><span class="battle-bar"><span></span></span></div>
+      <p class="battle-count">${labels.destroyed} <b>0</b></p>
+    </div>
+    <p class="battle-message" role="status" data-down="${labels.repairing}"></p>`}
     ${hint('drive-hint', drive.hint ?? drive)}
     ${robot && hint('drive-hint robot-hint', robot.hint)}
     <p class="drive-message" role="status" data-stalled="${labels.stalled}" data-wait="${labels.transformWait}"></p>

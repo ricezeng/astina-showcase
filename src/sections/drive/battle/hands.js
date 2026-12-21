@@ -1,6 +1,6 @@
 // The robot in someone's hands. Keyboard and mouse: WASD to move, the mouse or the arrow keys to
-// look, Shift to skate, Space to jump and to fly. Touch: a stick for the left thumb, and the
-// right one looks and has the buttons.
+// look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and to
+// fly. Touch: a stick for the left thumb, and the right one looks and has the buttons.
 
 const GO = { KeyW: [1, 0], KeyS: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] };
 const LOOK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
@@ -16,7 +16,7 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
   const stick = root.querySelector('.robot-stick');
   const keys = new Set();
   const held = new Set(); // what buttons on the screen and the mouse hold down
-  const out = { ahead: 0, right: 0, fast: false, jump: false, fire: false };
+  const out = { ahead: 0, right: 0, fast: false, jump: false, fire: false, aim: false };
   const glide = { across: 0, up: 0 };
   let on = false;
   let thumb = null;
@@ -36,12 +36,19 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
 
   // ---------------------------------------------------------------- mouse, and a finger on the picture
   const locked = () => document.pointerLockElement === canvas;
+  /** Which mouse buttons are down: a second one pressed while the first is held only moves the pointer. */
+  function buttons(event) {
+    if (event.pointerType !== 'mouse') return;
+    for (const [bit, name] of [[1, 'fire'], [2, 'aim']]) {
+      if (event.buttons & bit) held.add(name);
+      else held.delete(name);
+    }
+  }
   function down(event) {
     if (!on) return;
     onUse();
     if (event.pointerType === 'mouse') {
-      if (event.button === 0) held.add('fire');
-      else if (event.button === 2) once.second?.();
+      buttons(event);
       if (!locked()) lock();
     }
     if (locked() || drag) return;
@@ -58,6 +65,7 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
   }
   function move(event) {
     if (!on) return;
+    buttons(event);
     if (locked()) onTurn(event.movementX * MOUSE, -event.movementY * MOUSE);
     else if (drag?.id === event.pointerId) {
       onTurn((event.clientX - drag.x) * drag.rate, -(event.clientY - drag.y) * drag.rate);
@@ -65,14 +73,18 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
     }
   }
   function up(event) {
-    if (event.pointerType === 'mouse' && event.button === 0) held.delete('fire');
+    buttons(event);
     if (drag?.id === event.pointerId) drag = null;
   }
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
   for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, up);
   canvas.addEventListener('contextmenu', (event) => on && event.preventDefault());
-  document.addEventListener('pointerlockchange', () => !locked() && held.delete('fire'));
+  document.addEventListener('pointerlockchange', () => {
+    if (locked()) return;
+    held.delete('fire');
+    held.delete('aim');
+  });
 
   // ---------------------------------------------------------------- the left thumb
   const knob = stick?.querySelector('.robot-knob');
@@ -142,7 +154,7 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
     glide.across += (clamp(across, -1, 1) * 2.3 - glide.across) * share;
     glide.up += (clamp(turnUp, -1, 1) * 1.1 - glide.up) * share;
     if (Math.abs(glide.across) + Math.abs(glide.up) > 0.002) onTurn(glide.across * seconds, glide.up * seconds);
-    return Object.assign(out, { ahead: ahead / length, right: right / length, fast: name('fast'), jump: name('jump'), fire: name('fire') });
+    return Object.assign(out, { ahead: ahead / length, right: right / length, fast: name('fast'), jump: name('jump'), fire: name('fire'), aim: name('aim') });
   }
 
   function release() {
