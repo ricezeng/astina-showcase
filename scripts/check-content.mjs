@@ -37,6 +37,11 @@ function check(content, media, schema) {
   };
 
   const { hero, viewer, interior, drive, story, gallery, site } = content;
+  const lighting = content.viewer?.lighting;
+  if (lighting) {
+    if (!media.lighting?.[lighting.image]) problems.push(`viewer.lighting: there is no light set called "${lighting.image}" under "lighting" in scripts/media.config.json, or npm run media hasn't been run.`);
+    else if (![`${lighting.image}.webp`, `${lighting.image}-gain.webp`].every(exists)) problems.push(`viewer.lighting: files for "${lighting.image}" are missing. Run: npm run media`);
+  }
   const cuts = media.videos[hero.video];
   if (!cuts?.wide || !cuts?.phone) problems.push(`hero.video: "${hero.video}" needs a "wide" and a "phone" cut in scripts/media.config.json.`);
   else {
@@ -52,6 +57,7 @@ function check(content, media, schema) {
 
   if (viewer) {
     if (!existsSync(path.join(root, 'public', viewer.model))) problems.push(`viewer.model: public/${viewer.model} doesn't exist.`);
+    if (viewer.phoneModel && !existsSync(path.join(root, 'public', viewer.phoneModel))) problems.push(`viewer.phoneModel: public/${viewer.phoneModel} doesn't exist. See scripts/model/README.md.`);
     for (const shape of ['wide', 'tall']) needImage(`${viewer.poster}-${shape}`, 'viewer.poster');
     viewer.hotspots.forEach((part, i) => part.image && needImage(part.image, `viewer.hotspots[${i}]`));
   }

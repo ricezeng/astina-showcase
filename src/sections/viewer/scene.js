@@ -2,6 +2,7 @@ import { Box3, CatmullRomCurve3, MathUtils, PerspectiveCamera, Ray, Spherical, V
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { calm, gsap } from '../../lib/motion.js';
 import { loadCar } from '../../three/car.js';
+import { loadLighting } from '../../three/lighting.js';
 import { createLook } from '../../three/look.js';
 import { createPanorama } from '../../three/panorama.js';
 import { createStage } from '../../three/stage.js';
@@ -17,14 +18,20 @@ const angleOf = (tan) => MathUtils.radToDeg(2 * Math.atan(tan));
 const point = (text) => (text ? new Vector3(...text.split(',').map(Number)) : null);
 const OUT_TALL = tangent(TALL.angle) / tangent(WIDE.angle);
 const SEAT_TALL = tangent(SEAT.tall) / tangent(SEAT.lens);
+// A phone gets the lighter copy of the model, if there is one: it downloads faster and draws with less heat.
+const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 
 export async function createScene(root, { onProgress }) {
   const canvas = root.querySelector('.stage-canvas');
   const colours = getComputedStyle(document.documentElement);
   const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 60);
-  const stage = createStage(canvas, camera, { glow: colours.getPropertyValue('--text').trim() });
-  const { paint, flecks, plate, plateSide } = root.dataset;
-  const { car, cabinLight } = await loadCar(root.dataset.model, { paint, flecks, plate: { text: plate, side: plateSide }, onProgress });
+  const { paint, flecks, plate, plateSide, lighting: lightingUrl, lightingRange, lightingTurn, lightingStrength } = root.dataset;
+  const [{ car, cabinLight }, light] = await Promise.all([
+    loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, { paint, flecks, plate: { text: plate, side: plateSide }, onProgress }),
+    lightingUrl ? loadLighting({ url: lightingUrl, range: Number(lightingRange) }) : null,
+  ]);
+  const lighting = light && { texture: light, turn: Number(lightingTurn) || 0, strength: Number(lightingStrength) || 1 };
+  const stage = createStage(canvas, camera, { glow: colours.getPropertyValue('--text').trim(), lighting });
   stage.scene.add(car);
 
   const box = new Box3();

@@ -33,11 +33,13 @@ stripT_up = LN('stripT', (3.2, .2, 1.01), (.01, .08)); stripT_dn = -stripT_up; p
 wt, e3_ = even('wsTop', (0, 2, 4)); wsTop_f = LN('wsTop', (.7, .2, 1.17), (.02, .03), uv=wt); wsTop_b = -wsTop_f
 # roof moulding: outer and inner edges in girth coordinates
 hsu = uvl('hatchSide'); o1, o2 = uvl('wsOut')[::-1], uvl('stripOut'); i1, i2 = uvl('wsIn')[::-1], uvl('stripIn'); wd = np.interp(hsu[:, 0], [2.33, 2.6, 2.95], [.026, .018, .015]); m = hsu[:, 0] > 2.40
-O = spline(np.vstack([o1, o2[o2[:, 0] < 2.28], np.c_[hsu[m, 0], hsu[m, 1]+wd[m]]]), 1.2, 900); I_ = spline(np.vstack([i1, i2[i2[:, 0] < 2.28], np.c_[hsu[m, 0], hsu[m, 1]+.0035]]), 1.2, 900)
+O = spline(np.vstack([o1, o2[o2[:, 0] < 2.28], np.c_[hsu[m, 0], hsu[m, 1]+wd[m]]]), 1.2, 900); O = np.vstack([[[.367, O[0, 1]]], O]); iu = np.linspace(.354, .45, 12); i1 = np.vstack([np.c_[iu, np.interp(iu, O[:, 0], O[:, 1])-.0243], i1[i1[:, 0] > .48]])          # beside the screen the moulding keeps its width down to the corner of the bonnet
+I_ = spline(np.vstack([i1, i2[i2[:, 0] < 2.28], np.c_[hsu[m, 0], hsu[m, 1]+.0035]]), 1.2, 900)
+from scipy.interpolate import make_smoothing_spline; iu = np.unique(I_[:, 0]); iw = np.interp(iu, O[:, 0], O[:, 1])-np.interp(iu, I_[:, 0], I_[:, 1]); I_ = np.c_[iu, np.interp(iu, O[:, 0], O[:, 1])-iw-(make_smoothing_spline(iu, iw, lam=.02)(iu)-iw)*np.clip((2.3-iu)/.3, 0, 1)]          # and its width changes slowly
 O_out = LN('O', (1.5, .75, .85), (.03, .03), uv=O, ch='girth'); I_in = LN('I', (1.5, .2, 1.33), (.05, .03), uv=I_, ch='girth'); I_out = -I_in
 cow = hit('p6632@cowlR', [(165,364),(400,366),(600,362),(750,352),(900,338),(1100,318),(1200,306),(1400,285)]); cow = cow[np.isfinite(cow[:, 0])]
 if __name__ == '__main__': print('even-fit rms mm', round(e1_, 1), round(e2_, 1), round(e3_, 1)); print('cowl line', (cow*1000).round().astype(int).tolist()); print('widths of the roof moulding (mm):', [int(1000*np.linalg.norm(g_.pos(along(O, 12)[k:k+1])-g_.pos(along(I_, 12)[k:k+1]))) for k in range(12)])
-wb = np.vstack([cow[cow[:, 1] > .02], ]); wb = wb[np.argsort(wb[:, 1])]; wbuv = CH['long'].inv(np.vstack([snap((.188, .0, .909)), wb])); wbuv[0, 0] = 0; cowl_b = LN('cowl', (.6, .2, 1.13), (.01, .06), uv=spline(wbuv, 1.), ch='long'); cowl_f = -cowl_b
+wb = np.vstack([cow[cow[:, 1] > .02], ]); wb = wb[np.argsort(wb[:, 1])]; wbuv = CH['long'].inv(np.vstack([snap((.188, .0, .909)), wb])); wbuv[0, 0] = 0; wbuv = spline(np.vstack([wbuv[:0:-1]*[-1, 1], wbuv]), 1., 500); wbuv = wbuv[wbuv[:, 0] >= 0]; wbuv[0, 0] = 0; cowl_b = LN('cowl', (.6, .2, 1.13), (0, .06), uv=wbuv, ch='long'); cowl_f = -cowl_b
 # ---- holes for lamps and handles ----
 IND = LN('indOut', (-.76, .50, .46), closed=True); GLS = LN('hlOut', (-.69, .52, .585), closed=True)
 def oval(center, a, b, tilt=0., e=2.0, ch='girth', n=120):
@@ -46,7 +48,8 @@ def oval(center, a, b, tilt=0., e=2.0, ch='girth', n=120):
 HF = dict(c=(1.348, .821, .777)); HR = dict(c=(2.256, .802, .815))
 HFo, HFi = oval((1.335, .82, .779), .100, .042, 3, 2.3), oval((1.350, .82, .780), .071, .033, 3, 2.3); HRo, HRi = oval((2.256, .802, .816), .100, .042, 3, 2.3), oval((2.243, .802, .816), .071, .033, 3, 2.3)
 # ---- combined zones -----------------------------------------------------------------------------------------
-W_ = lambda P: rmin(win_dn.d(P), belt_up.d(P), pil_b.d(P), r=.012)          # side window opening
+winTop = lambda P: np.maximum(win_dn.d(P), np.minimum(pil_f.d(P), .62-P[:, 0])); winFront = lambda P: np.maximum(gFD_b.d(P), P[:, 0]-.64)          # the front corner follows the edge of the guard
+W_ = lambda P: rmin(rmin(winTop(P), belt_up.d(P), r=.012), winFront(P), r=.003)          # side window opening
 WS = lambda P: np.minimum(I_in.d(P), wsTop_f.d(P))                            # windscreen side of the body
 HT = lambda P: rmin(hatchTop_b.d(P), hatch_in.d(P), r=.012)                   # tailgate
 DZ = lambda P: rmin(belt_dn.d(P), gR_f.d(P), r=.010)                          # doors and fender
@@ -88,7 +91,7 @@ def crease_of(name, reach=.03, ch='long', n=90):
 if __name__ == '__main__':
     M = Mesh(); gap = .0042; DK, e_ = crease_of('deckE'); print('deck crease follows within mm', round(e_, 2))
     run('bonnet', Region('long', (0, .76), (-2.95, -1.05)), lambda P: rmin(S_up.d(P), hl_out.d(P), hoodSide_in.d(P), hoodRear_f.d(P), r=.006), gap, detail=bonnetcrease, extra=creaserows())
-    run('fender', Region('girth', (-.70, .62), (.55, 1.50)), lambda P: rmin(hoodSide_out.d(P), np.maximum(O_out.d(P)+.006, .37-P[:, 0]), pil_f.d(P), gFD_f.d(P), archF.d(P)+.002, np.maximum(S_up.d(P), P[:, 0]+.12), hl_out.d(P), r=.005), gap, depth=.016, detail=lipped(archF), extra=liprows('girth', archF))
+    run('fender', Region('girth', (-.70, .62), (.55, 1.50)), lambda P: rmin(np.maximum(hoodSide_out.d(P), P[:, 0]-.372), np.maximum(O_out.d(P)+.0095, .37-P[:, 0]), pil_f.d(P), gFD_f.d(P), archF.d(P)+.002, np.maximum(S_up.d(P), P[:, 0]+.12), hl_out.d(P), r=.005), gap, depth=.016, detail=lipped(archF), extra=liprows('girth', archF))
     run('front door', Region('girth', (.40, 1.60), (.70, 1.70)), lambda P: rmin(gFD_b.d(P), gM_f.d(P), belt_dn.d(P), sill_up.d(P), -HFi.d(P)-.001, r=.009), gap)
     run('rear door', Region('girth', (1.48, 2.50), (.80, 1.70)), lambda P: rmin(gM_b.d(P), gR_f.d(P), belt_dn.d(P), sill_up.d(P), -HRi.d(P)-.001, r=.009), gap)
     L_ = gap/2+.0016

@@ -2,7 +2,12 @@
 import sys
 from cut import *
 FIN = np.load(DATA/'final.npz'); FCH = {k.split('|')[0]: k.split('|')[1] for k in FIN.files}
-def uvl(n): return FIN[f'{n}|{FCH[n]}']
+def uvl(n): return FIN[f'{n}|{FCH[n]}'] if n not in CALM else CALM[n]
+def calm(n):
+    """a line that is straight or gently curved on the car, without the small wanders left from measuring (at most 3 mm)"""
+    from scipy.interpolate import make_smoothing_spline
+    uv = along(FIN[f'{n}|{FCH[n]}'], step=.004); u, k = np.unique(uv[:, 0], return_index=True); o = np.c_[u, make_smoothing_spline(u, uv[k, 1], lam=.003)(u)]; return o if uv[0, 0] < uv[-1, 0] else o[::-1]
+CALM = {}; CALM = {n: calm(n) for n in ('belt', 'hoodSide')}
 KT = cKDTree(V4)
 def snap(p): p = np.atleast_2d(np.asarray(p, float)); return V4[KT.query(p)[1]]
 def LN(name, ref, ext=(0., 0.), uv=None, ch=None, closed=False, X=None):
@@ -23,7 +28,8 @@ def panel2(mesh, reg, f, gap=.004, r=.0016, depth=.012, mat='paint', gapmat='gap
         P0, N0 = P, N
         if detail: P, N = detail(P, N)
         if lift: P = P+N0*lift
-        T, _ = flips(uv, T, N, P); mesh.add(mat, P, N, T if h > 0 else T[:, ::-1], uv); ne = 0
+        T, _ = flips(uv, T, N, P)
+        mesh.add(mat, P, N, T if h > 0 else T[:, ::-1], uv); ne = 0
         if flange:
             for a, L in enumerate(loops):
                 I = loops_left(uv, L, h, a == 0); p, n = P[I], N[I]; sm = fr[I]; k = len(I); nx, pv = np.roll(np.arange(k), -1), np.roll(np.arange(k), 1); t = p[nx]-p[pv]
@@ -39,7 +45,7 @@ def panel2(mesh, reg, f, gap=.004, r=.0016, depth=.012, mat='paint', gapmat='gap
         info.append((len(T), ne, miss))
     return info
 _INC = None
-def exact(P, N, k=3, far=.0025):
+def exact(P, N, k=10, far=.0025):
     """move chart samples onto the body mesh itself and take its normals there: the charts blur across creases, which shows up as stepped reflections"""
     global _INC
     if _INC is None:
@@ -56,7 +62,7 @@ def exact(P, N, k=3, far=.0025):
                 B[i] = bb
             x = B[:, :1]*a+B[:, 1:2]*b+B[:, 2:]*d; dd = np.linalg.norm(x-q, axis=1); n_ = unit(B[:, :1]*N4[t[:, 0]]+B[:, 1:2]*N4[t[:, 1]]+B[:, 2:]*N4[t[:, 2]]); z = (dd < best[w]-1e-9) & ((n_*N[g][w]).sum(1) > .3); best[w[z]] = dd[z]; X[w[z]] = x[z]; Nn[w[z]] = n_[z]
     ok = best < far; P[g[ok]] = X[ok]; N[g[ok]] = Nn[ok]; return P, N
-def flips(uv, T, N, P, passes=14, mu=.45):
+def flips(uv, T, N, P, passes=14, mu=1.5):
     """swap diagonals so that edges run where the normal changes least: clean reflections without more triangles"""
     T = np.asarray(T, np.int64).copy(); n = len(uv); o2 = lambda a, b, c: (uv[b, 0]-uv[a, 0])*(uv[c, 1]-uv[a, 1])-(uv[b, 1]-uv[a, 1])*(uv[c, 0]-uv[a, 0]); cost = lambda a, b: ((N[a]-N[b])**2).sum(1)+mu*((P[a]-P[b])**2).sum(1); total = 0
     for _ in range(passes):
@@ -71,8 +77,15 @@ def flips(uv, T, N, P, passes=14, mu=.45):
         total += m
         if m < 3: break
     return T, total
+def follow(c, r, ang=7., small=.0014):
+    """adds points to an outline where it bends with the body, so that it doesn't cut across a crease"""
+    for _ in range(5):
+        q = np.roll(r, -1, 0); k = ((c.nrm(r)*c.nrm(q)).sum(1) < np.cos(np.radians(ang))) & (np.linalg.norm(q-r, axis=1) > 2*small)
+        if not k.any(): break
+        r = np.vstack([np.vstack([a, (a+b)/2]) if s else a[None] for a, b, s in zip(r, q, k)])
+    return r
 def tessellate2(c, poly, ang=4., tol=1.2e-4, maxd=.02, extra=None):
-    rs = [ring(r.coords, tol, maxd) for r in [poly.exterior]+list(poly.interiors)]; ins = interior(c, poly, ang)
+    rs = [follow(c, ring(r.coords, tol, maxd)) for r in [poly.exterior]+list(poly.interiors)]; ins = interior(c, poly, ang)
     if extra is not None and len(extra):
         g = shapely.points(extra); e = extra[shapely.contains(poly, g) & (shapely.distance(poly.boundary, g) > .002)]
         if len(e): ins = np.vstack([ins[cKDTree(e).query(ins)[0] > .009], e]) if len(ins) else e

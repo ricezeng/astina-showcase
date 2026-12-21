@@ -1,4 +1,4 @@
-import { CanvasTexture, ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace } from 'three';
+import { CanvasTexture, ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three';
 
 // Patterns drawn in the browser, so there are no image files to download.
 
@@ -10,7 +10,9 @@ export const drawn = ({ plate, liveGauges = false }) => ({
   plate: once(() => numberPlate(plate)),
   lamp: once(lampGlass),
   ribs: once(ribs),
+  surface: (kind) => (surfaces[kind] ??= relief(SURFACES[kind])),
 });
+const surfaces = {};
 
 function once(draw) {
   let texture;
@@ -143,6 +145,160 @@ function lampGlass() {
   result.wrapS = RepeatWrapping;
   result.repeat.set(1 / (count * 0.0052), 1);
   return result;
+}
+
+/**
+ * The fine relief of the cabin's surfaces, each a tile that repeats every size metres. The
+ * shader lays them on the parts from three sides, so the parts need no texture coordinates.
+ * height: 0 to 1 at a point of the tile, given in tile widths. depth: how high 1 is, in metres.
+ */
+export const SURFACES = {
+  // Pebbled grain of the dash, door and trim plastics: rounded bumps about 1.5 mm across.
+  grain: { size: 0.024, pixels: 256, depth: 0.00016, height: pebbles(16, 11) },
+  // Woven cloth of the seats and doors: threads 0.75 mm apart, over and under.
+  weave: { size: 0.012, pixels: 256, depth: 0.00012, height: weave(16, 12) },
+  // Knitted lining of the roof: soft and uneven.
+  felt: { size: 0.03, pixels: 256, depth: 0.00008, height: felt(13) },
+  // Loop-pile carpet: tufts about 1.5 mm across, of uneven height and shade.
+  carpet: { size: 0.03, pixels: 256, depth: 0.0004, height: tufts(20, 14) },
+};
+
+/**
+ * One surface as a normal map. Its alpha holds the height, so that hollows can be drawn
+ * a little darker, as dirt and shadow gather there.
+ */
+function relief({ size, pixels: n, depth, height }) {
+  const heights = new Float32Array(n * n);
+  let low = Infinity;
+  let high = -Infinity;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const value = height((x + 0.5) / n, (y + 0.5) / n);
+      heights[y * n + x] = value;
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+  }
+  const steep = depth / (((2 * size) / n) * (high - low)); // slope for a change of 1 between the pixels either side
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0, i = 0; y < n; y++) {
+    const above = ((y + 1) % n) * n;
+    const below = ((y + n - 1) % n) * n;
+    for (let x = 0; x < n; x++, i += 4) {
+      const across = (heights[y * n + ((x + n - 1) % n)] - heights[y * n + ((x + 1) % n)]) * steep;
+      const up = (heights[below + x] - heights[above + x]) * steep;
+      const length = Math.sqrt(across * across + up * up + 1);
+      data[i] = (across / length + 1) * 127.5;
+      data[i + 1] = (up / length + 1) * 127.5;
+      data[i + 2] = (1 / length + 1) * 127.5;
+      data[i + 3] = ((heights[y * n + x] - low) / (high - low)) * 255;
+    }
+  }
+  const result = new DataTexture(data, n, n);
+  Object.assign(result, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8 });
+  result.needsUpdate = true;
+  return result;
+}
+
+/** Smooth random hills, cells across the tile, that meet at its edges. */
+function hills(cells, seed) {
+  const random = randomFrom(seed);
+  const values = Float32Array.from({ length: cells * cells }, random);
+  const value = (i, j) => values[(((j % cells) + cells) % cells) * cells + (((i % cells) + cells) % cells)];
+  return (u, v) => {
+    const x = u * cells;
+    const y = v * cells;
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const sx = (x - i) ** 2 * (3 - 2 * (x - i));
+    const sy = (y - j) ** 2 * (3 - 2 * (y - j));
+    const top = value(i, j) + (value(i + 1, j) - value(i, j)) * sx;
+    const bottom = value(i, j + 1) + (value(i + 1, j + 1) - value(i, j + 1)) * sx;
+    return top + (bottom - top) * sy;
+  };
+}
+
+/**
+ * Cells round random points, cells across the tile: for each place, the distance to the
+ * nearest point and the next nearest, in cell widths, and a random number for the nearest.
+ * The answer is one object that is filled in again each time, as this runs for every pixel.
+ */
+function cellsOf(cells, seed) {
+  const random = randomFrom(seed);
+  const points = Float32Array.from({ length: cells * cells * 3 }, random);
+  const found = { near: 0, next: 0, pick: 0 };
+  return (u, v) => {
+    const x = u * cells;
+    const y = v * cells;
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    let near = 81;
+    let next = 81;
+    let pick = 0;
+    for (let b = -1; b <= 1; b++) {
+      const row = ((j + b + cells) % cells) * cells;
+      for (let a = -1; a <= 1; a++) {
+        const point = (row + ((i + a + cells) % cells)) * 3;
+        const dx = i + a + 0.1 + 0.8 * points[point] - x;
+        const dy = j + b + 0.1 + 0.8 * points[point + 1] - y;
+        const distance = dx * dx + dy * dy;
+        if (distance < near) {
+          next = near;
+          near = distance;
+          pick = points[point + 2];
+        } else if (distance < next) next = distance;
+      }
+    }
+    found.near = Math.sqrt(near);
+    found.next = Math.sqrt(next);
+    found.pick = pick;
+    return found;
+  };
+}
+
+const smooth = (value, from, to) => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
+function pebbles(cells, seed) {
+  const cell = cellsOf(cells, seed);
+  const fine = hills(cells * 4, seed + 1);
+  return (u, v) => {
+    const { near, next, pick } = cell(u, v);
+    return smooth(next - near, 0, 0.5) * (0.8 + 0.2 * pick) + 0.15 * fine(u, v);
+  };
+}
+
+function weave(threads, seed) {
+  const random = randomFrom(seed);
+  const thickness = Float32Array.from({ length: threads * 2 }, () => 0.8 + 0.2 * random());
+  const fuzz = hills(threads * 6, seed + 1);
+  const round = (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
+  return (u, v) => {
+    const x = u * threads;
+    const y = v * threads;
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    // each thread rises over every other crossing, the neighbours the other way round
+    const warp = round(x - i) * (0.5 + 0.5 * Math.cos(Math.PI * (y - 0.5 + i))) * thickness[i];
+    const weft = round(y - j) * (0.5 - 0.5 * Math.cos(Math.PI * (x - 0.5 + j))) * thickness[threads + j];
+    return Math.max(warp, weft) + 0.12 * fuzz(u, v);
+  };
+}
+
+function felt(seed) {
+  const layers = [hills(16, seed), hills(48, seed + 1), hills(128, seed + 2)];
+  return (u, v) => 0.25 * layers[0](u, v) + 0.45 * layers[1](u, v) + 0.3 * layers[2](u, v);
+}
+
+function tufts(cells, seed) {
+  const cell = cellsOf(cells, seed);
+  const fibres = hills(cells * 6, seed + 1);
+  return (u, v) => {
+    const { near, pick } = cell(u, v);
+    return (1 - smooth(near, 0, 0.75)) * (0.55 + 0.45 * pick) + 0.4 * fibres(u, v);
+  };
 }
 
 /** Fine ribs in the plastic of the rear lights, as a normal map. */

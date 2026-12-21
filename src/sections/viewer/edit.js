@@ -70,11 +70,11 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
   function still(shape, width = 2400) {
     const aspect = shape === 'wide' ? 16 / 9 : 4 / 5;
     const fov = lens(shape);
-    return snapshot(width, Math.round(width / aspect), (renderer) => {
+    return snapshot(width, Math.round(width / aspect), () => {
       camera.clearViewOffset();
       Object.assign(camera, { aspect, fov });
       camera.updateProjectionMatrix();
-      renderer.render(stage.scene, camera);
+      stage.drawSettled(camera);
     });
   }
 

@@ -53,6 +53,22 @@ const groups = meshes
     return group;
   });
 
+// A mirrored half carries the same shading as its original. Parts that sit on one side only, such as
+// the wiper pivots, would leave their shade on both, so the clearer of the two sides counts.
+const left = new Set(meshes.map(({ part }) => part).filter((part) => part.endsWith('L')));
+const twins = groups
+  .filter(({ key, wheel }) => !wheel && left.has(`${key.split('|')[0]}L`))
+  .map((group) => {
+    const twin = points(group.key, group.count, false);
+    for (let i = 0; i < group.places.length; i++) {
+      const side = i % 3 ? 1 : -1;
+      twin.places[i] = side * group.places[i];
+      twin.facings[i] = side * group.facings[i];
+    }
+    group.twin = twin;
+    return twin;
+  });
+
 const road = points('ground|ground', GROUND.columns * GROUND.rows, false);
 for (let row = 0; row < GROUND.rows; row++) {
   for (let column = 0; column < GROUND.columns; column++) {
@@ -69,14 +85,16 @@ groups.push(road);
 const show = (wanted) => meshes.forEach((entry) => (entry.mesh.visible = wanted(entry) && !SEE_THROUGH.test(entry.material)));
 show(() => true);
 const whole = new THREE.Box3().setFromObject(car);
-look(groups.filter(({ wheel }) => !wheel), whole.getCenter(new THREE.Vector3()), (whole.getSize(new THREE.Vector3()).length() / 2) * 1.01);
+look([...groups.filter(({ wheel }) => !wheel), ...twins], whole.getCenter(new THREE.Vector3()), (whole.getSize(new THREE.Vector3()).length() / 2) * 1.01);
 show(({ part }) => part === 'wheelF');
 const front = new THREE.Box3();
 for (const { mesh, part } of meshes) if (part === 'wheelF') front.expandByObject(mesh);
 look(groups.filter(({ wheel }) => wheel), front.getCenter(new THREE.Vector3()), 0.46);
 
-const result = Object.fromEntries(groups.map(({ key, open, total }) => {
-  const shares = Uint8Array.from(open, (value, i) => (total[i] ? Math.round((255 * value) / total[i]) : 255));
+const share = ({ open, total }, i) => (total[i] ? open[i] / total[i] : 1);
+const result = Object.fromEntries(groups.map((group) => {
+  const { key, count, twin } = group;
+  const shares = Uint8Array.from({ length: count }, (_, i) => Math.round(255 * Math.max(share(group, i), twin ? share(twin, i) : 0)));
   let text = '';
   for (let i = 0; i < shares.length; i += 8192) text += String.fromCharCode(...shares.subarray(i, i + 8192));
   return [key, btoa(text)];

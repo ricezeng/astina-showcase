@@ -1,5 +1,6 @@
 import { ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer } from 'three';
 import { loadCar } from '../../three/car.js';
+import { createGlow } from '../../three/glow.js';
 import { DIALS } from '../../three/textures.js';
 import { createWorld } from '../../three/world/index.js';
 import { createControls } from './controls.js';
@@ -66,14 +67,14 @@ export async function createGame(root, { onProgress }) {
   rig.rotation.order = 'YXZ';
   const body = new Group();
   rig.add(body);
-  const brakeLights = new Set();
+  const glass = { red: [], revlens: [] }; // the lamps that light up at the back, by the name of their glass
   for (const part of [...car.children]) {
     const inside = /^(cabin|dash|steering)/.test(part.name);
     part.traverse((mesh) => {
       if (!mesh.isMesh) return;
       mesh.castShadow = part.name !== 'ground' && !mesh.material.transparent;
       mesh.receiveShadow = inside; // no sun through the roof
-      if (!inside && mesh.material.name === 'red') brakeLights.add(mesh.material); // the tail-light lenses
+      if (!inside) glass[mesh.material.name]?.push(mesh);
     });
     (/^(wheel|brake|ground)/.test(part.name) ? rig : body).add(part);
   }
@@ -88,7 +89,24 @@ export async function createGame(root, { onProgress }) {
   ].filter(Boolean);
   const steering = body.getObjectByName('steering');
   const steeringBase = steering?.quaternion.clone();
-  for (const lens of brakeLights) lens.emissive.set('#ff2014');
+  const lamps = [
+    lamp(glass.red, '#ff2014', 2.2, () => state.brake > 0.05),
+    lamp(glass.revlens, '#ffe9c4', 0.9, () => state.gear < 0),
+  ];
+
+  /** Lamps that come on together. They take a moment to light up and to go out, as bulbs do. */
+  function lamp(lenses, colour, brightness, lit) {
+    const materials = new Set(lenses.map((lens) => lens.material));
+    for (const material of materials) material.emissive.set(colour);
+    const glow = createGlow(body, lenses, colour);
+    scene.add(glow.group);
+    let level = 0;
+    return (seconds) => {
+      level += (Number(lit()) - level) * ease(seconds, 22);
+      for (const material of materials) material.emissiveIntensity = level * brightness;
+      glow.update(level, camera);
+    };
+  }
 
   const handling = createHandling(world.road, world.edges, JSON.parse(data.car || '{}'));
   const { state } = handling;
@@ -256,7 +274,7 @@ export async function createGame(root, { onProgress }) {
     aim(seconds);
     showGauges(seconds);
     needles.value.set(dial.needles.rpm, dial.needles.speed);
-    for (const lens of brakeLights) lens.emissiveIntensity = state.brake > 0.05 ? 2.2 : 0;
+    for (const light of lamps) light(seconds);
     world.follow(rig.position);
     world.update(now / 1000);
     sound?.update(state, seconds);

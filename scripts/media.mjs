@@ -7,6 +7,8 @@
 // What to process is listed in scripts/media.config.json.
 // Originals are only ever opened for reading. Output files carry no metadata,
 // so GPS positions, dates and serial numbers never reach the website.
+// Free files from other sites (lighting, textures) are downloaded once into
+// scripts/downloads/, which stays out of git.
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -22,6 +24,7 @@ import sharp from 'sharp';
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceDir = path.join(root, 'references');
+const downloadDir = path.join(root, 'scripts/downloads');
 const outDir = path.join(root, 'public/media');
 const manifestFile = path.join(root, 'src/generated/media.json');
 const cacheFile = path.join(root, 'node_modules/.cache/media.json');
@@ -40,6 +43,7 @@ const only = args.find((a) => !a.startsWith('--'));
 
 const config = JSON.parse(await readFile(path.join(root, 'scripts/media.config.json'), 'utf8'));
 const manifest = await readJson(manifestFile, { images: {}, videos: {} });
+manifest.lighting ??= {};
 const cache = await readJson(cacheFile, {});
 const tmp = await mkdtemp(path.join(tmpdir(), 'car-media-'));
 
@@ -54,6 +58,7 @@ async function processAll() {
   let done = 0;
   for (const step of steps) {
     const source = path.join(sourceDir, step.from);
+    if (step.download && !existsSync(source)) await download(step.download, source, step.md5);
     if (!existsSync(source)) throw new Error(`"${step.id}" needs references/${step.from}, which doesn't exist.`);
 
     const { size, mtimeMs } = await stat(source);
@@ -71,8 +76,8 @@ async function processAll() {
 
   // Forget entries that were removed from the config.
   if (!only) {
-    for (const kind of ['images', 'videos']) {
-      const wanted = new Set(config[kind].map((job) => job.out));
+    for (const kind of ['images', 'videos', 'lighting']) {
+      const wanted = new Set((config[kind] ?? []).map((job) => job.out));
       for (const name of Object.keys(manifest[kind])) if (!wanted.has(name)) delete manifest[kind][name];
     }
     await save();
@@ -106,7 +111,154 @@ function allSteps() {
       ]));
     }
   }
+  for (const job of config.lighting ?? []) {
+    steps.push({
+      id: job.out,
+      from: path.relative(sourceDir, path.join(downloadDir, path.basename(new URL(job.download).pathname))),
+      download: job.download,
+      md5: job.md5,
+      inputs: [job, 'lighting 1'],
+      outputs: () => [`${job.out}.webp`, `${job.out}-gain.webp`],
+      work: async (source) => {
+        manifest.lighting[job.out] = await processLighting(job, source);
+      },
+    });
+  }
   return steps;
+}
+
+/** Fetches a free file from another site once, and checks that it is the file expected. */
+async function download(url, file, md5) {
+  console.log(`  downloading ${url}`);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+  const data = Buffer.from(await response.arrayBuffer());
+  if (md5 && createHash('md5').update(data).digest('hex') !== md5) throw new Error(`${url} has changed since it was chosen (its checksum differs).`);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, data);
+}
+
+// ---------------------------------------------------------------- lighting
+
+/**
+ * A photographed light set (a Radiance .hdr file) for the reflections on the car. Its walls and
+ * floor can be dimmed (walls, floor: 0 to 1), so the car stands in a dark room like the page
+ * while the lamps (anything brighter than lamps) keep their full strength. soften blurs the
+ * lamps alone by that many pixels, so grids on them don't show in the paint.
+ *
+ * The web copy is two pictures: the colours, and a map of how many stops brighter each point
+ * really is. src/three/lighting.js multiplies them back together. Both are small, while the
+ * light keeps its full range: the brightest lamps here are 500 times brighter than white paper.
+ */
+async function processLighting(job, source) {
+  const { width, height, data } = readHdr(await readFile(source));
+  const { walls = 1, floor = 1, lamps = 2, soften = 0 } = job;
+  const count = width * height;
+  if (soften) {
+    const channels = [0, 1, 2].map((c) => data.filter((_, i) => i % 3 === c));
+    const blurred = channels.map((values) => around(around(values, width, height, soften, 'mean'), width, height, soften, 'mean'));
+    // The dark edges of a grid count as lamp too: anything next to a bright point, fading out from there.
+    const bright = channels[0].map((r, i) => smooth(0.2126 * r + 0.7152 * channels[1][i] + 0.0722 * channels[2][i], lamps * 0.4, lamps));
+    const beside = around(around(bright, width, height, soften + 1, 'max'), width, height, soften, 'mean');
+    for (let i = 0; i < count; i++) {
+      const lamp = Math.max(beside[i], smooth(0.2126 * blurred[0][i] + 0.7152 * blurred[1][i] + 0.0722 * blurred[2][i], lamps * 0.4, lamps));
+      for (let c = 0; c < 3; c++) data[i * 3 + c] += (blurred[c][i] - data[i * 3 + c]) * lamp;
+    }
+  }
+  const peak = new Float32Array(count);
+  for (let y = 0; y < height; y++) {
+    const up = (0.5 - (y + 0.5) / height) * Math.PI;
+    const ground = floor + (1 - floor) * smooth(up, -0.12, 0.04);
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const [r, g, b] = data.subarray(i * 3, i * 3 + 3);
+      const k = (walls + (1 - walls) * smooth(0.2126 * r + 0.7152 * g + 0.0722 * b, lamps * 0.4, lamps)) * ground;
+      for (let c = 0; c < 3; c++) data[i * 3 + c] *= k;
+      peak[i] = Math.max(r, g, b) * k;
+    }
+  }
+
+  // Stops to take out of each point: enough for its brightest neighbour, then softened, so the
+  // colour picture has no edges of its own and survives compression.
+  const need = peak.map((v) => Math.log2(Math.max(v, 1)));
+  const stops = around(around(need, width, height, 2, 'max'), width, height, 3, 'mean');
+  let top = 0;
+  for (let i = 0; i < count; i++) top = Math.max(top, (stops[i] = Math.max(stops[i], need[i])));
+  const range = Math.max(0.1, Math.ceil(top * 10) / 10);
+
+  const colour = Buffer.alloc(count * 3);
+  const gain = Buffer.alloc(count);
+  const srgb = (v) => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+  for (let i = 0; i < count; i++) {
+    gain[i] = Math.min(255, Math.ceil((stops[i] / range) * 255));
+    const scale = 2 ** ((gain[i] / 255) * range);
+    for (let c = 0; c < 3; c++) colour[i * 3 + c] = srgb(data[i * 3 + c] / scale);
+  }
+  await sharp(colour, { raw: { width, height, channels: 3 } }).webp({ quality: 90, smartSubsample: true }).toFile(path.join(outDir, `${job.out}.webp`));
+  await sharp(gain, { raw: { width, height, channels: 1 } }).webp({ lossless: true }).toFile(path.join(outDir, `${job.out}-gain.webp`));
+  return { width, height, range, credit: job.credit };
+}
+
+/** Reads a Radiance .hdr picture into linear red, green and blue. */
+function readHdr(file) {
+  const start = file.indexOf('\n\n') + 2;
+  const end = file.indexOf('\n', start);
+  const [, height, , width] = file.toString('latin1', start, end).trim().split(/\s+/).map(Number);
+  const rgbe = new Uint8Array(width * height * 4);
+  let p = end + 1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width * 4;
+    if (file[p] === 2 && file[p + 1] === 2) {
+      p += 4; // run-length rows: each channel in turn
+      for (let c = 0; c < 4; c++) {
+        for (let x = 0; x < width; ) {
+          let n = file[p++];
+          if (n > 128) {
+            n -= 128;
+            const value = file[p++];
+            for (let k = 0; k < n; k++) rgbe[row + (x + k) * 4 + c] = value;
+          } else {
+            for (let k = 0; k < n; k++) rgbe[row + (x + k) * 4 + c] = file[p++];
+          }
+          x += n;
+        }
+      }
+    } else {
+      rgbe.set(file.subarray(p, p + width * 4), row);
+      p += width * 4;
+    }
+  }
+  const data = new Float32Array(width * height * 3);
+  for (let i = 0; i < width * height; i++) {
+    const e = rgbe[i * 4 + 3];
+    const scale = e ? 2 ** (e - 136) : 0;
+    for (let c = 0; c < 3; c++) data[i * 3 + c] = rgbe[i * 4 + c] * scale;
+  }
+  return { width, height, data };
+}
+
+/** Largest or average value within radius, wrapping round left and right as a panorama does. */
+function around(values, width, height, radius, kind) {
+  const pass = (input, horizontal) => {
+    const out = new Float32Array(input.length);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let best = kind === 'max' ? -Infinity : 0;
+        for (let d = -radius; d <= radius; d++) {
+          const v = horizontal ? input[y * width + ((x + d + width) % width)] : input[Math.min(height - 1, Math.max(0, y + d)) * width + x];
+          best = kind === 'max' ? Math.max(best, v) : best + v;
+        }
+        out[y * width + x] = kind === 'max' ? best : best / (radius * 2 + 1);
+      }
+    }
+    return out;
+  };
+  return pass(pass(values, true), false);
+}
+
+function smooth(x, from, to) {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
 }
 
 // ---------------------------------------------------------------- images

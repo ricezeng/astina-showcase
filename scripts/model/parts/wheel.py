@@ -65,7 +65,7 @@ def build():
     prof = np.array(half+gr+left); print('tyre', put(M, 'tyre', *lathe(prof[::-1], 112), 32))
     # shoulder and centre sipes: thin dark strips just above the tread
     def strip(ys, n, w0, skew, off=0.):
-        ys = np.asarray(ys, float); rr_ = np.interp(-ys, -prof[:, 0], prof[:, 1])+.0004; V, T = [], []
+        ys = np.asarray(ys, float); tr_ = prof[prof[:, 1] > .280]; tr_ = tr_[np.argsort(-tr_[:, 0])]; rr_ = np.interp(-ys, -tr_[:, 0], tr_[:, 1])+.0004; V, T = [], []   # on the tread, whose radius is single-valued across it
         for k in range(n):
             a = 2*np.pi*(k+off)/n+np.linspace(0, skew, len(ys)); d = w0/rr_/2; b = len(ys)
             V.append(np.vstack([np.c_[-rr_*np.cos(a-d), ys, rr_*np.sin(a-d)], np.c_[-rr_*np.cos(a+d), ys, rr_*np.sin(a+d)]])); i = np.arange(b-1); T.append(np.vstack([np.c_[i, i+1, i+b], np.c_[i+1, i+b+1, i+b]])+k*2*b)

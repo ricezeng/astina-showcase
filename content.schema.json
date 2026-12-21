@@ -87,6 +87,11 @@
           "pattern": "^models/.+\\.glb$",
           "description": "A file in public/, such as models/car.glb"
         },
+        "phoneModel": {
+          "type": "string",
+          "pattern": "^models/.+\\.glb$",
+          "description": "Optional: a lighter copy of the model for phones, in public/. See scripts/model/README.md."
+        },
         "poster": {
           "$ref": "#/definitions/image",
           "description": "Stills of the 3D car, without -wide and -tall. Save them from the site opened with ?edit."
@@ -102,6 +107,17 @@
               "$ref": "#/definitions/colour",
               "description": "Colour of the flecks. Leave it out for plain metallic paint."
             }
+          }
+        },
+        "lighting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["image"],
+          "description": "A photographed light set for the reflections, from \"lighting\" in scripts/media.config.json. Leave it out for a simple studio drawn in the browser.",
+          "properties": {
+            "image": { "type": "string", "pattern": "^lighting/", "description": "Its name in scripts/media.config.json, such as lighting/studio" },
+            "turn": { "type": "number", "description": "Degrees to turn the room round the car, to move the highlights" },
+            "strength": { "type": "number", "exclusiveMinimum": 0, "description": "How bright it is. 1 is as photographed" }
           }
         },
         "plate": {

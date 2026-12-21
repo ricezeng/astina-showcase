@@ -11,12 +11,12 @@ if __name__ == '__main__':
     win, belt = uvl('winTop'), uvl('belt')[::-1]                       # front to back
     wz = lambda P: np.minimum(W_(P), 1.)
     tip = lambda P: rmin(win_dn.d(P), belt_up.d(P), r=.010)
-    side = lambda P: rmin(win_dn.d(P), belt_up.d(P), pil_b.d(P), r=.010)
+    side = lambda P: rmin(rmin(winTop(P), belt_up.d(P), r=.010), winFront(P), r=.003)
     lay('side glass', girth, lambda P: side(P)-.004, 'glassS', -.0055)
-    inner = lambda P: rmin(win_dn.d(P)-.0135, belt_up.d(P)-.019, pil_b.d(P)-.010, r=.010)
+    inner = lambda P: rmin(winTop(P)-.0135, belt_up.d(P)-.019, winFront(P)-.010, r=.010)
     lay('window seal', girth, lambda P: np.minimum(side(P), np.maximum(-inner(P), -1.)), 'rubber', -.0015, r=.0012, flange=True, depth=.006, gapmat='rubber', floor=0.)
     for n, a, b in (('belt front', gFD_b, gM_f), ('belt rear', gM_b, gR_f), ('belt quarter', gR_b, None)):
-        q = cutuv('girth', belt, lambda P: np.minimum(np.minimum(a.d(P)-.002 if a is not gFD_b else pil_b.d(P)-.004, 1 if b is None else b.d(P)-.002), 1 if b is not None else 2.692-P[:, 0])); rib(n, 'girth', shift('girth', q, (1.5, .64, 1.1), -.0042), shift('girth', q, (1.5, .64, 1.1), .0195), 'black', lift=.0046, r=.003, crown=.0012, below=.0035)
+        q = cutuv('girth', belt, lambda P: np.minimum(np.minimum(a.d(P)-.002, 1 if b is None else b.d(P)-.002), 1 if b is not None else 2.692-P[:, 0])); rib(n, 'girth', shift('girth', q, (1.5, .64, 1.1), -.0042), shift('girth', q, (1.5, .64, 1.1), .0195), 'black', lift=.0046, r=.003, crown=.0012, below=.0035)
     # pillar strip, rubber between rear door and quarter glass, rubber round the quarter glass
     k = lambda uv: cutuv('girth', uv, lambda P: side(P)-.010)
     pf, pr = k(uvl('pilF')), k(uvl('pilR')); rib('pillar', 'girth', *sew(pf, pr, 40), 'blackgloss', lift=-.0015, r=.0012, below=.004)
@@ -28,7 +28,6 @@ if __name__ == '__main__':
     # ---- windscreen ----
     ws = lambda P: np.minimum(np.minimum(I_in.d(P), wsTop_f.d(P)), cowl_b.d(P)); lay('windscreen', lp, lambda P: ws(P)+.004, 'glassF', -.0015, ang=2.5)
     fr = lambda P: rmin(I_in.d(P)-np.interp(P[:, 0], [.36, .48, .70], [.085, .050, .028]), wsTop_f.d(P)-.030, cowl_b.d(P)-.045, r=.04); lay('windscreen frit', lp, lambda P: np.minimum(ws(P)+.004, -fr(P)), 'frit', -.0040)
-    lay('cowl', lp, lambda P: np.minimum(np.minimum(-hoodRear_f.d(P)+.012, cowl_f.d(P)+.010), np.minimum(I_in.d(P)+.004, hoodSide_in.d(P)+.02)), 'trim', -.0075)
     wt2 = np.vstack([wsTop_f.uv[20:-30]]); rib('screen top trim', 'girth', shift('girth', wt2, (1.5, .2, 1.33), .004), shift('girth', wt2, (.8, .2, 1.2), .007), 'trim', lift=.0016, r=.0012, below=.003)
     o, i = sew(O, I_, 330); rib('roof moulding', 'girth', o, i, 'trim', lift=.0026, r=.0022, crown=.0008, below=.006)
     # ---- rear glass ----

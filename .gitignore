@@ -3,6 +3,8 @@
 !/references/INVENTORY.md
 
 node_modules/
+# Free lighting and textures from other sites, fetched by npm run media
+/scripts/downloads/
 dist/
 # Made while building the 3D car
 /scripts/model/work/

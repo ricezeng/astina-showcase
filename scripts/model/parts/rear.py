@@ -26,7 +26,7 @@ def text2d(s, size, font='/System/Library/Fonts/Supplemental/Arial Bold Italic.t
     U = unary_union(out); b = U.bounds; return shapely.transform(U, lambda a: a-[(b[0]+b[2])/2, (b[1]+b[3])/2])
 if __name__ == '__main__':
     # ---- plate recess ----
-    rgr = Region('rear', (.42, .70), (0, .36)); pq = np.array([np.cos(np.radians(15)), 0, np.sin(np.radians(15))]); p0_ = np.array([3.3135, 0, .5555])-pq*.013; dp_ = lambda P: ((p0_-P)@pq)/np.maximum(rc_.nrm(rc_.inv(P))@pq, .35); print('recess floor', relief(M, rgr, lambda P: REC.d(P)+.001, lambda P: np.minimum(dp_(P), -.024-.010*np.clip(REC.d(P)/.03, 0, 1)), 'recess', maxd=.015, grid=.02, smooth=True))
+    rgr = Region('rear', (.42, .70), (0, .36)); pq = np.array([np.cos(np.radians(15)), 0, np.sin(np.radians(15))]); p0_ = np.array([3.3135, 0, .5555])-pq*.013; dp_ = lambda P: ((p0_-P)@pq)/np.maximum(rc_.nrm(rc_.inv(P))@pq, .35); print('recess floor', relief(M, rgr, lambda P: REC.d(P)+.001, lambda P: np.minimum(dp_(P), -.024-.010*np.clip(REC.d(P)/.03, 0, 1)), 'recess', maxd=.010, grid=.008, smooth=True))
     # ---- lower blade and the dark space round it ----
     sb, lb2 = uvl('slotBot'), uvl('lipBot'); a = np.linspace(0, .606, 70); zm_ = (np.interp(a, sb[:, 1], sb[:, 0])+np.interp(a, lb2[:, 1], lb2[:, 0]))/2-.006; X, N = tailspot(a, zm_, .016); X[0, 1] = 0; N[0] = [1, 0, 0]
     tp = np.interp(a, [0, .53, .606], [1, 1, .45]); prof = np.array([(-.0135, -.085), (-.0150, -.020), (-.0140, -.009), (-.0105, -.0025), (-.004, .0), (.003, -.001), (.0085, -.0055), (.0115, -.0135), (.0125, -.030), (.0105, -.085)]); V, T = sweep(X, N, np.vstack([prof, prof[:1]]), w=tp); C0 = X-N*.04; put(M, 'paint', V, orient(V, T, lambda c: c-C0[cKDTree(C0).query(c)[1]]), 45)

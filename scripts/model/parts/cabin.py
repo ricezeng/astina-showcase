@@ -19,7 +19,7 @@ def cushion(m, X, N, w, t, bol, crown=.012, ins=(.12, .90), iw=.60, nu=45, nv=46
     n, c = B.shape[:2]; V = B.reshape(-1, 3); i, j = np.meshgrid(np.arange(n-1), np.arange(c-1), indexing='ij'); r = (i*c+j).ravel(); T = np.vstack([np.c_[r, r+1, r+c], np.c_[r+1, r+c+1, r+c]]); d2 = np.repeat(Q, c, 0); put(m, mats[0], V, orient(V, T, lambda x: -d2[cKDTree(V).query(x)[1]]), 60)
 def rbox(m, mat, c, half, R=np.eye(3), e=5., nz=7, rnd=.35, crease=50):
     """soft box: superellipse outline, rounded top and bottom; R columns = axes, third one = up"""
-    c, R = np.asarray(c, float), np.asarray(R, float); q = superellipse(half[0], half[1], e, 40); lv = [(-1, .02), (-1, 1-rnd*.5), (-1+rnd*.35, 1-rnd*.1), (-1+rnd*.8, 1), (1-rnd*.8, 1), (1-rnd*.35, 1-rnd*.1), (1-rnd*.08, 1-rnd*.32), (1, 1-rnd*.62), (1, .02)]; G = np.stack([c+np.c_[q*k, np.full(40, z*half[2])]@R.T for z, k in lv]); V, T = grid(G, cen=c); return put(m, mat, V, T, crease)
+    c, R = np.asarray(c, float), np.asarray(R, float); q = superellipse(half[0], half[1], e, 64); lv = [(-1, .02), (-1, 1-rnd*.5), (-1+rnd*.35, 1-rnd*.1), (-1+rnd*.8, 1), (1-rnd*.8, 1), (1-rnd*.35, 1-rnd*.1), (1-rnd*.08, 1-rnd*.32), (1, 1-rnd*.62), (1, .02)]; G = np.stack([c+np.c_[q*k, np.full(64, z*half[2])]@R.T for z, k in lv]); V, T = grid(G, cen=c); return put(m, mat, V, T, crease)
 def plate(m, mat, poly, H, R_, fr, step=.004, base=.002, lv=3, crease=40): V, T = emboss(poly, H, R_, step, base, lv, fr); o, ex, ey = fr; nn = np.cross(ex, ey); return put(m, mat, V, orient(V, T, lambda c: np.broadcast_to(nn, c.shape)), crease)
 def rrect(w, h, r, k=7):
     r = min(r, w/2-1e-5, h/2-1e-5); a = np.linspace(0, np.pi/2, k); o = [np.c_[cx+r*np.cos(a+q), cy+r*np.sin(a+q)] for cx, cy, q in ((w/2-r, h/2-r, 0), (-w/2+r, h/2-r, np.pi/2), (-w/2+r, -h/2+r, np.pi), (w/2-r, -h/2+r, 1.5*np.pi))]; return np.vstack(o)
@@ -70,11 +70,22 @@ WC = V3(1.000, .360, .790); TA = np.radians(24); WN = V3(np.cos(TA), 0, np.sin(T
 if __name__ == '__main__':
     swheel()
     # ================= inner shell: doors, pillars, roof =================
-    g1 = Region('girth', (.50, 2.95), (0, 1.02)); g2 = Region('girth', (.46, 2.24), (.80, 1.52))
+    g1 = Region('girth', (.34, 2.95), (0, 1.02)); g2 = Region('girth', (.42, 2.30), (.80, 1.64))
     inner(g1, lambda P: np.minimum(np.minimum(I_in.d(P)+.012, wsTop_b.d(P)-.012), hatchTop_f.d(P)-.01), .026, 'headliner', 6.)
-    inner(g1, lambda P: np.minimum(np.minimum(-W_(P)+.004, belt_up.d(P)+.02), np.minimum(-I_in.d(P)+.016, np.minimum(P[:, 0]-.56, 2.93-P[:, 0]))), .022, 'dash', 7.)
-    inner(g2, lambda P: np.minimum(np.minimum(belt_dn.d(P)+.018, P[:, 2]-.315), np.minimum(P[:, 0]-.52, 2.215-P[:, 0])), .062, 'dash', 8.)
-    dy = lambda x, z: np.interp(0, [0], [0]) if False else None
+    inner(g1, lambda P: np.minimum(np.minimum(-W_(P)+.010, belt_up.d(P)+.02), np.minimum(-I_in.d(P)+.016, np.minimum(P[:, 0]-.36, 2.93-P[:, 0]))), .022, 'dash', 7.)
+    inner(g2, lambda P: np.minimum(np.minimum(belt_dn.d(P)+.018, P[:, 2]-.290), np.minimum(P[:, 0]-.455, 2.262-P[:, 0])), .062, 'dash', 8.)
+    # from the front edge of the dash to the windscreen, just inside the glass
+    ease = lambda q: (lambda k: k*k*(3-2*k))(np.clip(q, 0, 1)); lg = CH['long']; w = shift('long', along(cowl_b.uv, 70), (.6, .2, 1.13), .012); top = lg.pos(w)-lg.nrm(w)*.0055; top = top[np.isfinite(top).all(1)]
+    def tuck(G, lim):       # keeps the dash under the windscreen: at least lim below the body surface
+        q = np.asarray(G, float).reshape(-1, 3).copy(); s_ = np.where(q[:, 1] < 0, -1., 1.); q[:, 1] *= s_; m = (q[:, 0] < .64) & (q[:, 2] > .80); k = KT.query(q[m])[1]; q[m] -= N4[k]*np.clip(((q[m]-V4[k])*N4[k]).sum(1)+lim, 0, .08)[:, None]; q[:, 1] *= s_; return q.reshape(np.shape(G))
+    dy = np.minimum(top[:, 1], .698)
+    edge = np.c_[np.interp(dy, [0, .30, .40, .49, .59, .70], [.215, .225, .240, .266, .318, .420])-(1-ease((.700-dy)/.03))*.030, dy, np.full(len(dy), .8845)]
+    G = np.stack([tuck(edge+[.030, 0, -.008], .022), tuck(edge+[.004, 0, 0], .012), tuck(edge*.55+top*.45-[0, 0, .002], .008), top], 1); V, T = grid(G, closed=False); put(M, 'dash', V, orient(V, T, lambda c: np.broadcast_to([0, 0, 1.], c.shape)), 60)
+    # cover on the inside of the mirror triangle, curving out to the glass at its rear edge
+    sl = lambda P: .739+(P[:, 2]-.90)*.10-P[:, 0]; t = Mesh(); relief(t, Region('girth', (.44, .80), (.60, 1.0)), lambda P: np.minimum(W_(P)+.012, sl(P)), lambda P: -.0062-.0125*ease(sl(P)/.018), 'dash', maxd=.012, grid=.009, smooth=True); d = t.done()['dash']; M.add('dash', d['V'], -d['N'], d['T'][:, ::-1], d['U'])
+    # inside of the tailgate: a frame from the headliner round the rear window, down behind the parcel shelf
+    window = lambda P: rmin(glassB_f.d(P)-.022, hatch_in.d(P)-.022, P[:, 0]-2.585, r=.05); frame = lambda P: np.minimum(np.minimum(np.minimum(hatchTop_b.d(P)+.060, hatch_in.d(P)+.012+.06*ease((P[:, 0]-2.92)/.10)), np.minimum(P[:, 2]-.90, P[:, 0]-1.5)), -window(P))
+    t = Mesh(); relief(t, Region('long', (0, .74), (-1.5, 2.2)), frame, lambda P: (lambda up, d: d+(-.0048-d)*up)(ease((.095-np.abs(glassB_f.d(P)))/.07)*ease((P[:, 0]-2.75)/.10), -.034+.011*ease((P[:, 0]-2.60)/.20)), 'dash', maxd=.03, grid=.04, smooth=True); d = t.done()['dash']; d['V'][np.abs(d['V'][:, 1]) < .002, 1] = -.0006; M.add('dash', d['V'], -d['N'], d['T'][:, ::-1], d['U'])
     def side(x, z, off): # exact x and z on the door skin, then inwards
         uv = g_.inv(snap((x, .80, z))); e = 1e-3
         for _ in range(8):
@@ -88,15 +99,16 @@ if __name__ == '__main__':
         return f
     cpoly = lambda w, h, r: rr_(w, h, r)
     # window sills: from the top of the door cards to the glass
-    bl = cutuv('girth', uvl('belt'), lambda P: np.minimum(P[:, 0]-.50, 2.205-P[:, 0])); to = (1.5, .64, 1.1); carry(bl, [(.010, .0640), (.0185, .0625), (.0225, .0560), (.0235, .0400), (.0190, .0180), (.0150, .0020)], 'dash', 90)
-    # trim beside the rear seat, from the door to the backrest
-    bz = lambda x: float(np.interp(x, BZ[:, 0], BZ[:, 2])); BZ = g_.pos(uvl('belt')); BZ = BZ[np.argsort(BZ[:, 0])]; xs = [2.198, 2.225, 2.26, 2.30, 2.36, 2.44, 2.54, 2.66]
-    def qt(x, z): P = side(x, z, .0625)[0]; P[1] = min(P[1], float(np.interp(x, [2.20, 2.26, 2.32, 2.50, 2.66], [.80, .700, .662, .640, .625]))); return P
-    G = np.stack([np.stack([qt(x, z) for z in (.400, .50, .60, .70, .80, .87, bz(x)+.004)]) for x in xs]); V, T = grid(G, closed=False); put(M, 'dash', V, orient(V, T, lambda c: np.broadcast_to([-.3, -1., 0], c.shape)), 50)
+    bl = cutuv('girth', uvl('belt'), lambda P: np.minimum(P[:, 0]-.50, 2.262-P[:, 0])); to = (1.5, .64, 1.1); carry(bl, [(.010, .0640), (.0185, .0625), (.0225, .0560), (.0235, .0400), (.0190, .0180), (.0150, .0020)], 'dash', 90)
+    # trim beside the rear seat, from the door to the back of the parcel shelf. It bulges over the wheel arch and the strut
+    bz = lambda x: float(np.interp(x, BZ[:, 0], BZ[:, 2])); BZ = g_.pos(uvl('belt')); BZ = BZ[np.argsort(BZ[:, 0])]; xs = np.r_[2.198, np.arange(2.212, 2.93, .0155)]
+    def qt(x, z):
+        P = side(x, z, .0625)[0]; y = min(P[1], float(np.interp(x, [2.20, 2.26, 2.32, 2.50, 2.66], [.80, .700, .662, .640, .625]))); wheel, strut = ease((.450-np.hypot(x-2.604, z-.288))/.095), ease((.190-abs(x-2.575))/.095)*ease((.915-z)/.115); P[1] = y+min(.485-y, 0)*(1-(1-wheel)*(1-strut)); return P
+    G = np.stack([np.stack([qt(x, z) for z in np.r_[.330, np.arange(.36, .885, .0165), bz(x)+.004]]) for x in xs]); V, T = grid(G, closed=False); put(M, 'dash', V, orient(V, T, lambda c: np.broadcast_to([-.3, -1., 0], c.shape)), 85)
     tp = [qt(x, bz(x)+.004) for x in xs]; gl = [side(x, bz(x)+.016, .003)[0] for x in xs]; G = np.stack([np.stack([a+(b-a)*q+V3(0, 0, .014*np.sin(np.pi*min(q*1.6, 1))*(1-q)) for q in (0, .06, .16, .35, .7, 1)]) for a, b in zip(tp, gl)]); V, T = grid(G, closed=False); put(M, 'dash', V, orient(V, T, lambda c: np.broadcast_to([0, 0, 1.], c.shape)), 50)
     # pillar between the doors, with the belt guide
-    up_ = lambda P: np.minimum(P[:, 2]-.885, win_dn.d(P)+.030); pF, pR = [along(cutuv('girth', uvl(k), up_), 40) for k in ('pilF', 'pilR')]; pF = pF if g_.pos(pF[:1])[0, 2] < g_.pos(pF[-1:])[0, 2] else pF[::-1]; pR = pR if g_.pos(pR[:1])[0, 2] < g_.pos(pR[-1:])[0, 2] else pR[::-1]; a_ = shift('girth', pF, (1.0, .66, 1.1), .022); b_ = shift('girth', pR, (2.3, .66, 1.1), .040)
-    G = np.stack([(lambda w: g_.pos(w)-g_.nrm(w)*i)(a_*(1-q)+b_*q) for q, i in ((0, .002), (0, .030), (.03, .036), (.12, .0400), (.5, .0425), (.88, .0400), (.97, .036), (1, .030), (1, .002))], 1); V, T = grid(G, closed=False); put(M, 'dash', V, orient(V, T, lambda c: c-(G.mean(1)+V3(0, .05, 0))[cKDTree(G.mean(1)).query(c)[1]]), 50); print('pillar x', G[0, 4].round(3), G[-1, 4].round(3)); PIL = G[:, 4]
+    up_ = lambda P: np.minimum(P[:, 2]-.885, win_dn.d(P)+.030); pF, pR = [along(cutuv('girth', uvl(k), up_), 40) for k in ('pilF', 'pilR')]; pF = pF if g_.pos(pF[:1])[0, 2] < g_.pos(pF[-1:])[0, 2] else pF[::-1]; pR = pR if g_.pos(pR[:1])[0, 2] < g_.pos(pR[-1:])[0, 2] else pR[::-1]; on = lambda p: np.vstack([p, p[-1]+unit(p[-1]-p[-5])*np.linspace(.006, .048, 8)[:, None]]); pF, pR = on(pF), on(pR); sink = np.r_[np.ones(40), 1-.62*ease(np.linspace(.1, 1, 8))][:, None]; a_ = shift('girth', pF, (1.0, .66, 1.1), .022); b_ = shift('girth', pR, (2.3, .66, 1.1), .040)
+    G = np.stack([(lambda w: g_.pos(w)-g_.nrm(w)*i*sink)(a_*(1-q)+b_*q) for q, i in ((0, .002), (0, .030), (.03, .036), (.12, .0400), (.5, .0425), (.88, .0400), (.97, .036), (1, .030), (1, .002))], 1); V, T = grid(G, closed=False); put(M, 'dash', V, orient(V, T, lambda c: c-(G.mean(1)+V3(0, .05, 0))[cKDTree(G.mean(1)).query(c)[1]]), 50); print('pillar x', G[0, 4].round(3), G[-1, 4].round(3)); PIL = G[:40, 4]
     for cx, w in ((1.04, .60), (1.86, .42)):
         V, T = slabmesh(w, .155, .055, .010, .014, .004, oncard(cx, .800), nx=8); put(M, 'doorcloth', V, orient(V, T, lambda c: np.broadcast_to([0, -1., 0], c.shape)), 60)
         S_ = []                                             # arm rest
@@ -116,8 +128,9 @@ if __name__ == '__main__':
     ys = .365
     cushion(M, [(1.065, ys, .425), (1.10, ys, .475), (1.18, ys, .492), (1.36, ys, .466), (1.50, ys, .448), (1.575, ys, .452)], [(-1, 0, .55), (-.45, 0, 1), (-.02, 0, 1), (.12, 0, 1), (.10, 0, 1), (.0, 0, 1)], [.47, .49, .50, .515, .50, .46], [.12, .15, .16, .16, .15, .13], [.006, .016, .030, .036, .034, .02], ins=(.13, .95), iw=.60)
     bx, bz = np.array([1.560, 1.585, 1.622, 1.680, 1.745, 1.790, 1.812]), np.array([.430, .500, .620, .780, .920, .995, 1.030]); cushion(M, np.c_[bx, np.full(7, ys), bz], [(-1, 0, .30), (-1, 0, .28), (-1, 0, .22), (-1, 0, .33), (-1, 0, .40), (-.9, 0, .55), (-.5, 0, 1)], [.44, .48, .515, .515, .480, .43, .36], [.12, .13, .135, .125, .105, .09, .07], [.012, .030, .048, .046, .026, .010, .004], ins=(.06, .80), iw=.58)
-    hr = np.c_[superellipse(.130, .046, 2.8, 44)]; tb = unit(V3(.30, 0, 1)); fb = unit(np.cross(V3(0, 1, 0), tb)); S_ = []
-    for z, k in ((-.088, .10), (-.087, .62), (-.078, .86), (-.055, .97), (-.02, 1.), (.02, 1.), (.052, .95), (.073, .82), (.084, .60), (.087, .10)): S_.append(V3(1.850, ys, 1.128)+np.c_[hr[:, 0]*k]*V3(0, 1, 0)+np.c_[hr[:, 1]*(k**.6)]*fb+tb*z)
+    hr = np.c_[superellipse(.130, .046, 2.8, 80)]; tb = unit(V3(.30, 0, 1)); fb = unit(np.cross(V3(0, 1, 0), tb)); S_ = []
+    zk = np.array([(-.088, .10), (-.087, .62), (-.078, .86), (-.055, .97), (-.02, 1.), (.02, 1.), (.052, .95), (.073, .82), (.084, .60), (.087, .10)])
+    for z, k in PI(np.arange(10), zk)(np.linspace(0, 9, 28)): S_.append(V3(1.850, ys, 1.128)+np.c_[hr[:, 0]*k]*V3(0, 1, 0)+np.c_[hr[:, 1]*(k**.6)]*fb+tb*z)
     V, T = grid(np.stack(S_)); put(M, 'cloth', V, T, 70)
     for s_ in (-.055, .055): bar(M, 'chrome', [V3(1.806, ys+s_, 1.000), V3(1.830, ys+s_, 1.060)], (0, 1, 0), .010, .010, n=4, e=2., m=12)
     # rear bench (half; the centre stays open to the mirrored half)
@@ -126,19 +139,19 @@ if __name__ == '__main__':
     # belts
     nP = unit(np.cross(PIL[-1]-PIL[0], (1., 0, 0))); nP = nP*np.sign(-nP[1]); k = int(len(PIL)*.80); D_ = PIL[k]+nP*.011; bar(M, 'black', [PIL[k]+nP*.001+V3(0, 0, .012), PIL[k]+nP*.016+V3(0, 0, .012)], (1, 0, 0), .040, .024, n=4, e=3.); bar(M, 'chrome', [D_+V3(-.030, 0, -.010), D_+V3(.030, 0, -.010)], nP, .010, .006, n=4, e=3.)
     bar(M, 'belt', [D_+V3(0, 0, -.008), PIL[len(PIL)//3]+nP*.016, side(PIL[0][0]+.008, .80, .083)[0], side(PIL[0][0]+.004, .60, .086)[0], side(PIL[0][0]-.005, .40, .080)[0]], (0, -1, 0), .046, .0024, n=40, e=6., m=12); q = side(PIL[0][0]+.006, .70, .088)[0]; bar(M, 'black', [q+V3(0, 0, .016), q-V3(0, 0, .016)], (0, -1, 0), .056, .011, n=4, e=4.); bar(M, 'chrome', [q-V3(0, 0, .016), q-V3(0, 0, .042)], (0, -1, 0), .030, .003, n=4, e=6.)
-    bar(M, 'belt', [(2.640, .520, .985), (2.600, .512, .990), (2.552, .505, .940), (2.470, .500, .800), (2.395, .500, .640), (2.350, .510, .520), (2.345, .515, .490)], (-1, 0, .35), .046, .0024, n=40, e=6., m=12)
+    bar(M, 'belt', [(2.640, .520, .985), (2.600, .512, .990), (2.552, .505, .940), (2.470, .480, .800), (2.395, .458, .640), (2.350, .450, .520), (2.345, .450, .490)], (-1, 0, .35), .046, .0024, n=40, e=6., m=12)
     # grab handles, sun visors
     wt = along(cutuv('girth', shift('girth', uvl('winTop'), (1.5, .2, 1.33), .040), lambda P: np.minimum(P[:, 0]-1.86, 2.06-P[:, 0])), 9); q, n_ = g_.pos(wt), g_.nrm(wt); bar(M, 'headliner', q-n_*np.array([.024, .046, .055, .058, .058, .058, .055, .046, .024])[:, None], (0, -1, -.4), .020, .012, n=26, e=3.)
     q = snap((.975, .375, 1.40))[0]; w = g_.inv(q[None]); q, n_ = g_.pos(w)[0], g_.nrm(w)[0]; ey = unit(np.cross(V3(0, 1, 0), n_)); ex = np.cross(n_, ey); fr = (q-n_*.034, ex, ey) if np.cross(ex, ey)@n_ < 0 else (q-n_*.034, -ex, ey); V, T = slabmesh(.330, .125, .030, .009, .006, .006, fr, nx=6); put(M, 'headliner', V, orient(V, T, lambda c: c-(q-n_*.030)), 50)
     save(M, 'cabin.pkl')
     # ================= dashboard (whole) =================
-    Yd = np.unique(np.r_[np.linspace(-.700, .700, 71), .140, .150, .160, -.140, -.150, -.160]); sst = lambda q: (lambda t: t*t*(3-2*t))(np.clip(q, 0, 1)); pr = []
+    Yd = np.unique(np.r_[np.linspace(-.700, .700, 71), .140, .150, .160, -.140, -.150, -.160, np.linspace(.126, .162, 10), np.linspace(.588, .640, 14)]); sst = lambda q: (lambda t: t*t*(3-2*t))(np.clip(q, 0, 1)); pr = []
     A_ = np.array([(.20, .885), (.36, .900), (.50, .914), (.585, .915), (.632, .900), (.655, .872), (.668, .835), (.685, .775), (.712, .735), (.728, .712), (.726, .682), (.700, .650), (.640, .620), (.560, .600), (.45, .590), (.36, .60)])          # passenger
     B2 = np.array([(.20, .885), (.36, .902), (.50, .922), (.590, .930), (.640, .926), (.672, .908), (.688, .880), (.702, .830), (.718, .770), (.732, .715), (.745, .660), (.758, .605), (.772, .550), (.780, .505), (.70, .46), (.50, .45)])       # middle
     for y in Yd:
-        t = (y-.372)/.262; zl = .972-.190*np.abs(t)**2.5; f = np.clip(1-np.abs(t)**6, 0, 1); xl = .795-.05*np.abs(t)**2; D2 = np.array([(.20, .885), (.36, .905), (.50, .5*(.925+zl)-.012*f), (.62, zl-.004), (.72, zl+.001), (xl-.012, zl), (xl, zl-.007), (xl-.004, zl-.015), (.712, zl-.026), (.700, np.minimum(zl-.05, .86)), (.708, .775), (.752, .762), (.772, .745), (.770, .690), (.735, .630), (.40, .590)]); wd = sst((y-.128)/.030)*sst((.660-y)/.050); wm = 1-sst((np.abs(y)-.125)/.035); wm = np.where(y > 0, 1-wd if y < .3 else 0, wm); base = A_*(1-wm)+B2*wm if y < .3 else A_; q = base*(1-wd)+D2*wd; q = np.c_[np.maximum(q[:, 0], np.interp(np.abs(y), [0, .30, .40, .49, .59, .70], [.215, .225, .240, .266, .318, .420])+np.arange(16)*.004), q[:, 1]]; ed = sst((.700-np.abs(y))/.03); q = q*[1, 1]-np.c_[(1-ed)*.030*np.ones(16), 0*q[:, 1]]; pr.append(np.c_[q[:, 0], np.full(16, y), q[:, 1]])
+        t = (y-.372)/.262; zl = .972-.190*np.abs(t)**2.5; f = np.clip(1-np.abs(t)**6, 0, 1); xl = .795-.05*np.abs(t)**2; D2 = np.array([(.20, .885), (.36, .905), (.50, .5*(.925+zl)-.012*f), (.62, zl-.004), (.72, zl+.001), (xl-.012, zl), (xl, zl-.007), (xl-.004, zl-.015), (.712, zl-.026), (.700, np.minimum(zl-.05, .86)), (.708, .775), (.752, .762), (.772, .745), (.770, .690), (.735, .630), (.40, .590)]); wd = sst((y-.128)/.030)*sst((.634-y)/.042); wm = 1-sst((np.abs(y)-.125)/.035); wm = np.where(y > 0, 1-wd if y < .3 else 0, wm); base = A_*(1-wm)+B2*wm if y < .3 else A_; q = base*(1-wd)+D2*wd; q = np.c_[np.maximum(q[:, 0], np.interp(np.abs(y), [0, .30, .40, .49, .59, .70], [.215, .225, .240, .266, .318, .420])+np.arange(16)*.004), q[:, 1]]; ed = sst((.700-np.abs(y))/.03); q = q*[1, 1]-np.c_[(1-ed)*.030*np.ones(16), 0*q[:, 1]]; pr.append(np.c_[q[:, 0], np.full(16, y), q[:, 1]])
     def dense(q, k=4): s = np.arange(16); sn = np.linspace(0, 15, 15*k+1); return np.stack([PI(s, q[:, c])(sn) for c in range(3)], 1)
-    G = np.stack([dense(q) for q in pr]); n, c = G.shape[:2]; DG = G; V = G.reshape(-1, 3); i, j = np.meshgrid(np.arange(n-1), np.arange(c-1), indexing='ij'); r = (i*c+j).ravel(); T = np.vstack([np.c_[r, r+1, r+c], np.c_[r+1, r+c+1, r+c]]); T = orient(V, T, lambda x: x-V3(.45, 0, .72)*[1, 0, 1]-x*[0, 1, 0]); put(C_, 'dash', V, T, 42)
+    G = tuck(np.stack([dense(q) for q in pr]), .012); n, c = G.shape[:2]; DG = G; V = G.reshape(-1, 3); i, j = np.meshgrid(np.arange(n-1), np.arange(c-1), indexing='ij'); r = (i*c+j).ravel(); T = np.vstack([np.c_[r, r+1, r+c], np.c_[r+1, r+c+1, r+c]]); T = orient(V, T, lambda x: x-V3(.45, 0, .72)*[1, 0, 1]-x*[0, 1, 0]); put(C_, 'dash', V, T, 42)
     for e_, s_ in ((0, -1), (-1, 1)): put(C_, 'dash', *fan(G[e_], (0, s_, 0)), 40)
     def onface(y, z):       # point and frame on the rear face of the dash at height z: origin, right (as the driver sees it), up
         k = np.abs(Yd-y).argmin(); p = DG[k]; m_ = np.where((p[:, 2] < .925) & (np.arange(len(p)) > 18))[0]; q = p[m_]; a = np.abs(q[:, 2]-z).argmin(); o = np.array([np.interp(z, q[::-1, 2], q[::-1, 0]) if np.all(np.diff(q[:, 2]) <= 1e-9) else q[a, 0], y, z]); d = q[max(a-2, 0)]-q[min(a+2, len(q)-1)]; up = unit(d*[1, 0, 1]); return o, V3(0, 1, 0), up
@@ -150,7 +163,7 @@ if __name__ == '__main__':
         o, ex, up, nn = slab(y, z, w+.016, h+.016, 'dash', .005, min(w, h)*.42 if oval_ else .012); V, T = slabmesh(w, h, min(w, h)*.40 if oval_ else .008, .0056, .0005, .002, (o, ex, up)); put(C_, 'gap', V, orient(V, T, lambda c: c-(o-nn*.02)), 40)
         for k in range(n_): q = (k+.5)/n_*2-1; ww = w*(np.sqrt(max(1-abs(q)**3.2, .05)) if oval_ else .96); V, T = box(o+nn*.0072+up*q*h*.46, (ww/2, .0012, h/n_*.34), np.c_[ex, unit(nn*.8+up*.6), np.cross(ex, unit(nn*.8+up*.6))], .0006); put(C_, 'black', V, T, 30)
         V, T = box(o+nn*.0085, (.0035, .004, h*.42), np.c_[ex, nn, np.cross(ex, nn)], .001); put(C_, 'black', V, T, 30)
-    vent(-.632, .790, .052, .135, 9, True); vent(.640, .810, .034, .085, 6, True); vent(-.058, .868, .082, .062, 5); vent(.058, .868, .082, .062, 5)
+    vent(-.632, .790, .052, .135, 9, True); vent(.652, .810, .034, .085, 6, True); vent(-.058, .868, .082, .062, 5); vent(.058, .868, .082, .062, 5)
     # centre stack: hazard row, climate, radio, pocket, ashtray
     for y, mt in ((-.018, 'logored'), (.018, 'black'), (.052, 'black')): slab(y, .818, .026, .016, 'black', .006, .004); slab(y, .818, .011, .009, mt if mt == 'logored' else 'indicatorwhite', .0064, .002)
     slab(-.062, .818, .044, .022, 'blackgloss', .004, .004); slab(0, .778, .176, .050, 'black', .0035, .004)

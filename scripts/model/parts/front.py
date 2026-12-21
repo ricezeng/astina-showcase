@@ -32,7 +32,9 @@ if __name__ == '__main__':
     # ---- indicator ----
     lay('indicator lens', indR, lambda P: IND.d(P)-.0012, 'clearlens', .0012, r=.0028, flange=True, depth=.010, gapmat='clearlens', floor=0.)
     iv = fc.inv(IND.X[::10])[:, 1]; va, vb = iv.min(), iv.max(); v_of = lambda P: fc.inv(P)[:, 1]; o1_, o2_ = vb-(vb-va)*.36, vb-(vb-va)*.61; print('indicator arcs', round(va, 3), round(vb, 3), 'orange', round(o2_, 3), round(o1_, 3))
-    lay('indicator clear', indR, lambda P: np.minimum(IND.d(P)-.004, np.maximum(v_of(P)-o1_, o2_-v_of(P))), 'indclear', -.0065); lay('indicator orange', indR, lambda P: np.minimum(IND.d(P)-.004, np.minimum(o1_-v_of(P), v_of(P)-o2_)), 'indorange', -.0065)
+    cells = lambda P: (lambda q: (np.sin(np.pi*q[:, 1]/.011)**2)*(np.sin(np.pi*q[:, 0]/.009)**2))(fc.inv(P))
+    print('indicator reflector', relief(M, indR, lambda P: np.minimum(IND.d(P)-.004, np.maximum(v_of(P)-o1_, o2_-v_of(P))), lambda P: -.0065-.0032*cells(P), 'reflector', maxd=.003, grid=.0022, smooth=True))
+    print('indicator orange', relief(M, indR, lambda P: np.minimum(IND.d(P)-.004, np.minimum(o1_-v_of(P), v_of(P)-o2_)), lambda P: -.0065+.0014*cells(P), 'indorange', maxd=.003, grid=.0022, smooth=True))
     # ---- side marker ----
     MK = oval((.350, .838, .6765), .0465, .0172, 0); g = Region('girth', (.28, .42), (.90, 1.02)); rho = lambda P: np.clip(1-((P[:, 0]-.350)/.0468)**2-(((P[:, 2]-.6765))/.0174)**2, 0, 1)
     print('marker', relief(M, g, lambda P: MK.d(P), lambda P: .0012+.0062*np.sqrt(rho(P)), 'orange', maxd=.004, grid=.004)); V, T = ribbon('girth', MK.uv[::2], shift('girth', np.vstack([MK.uv[:-1:2], MK.uv[:1]]), (.350, .838, .80), .0016) if False else MK.uv[::2], lift=.0015) if False else (None, None)

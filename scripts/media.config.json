@@ -33,6 +33,18 @@
     { "out": "story/coast-drive", "from": "IMG_6149.HEIC", "crop": [0, 0.32, 1, 0.8825], "hide": [[0.541, 0.742, 0.651, 0.786], [0, 0.562, 0.013, 0.581]] },
     { "out": "story/walk-around", "from": "IMG_6632.HEIC", "crop": [0, 0.27, 1, 0.8325] }
   ],
+  "lighting": [
+    {
+      "out": "lighting/studio",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr",
+      "md5": "d5d7eb9d26d341d6aa4d11c1a54fd97c",
+      "credit": "Studio Small 09 by Sergej Majboroda, Poly Haven, CC0",
+      "walls": 0.45,
+      "lamps": 2,
+      "soften": 3,
+      "floor": 0.12
+    }
+  ],
   "videos": [
     {
       "out": "hero/bridge",

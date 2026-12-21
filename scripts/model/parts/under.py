@@ -14,8 +14,8 @@ G = np.stack([np.c_[xs, yo*k, zo+q] for k, q in ((1.03, .030), (1., .004), (.97,
 # exhaust: pipe, rear muffler, tail pipe (left side)
 bar(C_, 'steel', [(.35, .02, .235), (1.0, .0, .225), (1.9, -.02, .228), (2.25, -.10, .25), (2.60, -.16, .30), (2.80, -.22, .27)], (0, 0, 1), .050, .050, n=70, e=2., m=20)
 q = superellipse(.088, .062, 2.8, 40); G = np.stack([np.c_[np.full(40, x), -.33+q[:, 0]*k, .258+q[:, 1]*k] for x, k in ((2.735, .02), (2.737, .80), (2.746, .95), (2.760, 1.), (3.045, 1.), (3.059, .95), (3.068, .80), (3.070, .02))]); V, T = grid(G); put(C_, 'steeldark', V, T, 40); bar(C_, 'steeldark', [(3.06, -.352, .262), (3.12, -.362, .262), (3.16, -.364, .259)], (0, 0, 1), .046, .046, n=16, e=2., m=24)
-# cross members and springs seen through the arches
-for x, z in ((0., .24), (2.604, .27)): bar(M, 'well', [(x+.02, .12, z), (x+.02, .45, z), (x, .66, z+.01)], (0, 0, 1), .085, .05, n=14, e=3.); bar(M, 'well', [(x+.03, .56, z+.08), (x+.05, .53, z+.40)], (1, 0, 0), .09, .09, n=10, e=2.)
+# cross members seen through the arches (the suspension itself is in detail.py)
+for x, z in ((0., .24), (2.604, .27)): bar(M, 'well', [(x+.02, .12, z), (x+.02, .40, z)], (0, 0, 1), .085, .05, n=10, e=3.)
 save(M, 'under.pkl'); save(C_, 'underc.pkl')
 # brake: caliper ahead of the axle and a dust shield behind the disc (wheel-centred, y outwards)
 a = np.radians(np.linspace(-34, 30, 18)); rr = [(.079, -.103), (.079, -.030), (.086, -.024), (.112, -.022), (.133, -.026), (.139, -.036), (.139, -.098), (.133, -.106)]; G = np.stack([np.c_[-np.cos(t)*np.array([r for r, _ in rr]), np.array([y for _, y in rr]), np.sin(t)*np.array([r for r, _ in rr])] for t in a]); V, T = grid(G); put(B, 'caliper', V, T, 35); put(B, 'caliper', *fan(G[0], (0, 0, -1)), 35); put(B, 'caliper', *fan(G[-1], (0, 0, 1)), 35)

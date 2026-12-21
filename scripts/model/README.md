@@ -23,27 +23,28 @@ python3.12 -m venv .venv
 | `trim.py` | Windows, seals, mouldings, rear lights |
 | `front.py` | Headlights, indicators, grille, front badge and plate, door handles |
 | `rear.py` | Plate recess, bumper blade, roof spoiler, wing, rear badges and plate, exhaust tip |
-| `misc.py` | Mirrors, wipers, mud flaps, fuel door |
+| `misc.py` | Mirrors, wipers and the sunken panel they stand in, mud flaps, fuel door |
 | `under.py` | Wheel arches, floor, exhaust, brakes |
 | `wheel.py` | Alloys and tyres |
-| `cabin.py` | Dashboard, seats, doors, steering wheel |
+| `cabin.py` | Dashboard, seats, doors, steering wheel, and the trim that closes the cabin round the windows and wheel arches |
+| `detail.py` | Struts, springs, arms and driveshafts seen through the wheels, the fuel tank, and the demister lines in the rear glass. It runs after the others, as the lines follow the glass from `trim.py` |
 
 The other files there are shared tools. `data/` holds the measured body surface, the panel lines and the camera positions. `shade.mjs` works out the soft shadows, and `pack.mjs` makes the file small.
 
-## A lighter version for a game
+## The lighter copy
 
-Drive uses it, and the drift game will. After a build, make a version with about a fifth of the triangles:
+The build also makes `astina-light.glb`, which phones load in the 3D viewer and Drive uses everywhere. To make it again by hand:
 
 ```
-node pack.mjs work/final.glb ../../public/models/astina-game.glb 0.1
+node pack.mjs work/final.glb ../../public/models/astina-light.glb light
 ```
 
-The 0.1 asks for a tenth, but the simplifier stops wherever the shape would visibly change, so it ends at about 80,000 triangles in 1 MB.
+It leaves triangles out only where that moves a surface by less than 0.4 mm and hardly changes the light on it. Paint, glass, wheels, seals, badges, polished trim and lamps stay whole, because the light on them shows every missing triangle. The limits are at the top of `pack.mjs`.
 
 ## Names in the model
 
 Sizes are in metres. The front faces +Z, the car's right side is −X, and the road is at height 0.
 
 - **Parts that can move:** `wheelF`, `wheelF.L`, `wheelR`, `wheelR.L` (`L` is the car's left side) and `steering`. Each turns round its own centre. `brakeF` and the other brakes stay still while the wheels spin. Three.js leaves out the dot, so look for `wheelFL`.
-- **Materials** are only names, such as `paint` or `headglass`. Their looks are in `src/three/materials.js`.
+- **Materials** are only names, such as `paint` or `headglass`. Their looks are in `src/three/materials.js`, and the fine grain of the plastics, the weave of the cloth, the carpet and the roof lining are drawn in the browser (`SURFACES` in `src/three/textures.js`), so the model needs no texture coordinates for them.
 - **`_AO`** is the soft shading at each point. `ground` is the shadow on the road.

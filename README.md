@@ -65,7 +65,11 @@ Everything about it is under `viewer` in `content.json`: the info cards, the pai
 
 **Renew the still.** It shows on the page until the 3D car has loaded. After changing the paint, plate, starting view or model, save both stills in `?edit`, move them to `scripts/model/`, and run `npm run media`.
 
-**Use another model.** Put a `.glb` in `public/models/` and set `model`. It needs sizes in metres, the front facing +Z and the road at height 0. Materials with a name from `src/three/materials.js`, such as `paint`, get that finish. All others keep their own look.
+**Use another model.** Put a `.glb` in `public/models/` and set `model`. It needs sizes in metres, the front facing +Z and the road at height 0. Materials with a name from `src/three/materials.js`, such as `paint`, get that finish. All others keep their own look. `phoneModel` is optional: a lighter copy that phones load instead.
+
+**The light.** The car is lit by a photographed studio (`lighting`): `turn` turns it round the car in degrees, and `strength` sets how bright it is. The photo itself is a job under `lighting` in `scripts/media.config.json`. `npm run media` downloads it once into `scripts/downloads/`, which git ignores, then darkens the walls (`walls`) and the floor (`floor`), blurs only the lamps (`soften`, so the grids on them don't show in the paint) and saves `public/media/lighting/studio.webp` with `studio-gain.webp`, which holds how much brighter than white each point is. Leave out `lighting` for a studio drawn in code.
+
+Once the view stops moving, it is drawn a few more times, each shifted by a fraction of a pixel, and the pictures are averaged. That smooths edges, thin lines and the flecks in the paint. The stills saved in `?edit` are made the same way.
 
 How this car was built, and how to change it: `scripts/model/README.md`.
 
@@ -104,7 +108,7 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 | Setting | Does |
 |---|---|
-| `model` | A lighter copy of the 3D car, for speed: `models/astina-game.glb` |
+| `model` | A lighter copy of the 3D car, for speed: `models/astina-light.glb` |
 | `eye` | Where the driver's eyes are, for the view from the seat |
 | `keys`, `touch` | How to drive, shown on the page and in the drive |
 | `car` | The handling: `mass` in kg, `power` in kW at `powerRpm`, `torque` in Nm at `torqueRpm`, `redline`, the `gears` ratios and the `final` drive ratio. Any left out are the Astina's |
@@ -113,7 +117,9 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 **Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts the car back on the road. The gearbox is automatic. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
 
-**The lighter car.** Drive uses about 80,000 triangles in 1 MB instead of 360,000 in 2.7 MB. To make it again after changing the model, see `scripts/model/README.md`.
+**The lighter car.** Drive uses the same lighter copy as phones: 257,000 triangles in 2.2 MB instead of 400,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
+
+**Lamps.** At the back of the car, glass with the material name `red` lights up when you brake, and `revlens` when you reverse, each with a glow round it. Nothing has to be set for another model that uses these names.
 
 **Renew the stills.** Run `npm run dev`, open Drive, and type `driving.saveStills()` in the browser's console. It saves `poster-drive-wide.png` and `poster-drive-tall.png`. Move them to `scripts/model/` and run `npm run media`.
 
@@ -138,7 +144,8 @@ content.schema.json     the rules content.json is checked against
 scripts/                media processing and the content check
 scripts/model/          builds the 3D car
 public/media/           processed photos and videos (made by npm run media)
-public/models/          the 3D car, and its lighter copy for Drive
+public/models/          the 3D car, and its lighter copy for phones and Drive
+scripts/downloads/      free light sets downloaded by npm run media, kept out of git
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
 src/three/              3D code, downloaded only when the 3D car or Drive is opened
@@ -147,4 +154,4 @@ src/lib/                shared helpers
 references/             originals, kept out of git
 ```
 
-The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`).
+The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The studio light is Studio Small 09 by Sergej Majboroda, from Poly Haven, under CC0.

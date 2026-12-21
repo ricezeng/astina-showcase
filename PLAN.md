@@ -1,8 +1,8 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Next, when you want it: the drift game.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside), 4 (Drive) and 5 (the car, closer to the photos) are done. Steps 6 to 8 (section 11) were approved with step 5 on 21 Dec 2026, one preview at a time. Next is step 6, sound. The drift game is parked.
 
-Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. A drift game with the same car comes later.
+Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. The drift game with the same car is parked.
 
 "Measured" numbers come from the real build where it exists, and otherwise from a small throwaway test on this Mac.
 
@@ -32,7 +32,7 @@ One scrolling page. The 3D car, Inside and Drive open full-screen from it.
 
 **Step inside.** Drag to look around the modelled cabin from the driver's seat, and pinch or scroll to zoom. Four hotspots turn your head to the steering wheel, gauges, gear lever and seats, with photos of the real ones. A button steps out to the whole car and back in. A 360° photo can replace the modelled cabin with one line in `content.json`; this is tested with a render of the cabin.
 
-**Drive.** A loop of 2.1 km: a cliff road above the sea, a 520 m bridge over the water in the style of Sea Cliff Bridge, and a road back through the bush. All of it is made in the browser, so only the code and a lighter copy of the car (1 MB) are downloaded.
+**Drive.** A loop of 2.1 km: a cliff road above the sea, a 520 m bridge over the water in the style of Sea Cliff Bridge, and a road back through the bush. All of it is made in the browser, so only the code and a lighter copy of the car (2.2 MB) are downloaded.
 - Keyboard: arrows or WASD, Space for the handbrake, C for the camera, M for sound, R to get back on the road. Touch: slide to steer on the left, pedals on the right.
 - Chase camera, or the driver's seat, where the needles move on the car's own gauges: tacho to 8,000 with red from 7,000, speedo to 240, white needles as in your photo.
 - Simple arcade handling with an automatic gearbox, so no physics library is needed. From the car's figures: 0–100 km/h in about 11 s, 206 km/h flat out.
@@ -50,7 +50,7 @@ One scrolling page. The 3D car, Inside and Drive open full-screen from it.
 | **Scripts in `scripts/model/`** | Build the detailed Astina from measurements in your photos. One command rebuilds it when a part of the car changes |
 | **sharp** and **ffmpeg-static** | Image and video processing, installed inside the project only |
 
-**One model, several jobs.** The detailed Astina is in the viewer now, and its cabin is for Step inside. A lighter version, about a fifth of the triangles and 1 MB, is for Drive and the drift game. Wheels and steering wheel are separate parts, so they can turn.
+**One model, several jobs.** The detailed Astina is in the viewer now, and its cabin is for Step inside. A lighter copy, 2.2 MB instead of 3 MB, is for phones and for Drive. Wheels and steering wheel are separate parts, so they can turn.
 
 ## 3. content.json
 
@@ -79,7 +79,7 @@ All text, media, colours and hotspots live in one file. Shortened example:
     ]
   },
   "interior": { "panorama": null },
-  "drive": { "model": "models/astina-game.glb", "car": { "power": 92, "torque": 160, "gears": [3.307, 1.833, 1.31, 1.03, 0.795] }, "engineSound": null },
+  "drive": { "model": "models/astina-light.glb", "car": { "power": 92, "torque": 160, "gears": [3.307, 1.833, 1.31, 1.03, 0.795] }, "engineSound": null },
   "story": { "title": "Build story", "events": [{ "date": "1997-11", "title": "Built in Japan" }] },
   "gallery": { "title": "Gallery", "photos": [{ "image": "gallery/wing", "alt": "Close rear view of the hatch wing" }] }
 }
@@ -106,7 +106,7 @@ car-showcase/
 │  └─ model/                builds the 3D car
 ├─ public/
 │  ├─ media/                hero, gallery, story, viewer, then interior, audio
-│  └─ models/               astina.glb, and astina-game.glb for Drive
+│  └─ models/               astina.glb, and astina-light.glb for phones and Drive
 └─ src/
    ├─ page.js               builds the HTML from content.json at build time
    ├─ main.js               starts each section's behaviour
@@ -132,8 +132,8 @@ car-showcase/
 | Hero, wide | Under 8 MB | 4.3 MB WebM, 6.6 MB MP4 |
 | Hero, phone | Under 3 MB | 2.0 MB WebM, 2.7 MB MP4 |
 | Gallery photo, 1600 px wide | Under 250 KB | Most are under. Two busy ones are up to 400 KB |
-| 3D code, when a 3D part opens | Under 150 KB | 183 KB for the 3D car, 194 KB for Drive. Over target: the detailed model needs a loader and an unpacker |
-| 3D car | Under 5 MB | 2.7 MB for 360,000 triangles. Drive's lighter copy: 1 MB for 79,000 |
+| 3D code, when a 3D part opens | Under 150 KB | 185 KB for the 3D car, 195 KB for Drive. Over target: the detailed model needs a loader and an unpacker |
+| 3D car | Under 5 MB | 3 MB for 400,000 triangles. The lighter copy for phones and Drive: 2.2 MB for 257,000 |
 | 360° photo, 4096 px | Under 900 KB | Not taken yet. A render of the cabin: 180 KB |
 | Frame rate | 60 fps on this Mac and an iPhone 16 | 60 fps outside and in the seat on this Mac: in a full desktop window at retina resolution, and in a phone-size window with the processor slowed four times. Driving: 60 fps behind the car and in the seat, at desk and retina sizes. Not yet tested on a real phone |
 
@@ -147,7 +147,12 @@ Each step ends with a git commit and a local preview, including an address to op
 2. **3D viewer:** detailed Astina, hotspots, info cards, edit mode
 3. **Step inside:** the modelled cabin, 360° photo support
 4. **Drive:** road and bridge, handling, cameras, controls, sound
-5. **Later: drift game** with the same car. Not planned in detail yet
+5. **The car, closer to the photos:** light, paint, shape detail, surfaces
+6. **Sound:** a new engine, tyre and road sounds, room for your recording
+7. **Open world:** 3 × 3 km of coast, handling on any ground, a map, new light and ground
+8. **Life and detail:** trees, sea, town, signs, smoke, mirrors
+
+The drift game is parked (21 Dec 2026). Steps 5 to 8 are in section 11.
 
 ## 8. Optional later: a scan
 
@@ -165,7 +170,7 @@ Dark glossy paint scans badly: only 4% of the test points landed on the car.
 None of this holds up the build.
 
 - Timeline dates: when you bought the car, when it was repainted, when the steering wheel went in. Undated events stay hidden.
-- 360° interior photo, an engine recording (Drive uses a made-up sound until then) and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
+- 360° interior photo, an engine recording (how to record it is in section 11) and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
 - A check of the engine figures. They come from listings for the 1.8-litre car. Drive also uses the gear ratios and weight, which are close estimates: change them under `drive.car` if you know the real ones.
 - Free disk space: under 5 GB is left on this Mac.
 
@@ -173,5 +178,60 @@ None of this holds up the build.
 
 | Risk | Plan |
 |---|---|
-| The 3D car is heavy for older phones | It lowers its resolution automatically. A lighter version of the model is one command away |
+| The 3D car is heavy for older phones | It lowers its resolution automatically, and phones load a lighter copy |
 | The car changes (exhaust, lip, wheels) | Change that part in `scripts/model/` and rebuild |
+
+## 11. Next: a quality pass and an open world (proposed 21 Dec 2026)
+
+You asked for a more realistic Drive (lighting, detail, textures), an open world, better engine sound and a more detailed car. Four steps, each with a preview as before.
+
+**5. The car, closer to the photos (done 21 Dec 2026).** The viewer, Step inside and Drive all use it.
+- Light: a photographed studio light set, so the dark paint shows crisp reflections as it does in your photos. Once the picture stands still, its edges are smoothed. The brake and reversing lights glow when they're on.
+- Paint: darker and deeper, as in the photos, under a clear coat. The green flecks sparkle only where light catches them.
+- Shape detail: struts, springs, arms and driveshafts behind the wheels, the fuel tank, lamp interiors, tyre tread, the demister lines, and cabin trim that closes every gap you could see from the driver's seat.
+- Corrections from your photos: straighter gaps round the bonnet, even mouldings beside the windscreen and below the side windows, and wiper pivots standing in their sunken panel.
+- Surfaces: grained plastics, woven seats, carpet and roof lining. They are drawn in the browser, so they add nothing to the download.
+- Size: 3 MB. Phones and Drive get a lighter copy of 2.2 MB that looks the same there.
+
+**6. Sound.**
+- A new made-up engine: the four cylinders firing through the exhaust and intake, a slightly uneven idle, harder and louder under throttle, burble when you lift off, a dip at each gear change. Muffled from the seat, exhaust-heavy from behind.
+- Tyre, road and wind sounds that change with the ground: asphalt, gravel, grass, sand. Gearbox whine and knocks over bumps.
+- Your recording, when you have one, replaces the made-up engine. It follows the revs and throttle smoothly, not like a tape played faster.
+- I can only measure sound, not listen to it, so you'll be the judge.
+
+**7. Open world.**
+- About 3 × 3 km of made-up coast in the style of this stretch of the Illawarra: the cliff road and the bridge, a beach, a small seaside town with a few streets, a winding road up the escarpment to a lookout, a forest road along the top, and a gravel car park.
+- Drive anywhere that isn't too steep. Grass, dirt and sand grip less. Trees, buildings, poles and barriers stop you.
+- New handling underneath: each wheel follows the ground on its own spring, so the car pitches, rolls and bumps over kerbs. Power, gearing and weight stay as now.
+- A small map in a corner, and jumps to the bridge, town, beach and lookout. R still puts you back on the nearest road.
+- New light: a sky with clouds, sunlight with long shadows from cliffs and trees, haze that deepens with distance, and the surroundings reflected in the paint and glass.
+- New ground: photo-based asphalt with worn markings, layered sandstone, grass, dirt, sand and concrete. Detailed up close, with no visible repeats further off.
+- Only the area round the car is built and drawn. It fills in as you drive, in the background, so the frame rate holds.
+
+**8. Life and detail.**
+- Gum trees and rainforest with real leaf textures that move in the wind, and shrubs and grass by the road.
+- Sea: turquoise shallows, waves breaking on the beach and rocks, foam round the bridge piers.
+- Houses with gardens, road signs, power poles, kerbs and drains.
+- Tyre smoke, skid marks, and dust off the road.
+- From the seat: working mirrors, a textured cabin, reflections in the glass, a little shake from the road.
+
+**From outside.** Photo-based textures, leaf textures and the studio light set come from Poly Haven and ambientCG. They are CC0: free for any use, with no conditions. No new code libraries: three.js has the effects needed.
+
+**Not the real place.** I checked whether the real stretch could be built from free public map data. The free height data there has one height every 30 m and a stair-stepped coastline, so the land would come out mostly made up anyway, and the road map would need a credit and its own licence. A made-up area, built the way the current road is, is the better choice.
+
+**Sizes and speed**
+
+| | Now | Target |
+|---|---|---|
+| 3D car | 3 MB, or 2.2 MB on phones | About 5 MB, or about 2 MB on phones |
+| Drive download | 2.4 MB, code and car | About 6 MB. Driving starts after about 3 MB; the rest fills in |
+| Frame rate | 60 fps on this Mac | 60 fps on this Mac and recent iPhones. Slower devices drop effects and resolution by themselves |
+
+I can't test on a real iPhone, so please try each preview on yours.
+
+**Recording your engine.** Any time; nothing waits for it.
+1. On the iPhone: Settings → Apps → Voice Memos → Audio Quality: Lossless. Pick a quiet place where revving is fine, with no wind and nobody talking.
+2. Engine warm, in neutral, handbrake on. Hold the phone about half a metre behind the exhaust, out of the gas.
+3. Record 20 seconds of idle. Then raise the revs slowly to about 5,500 over 10 seconds and let them fall back, three times. Then a few quick blips.
+4. Do the same from inside, with the phone on the passenger seat and the windows up.
+5. Optional, and only with a passenger holding the phone: in 2nd gear, full throttle from about 2,000 to 5,500 rpm, then lift off.
