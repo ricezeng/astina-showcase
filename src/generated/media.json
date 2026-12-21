@@ -321,6 +321,42 @@
     "place/airfield.json"
    ],
    "credit": "Derelict Airfield 01 by Alexander Scholten, Poly Haven, CC0"
+  },
+  "battle/sky": {
+   "files": [
+    "battle/sky.webp",
+    "battle/sky-phone.webp",
+    "battle/sky-gain.webp",
+    "battle/sky.json"
+   ],
+   "credit": "Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva and Jarod Guest, Poly Haven, CC0"
+  },
+  "battle/metal": {
+   "files": [
+    "battle/metal.webp",
+    "battle/metal-phone.webp",
+    "battle/metal-relief.webp",
+    "battle/metal-relief-phone.webp"
+   ],
+   "credit": "Rusty Metal 04 by Amal Kumar, Poly Haven, CC0"
+  },
+  "battle/plates": {
+   "files": [
+    "battle/plates.webp",
+    "battle/plates-phone.webp",
+    "battle/plates-relief.webp",
+    "battle/plates-relief-phone.webp"
+   ],
+   "credit": "Metal Plate 02 by Rob Tuytel, Poly Haven, CC0"
+  },
+  "battle/rubble": {
+   "files": [
+    "battle/rubble.webp",
+    "battle/rubble-phone.webp",
+    "battle/rubble-relief.webp",
+    "battle/rubble-relief-phone.webp"
+   ],
+   "credit": "Concrete Debris by Amal Kumar, Poly Haven, CC0"
   }
  }
 }

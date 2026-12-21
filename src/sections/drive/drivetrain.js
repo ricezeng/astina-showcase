@@ -274,6 +274,17 @@ export function createDrivetrain(car, state) {
   }
   const pop = (strength) => state.events.push({ type: 'pop', strength, side: Math.random() < 0.5 ? -1 : 1 });
 
+  /** The car is rolling already: the right gear for its speed, and the engine turning with it. */
+  function roll(speed) {
+    let gear = 1;
+    while (gear < top && revsAt(speed, gear) > 3900) gear++;
+    Object.assign(state, { gear, nextGear: gear, shifting: 0, sinceShift: 0.2, stalled: false, wheelspin: 0 });
+    wheel = speed / R;
+    engine = Math.max(car.idle * TURN, wheel * ratio(gear));
+    spinning = false;
+    bite = 1;
+  }
+
   /** Fits mods: turbo, how much torque it adds (1 doubles it); twin, the twin muffler; thrust, its boost in m/s². */
   function fit({ turbo: added = 0, twin = false, thrust = 0 }) {
     Object.assign(fitted, { turbo: added, twin, thrust });
@@ -286,7 +297,7 @@ export function createDrivetrain(car, state) {
     if ((gearbox !== 'clutch' && state.gear === 0) || (gearbox === 'clutch' && Math.abs(state.vx) < 1)) state.gear = state.nextGear = first();
   }
 
-  return { step, reset, select, shift, change, fit, use, thrust: () => fitted.thrust * state.burn };
+  return { step, reset, roll, select, shift, change, fit, use, thrust: () => fitted.thrust * state.burn };
 }
 
 /** Torque in Nm at any engine speed, through the figures given for the car. */

@@ -12,7 +12,7 @@ export function createEffects(rig, state) {
   const group = new Group();
   const smoke = createPuffs(300);
   const tracks = createTracks(4);
-  const exhaust = createExhaust(rig.body);
+  const exhaust = createExhaust(rig.body, rig.group);
   group.add(tracks.mesh, smoke.mesh);
   // Where the tyres touch the road, in the car.
   const wheels = ['wheelFL', 'wheelF', 'wheelRL', 'wheelR'].map((name) => {

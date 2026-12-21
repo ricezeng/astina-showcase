@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, RepeatWrapping } from 'three';
-import { canvas, randomFrom, texture } from '../textures.js';
+import { randomFrom } from '../random.js';
+import { canvas, texture } from '../textures.js';
 
 // The road surface: asphalt with a white line along each edge and a double white line
 // down the middle, as on the real bridge.

@@ -1,15 +1,15 @@
 // Keyboard: arrows or WASD, Space for the handbrake, E and Q or 1 to 5 for the gears, X for the
-// clutch, Shift for the boost, C camera, M sound, R back on the road, G garage.
+// clutch, Shift for the boost, C camera, M sound, R back on the road, G garage, T robot.
 // Touch: slide sideways anywhere on the left half to steer; pedals, gears and boost have buttons.
 
 const HELD_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyX', 'ShiftLeft', 'ShiftRight']);
 const toward = (value, target, most) => value + Math.min(most, Math.max(-most, target - value));
 
-export function createControls(root, { onCamera, onMute, onReset, onGarage, onShift, onSelect, onUse }) {
+export function createControls(root, { onCamera, onMute, onReset, onGarage, onTransform, onShift, onSelect, onUse }) {
   const keys = new Set();
   const input = { throttle: 0, brake: 0, steer: 0, handbrake: false, clutch: false, boost: false };
   const touch = { steer: null, gas: false, brake: false, clutch: false, boost: false };
-  const once = { KeyC: onCamera, KeyM: onMute, KeyR: onReset, KeyG: onGarage, KeyE: () => onShift(1), KeyQ: () => onShift(-1) };
+  const once = { KeyC: onCamera, KeyM: onMute, KeyR: onReset, KeyG: onGarage, KeyT: onTransform, KeyE: () => onShift(1), KeyQ: () => onShift(-1) };
   for (let gear = 1; gear <= 8; gear++) once[`Digit${gear}`] = () => onSelect(gear);
   const wheel = root.querySelector('.drive-steer');
   const knob = root.querySelector('.drive-knob');

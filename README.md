@@ -160,6 +160,13 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 | `twin` | Two wide exhaust tips, a louder and deeper sound, flames when you lift off, and a boost with Shift that recharges | `thrust`: how hard the boost pushes, in m/s² |
 | `tyres` | More grip | `grip`: 1 is the car's own |
 
+**The robot.** T, or the Transform button, turns the car into a robot made of its own panels. The first time, it stands up on the coast and stamps, and the coast gives way to a ruined city of metal. WASD runs, the mouse or the arrow keys look round (click once and the page keeps the mouse; Esc lets it go), Shift skates on its wheels, and Space jumps; held, it flies for a moment. T folds it back into the car, even on the move, and back into the robot. Back to the road returns to the coast. On a phone the left thumb runs and the right one looks, with buttons to jump and skate. The city is built in the background once Drive has been open for 6 seconds, unless the browser asks to save data; if T comes first, the page says it's getting ready. The robot is in `src/sections/drive/robot/` and the city in `src/sections/drive/battle/`. Its settings are under `drive.robot` in `content.json`:
+
+| Setting | Does |
+|---|---|
+| `pictures` | The folder in `public/media/` with the city's sky and surfaces. `npm run media` makes it from the free files listed under `skies` and `surfaces` in `scripts/media.config.json` |
+| `hint` | How to move the robot, in one short line for keys and one for touch |
+
 **The lighter car.** Drive uses the same lighter copy as phones: 258,000 triangles in 2.2 MB instead of 403,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
 
 **Lamps.** At the back of the car, glass with the material name `red` lights up when you brake, and `revlens` when you reverse, each with a glow round it. Nothing has to be set for another model that uses these names.
@@ -190,7 +197,7 @@ scripts/                media processing and the content check
 scripts/model/          builds the 3D car
 public/media/           processed photos and videos (made by npm run media)
 public/models/          the 3D car, and its lighter copy for phones and Drive
-scripts/downloads/      the free 360° photo of the place, downloaded by npm run media, kept out of git
+scripts/downloads/      free 360° photos and surfaces, downloaded by npm run media, kept out of git
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
 src/three/              3D code, downloaded only when the 3D car or Drive is opened
@@ -199,4 +206,4 @@ src/lib/                shared helpers
 references/             originals, kept out of git
 ```
 
-The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Derelict Airfield 01 by Alexander Scholten, from Poly Haven, under CC0.
+The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Derelict Airfield 01 by Alexander Scholten, from Poly Haven, under CC0. The robot's city has the sky Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva and Jarod Guest, and the surfaces Rusty Metal 04 and Concrete Debris by Amal Kumar and Metal Plate 02 by Rob Tuytel, all from Poly Haven under CC0.

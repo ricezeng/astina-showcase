@@ -169,7 +169,7 @@ function spread(field, hole, counts, w, h) {
 // ---------------------------------------------------------------- the view all round
 
 /** The photo at a smaller size, averaged as light. */
-function scaled(photo, width) {
+export function scaled(photo, width) {
   const step = photo.width / width;
   const height = photo.height / step;
   const data = new Float32Array(width * height * 3);
@@ -191,7 +191,7 @@ function scaled(photo, width) {
  * Both are small, while the light keeps its full range. The map is soft, so the colours
  * have no edges of their own and survive compression.
  */
-function split({ width, height, data }) {
+export function split({ width, height, data }) {
   const need = new Float32Array(width * height).map((_, i) => Math.log2(Math.max(1, data[i * 3], data[i * 3 + 1], data[i * 3 + 2])));
   const stops = around(around(need, width, height, 6, 'max'), width, height, 5, 'mean');
   const range = Math.max(0.1, Math.ceil(stops.reduce((top, v) => Math.max(top, v), 0) * 10) / 10);
@@ -499,7 +499,7 @@ function halton(k, base) {
 const srgb = (v) => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 
 /** Reads a Radiance .hdr picture. It stays packed, as a large one would take half a gigabyte unpacked. */
-function readHdr(file) {
+export function readHdr(file) {
   const start = file.indexOf('\n\n') + 2;
   const end = file.indexOf('\n', start);
   const [, height, , width] = file.toString('latin1', start, end).trim().split(/\s+/).map(Number);

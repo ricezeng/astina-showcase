@@ -87,6 +87,12 @@ export function createHandling(ground, figures = {}) {
     }
   }
 
+  /** Puts it anywhere, rolling at this speed. */
+  function roll(at, speed) {
+    place({ ...at, vx: speed, vy: 0, yawRate: 0, steer: 0, ax: 0, ay: 0, slip: 0, slipFront: 0, slipRear: 0, scrape: 0, knock: 0, reversing: 0 });
+    drivetrain.roll(Math.max(0, speed));
+  }
+
   function slope() {
     const fx = Math.sin(state.heading);
     const fz = Math.cos(state.heading);
@@ -215,5 +221,5 @@ export function createHandling(ground, figures = {}) {
     drivetrain.fit(rest);
   }
 
-  return { state, step, reset, place, car, fit, use: drivetrain.use, shift: drivetrain.shift, select: drivetrain.select };
+  return { state, step, reset, place, roll, car, fit, use: drivetrain.use, shift: drivetrain.shift, select: drivetrain.select };
 }

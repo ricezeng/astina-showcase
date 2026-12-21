@@ -66,6 +66,7 @@
 .drive-stage {
   width: 100%;
   height: 100%;
+  -webkit-tap-highlight-color: transparent; /* the buttons show their own presses */
   max-width: none;
   max-height: none;
   padding: 0;
@@ -112,7 +113,8 @@
 /* Everything on top of the picture waits until the drive is ready. */
 .drive-hud,
 .drive-tools,
-.drive-touch {
+.drive-touch,
+.robot-touch {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.4s;
@@ -123,7 +125,8 @@
 }
 
 .is-ready .drive-tools,
-.is-ready .drive-touch {
+.is-ready .drive-touch,
+.is-ready .robot-touch {
   opacity: 1;
   pointer-events: auto;
 }
@@ -339,6 +342,109 @@
   stroke-width: 5;
 }
 
+/* ---------------------------------------------------------------- the robot */
+
+.drive-tool-wide {
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  width: auto;
+  padding: 0 1.125rem 0 0.875rem;
+  border-radius: 1.5rem;
+  font-weight: 600;
+}
+
+.drive-stage:has(.drive-garage:not([hidden])) .drive-hint {
+  opacity: 0;
+}
+
+/* On a phone there is no room for the words: a round button like the others, which still has its name. */
+@media (pointer: coarse), (max-width: 560px) {
+  .drive-tool-wide {
+    width: 3rem;
+    padding: 0;
+  }
+
+  .drive-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+[data-place='road'] .drive-tool[data-tool='road'],
+[data-shape='robot'] .drive-tool:is([data-tool='camera'], [data-tool='reset'], [data-tool='garage']),
+[data-shape='robot'] :is(.drive-hud, .drive-touch, .drive-garage),
+[data-shape='robot'] .drive-hint:not(.robot-hint),
+[data-shape='car'] :is(.robot-hint, .robot-touch) {
+  display: none;
+}
+
+.robot-touch {
+  display: none;
+}
+
+/* The left thumb: a stick wherever it goes down. */
+.robot-stick {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 46%;
+  height: 72%;
+  touch-action: none;
+}
+
+.robot-ring {
+  position: absolute;
+  left: var(--x, 6.5rem);
+  top: var(--y, calc(100% - 7rem));
+  width: 7rem;
+  height: 7rem;
+  margin: -3.5rem 0 0 -3.5rem;
+  border: 2px solid color-mix(in srgb, #fff 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--background) 25%, transparent);
+}
+
+.robot-stick:not(.is-held) .robot-ring {
+  left: 6.5rem;
+  top: calc(100% - 7rem);
+  opacity: 0.7;
+}
+
+.robot-knob {
+  position: absolute;
+  inset: 1.75rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fff 45%, transparent);
+}
+
+.robot-button {
+  position: absolute;
+  right: calc(1.25rem + env(safe-area-inset-right));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 4.75rem;
+  height: 4.75rem;
+  border: 1px solid color-mix(in srgb, #fff 32%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--background) 50%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  touch-action: none;
+}
+
+.robot-button.is-pressed {
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.robot-button[data-robot='fast'] {
+  right: calc(6.75rem + env(safe-area-inset-right));
+}
+
 /* ---------------------------------------------------------------- hints */
 
 .drive-message {
@@ -362,10 +468,11 @@
 }
 
 /* At the top, between the buttons, clear of the dials. */
+/* Below the buttons at the top, which can be wide, and out of the way of the garage. */
 .drive-hint {
-  top: calc(0.875rem + env(safe-area-inset-top));
+  top: calc(4.25rem + env(safe-area-inset-top));
   bottom: auto;
-  max-width: min(46rem, 100% - 24rem);
+  max-width: min(46rem, 100% - 2rem);
   padding: 0.5rem 1rem;
   border-radius: 1.25rem;
   background: color-mix(in srgb, var(--background) 62%, transparent);
@@ -545,7 +652,8 @@
 }
 
 @media (pointer: coarse) {
-  .drive-touch {
+  .drive-touch,
+  .robot-touch {
     display: block;
   }
 

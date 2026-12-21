@@ -123,10 +123,31 @@ export function createRig(car, state) {
     update(0, 1);
   }
 
+  /** Runs fn while the car stands straight, wheels too, as in its model. */
+  function straight(fn) {
+    const kept = [body, ...wheels.map(({ part }) => part)].map((part) => [part, part.position.clone(), part.quaternion.clone()]);
+    body.position.set(0, 0, 0);
+    body.quaternion.identity();
+    for (const { part, base } of wheels) part.quaternion.copy(base);
+    const result = fn();
+    for (const [part, position, quaternion] of kept) {
+      part.position.copy(position);
+      part.quaternion.copy(quaternion);
+    }
+    return result;
+  }
+
+  /** Shows or hides the car, but not what else is in its group. */
+  const model = [...group.children];
+  function show(visible) {
+    for (const part of model) part.visible = visible;
+    glows.visible = visible;
+  }
+
   /** Once the camera is in place. */
   function light(seconds, camera) {
     for (const each of lamps) each(seconds, camera);
   }
 
-  return { group, body, glows, remember, update, settle, light };
+  return { group, body, glows, remember, update, settle, light, straight, show };
 }

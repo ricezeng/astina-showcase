@@ -1,5 +1,7 @@
-import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { createRest } from '../../lib/slowly.js';
 import { loadCar } from '../../three/car.js';
+import { createFilm } from '../../three/film.js';
 import { DIALS } from '../../three/textures.js';
 import { createWorld } from '../../three/world/index.js';
 import { createCameras, lens } from './cameras.js';
@@ -7,7 +9,7 @@ import { createControls } from './controls.js';
 import { createDials } from './dials.js';
 import { createEffects } from './effects.js';
 import { createGarage } from './garage.js';
-import { roadGround } from './ground.js';
+import { roadGround, swappable } from './ground.js';
 import { createHandling } from './handling.js';
 import { createRig } from './rig.js';
 import { createBank } from './sound/bank.js';
@@ -18,18 +20,25 @@ import { FIRST, createSound } from './sound/player.js';
 
 const STEP = 1 / 120; // seconds of driving worked out at a time
 const START = 60; // metres along the road: on the cliff road, with the bridge ahead
-const MOST_PIXELS = 4.5e6;
+const MOST_PIXELS = 4.5e6; // on the screen
+const MOVING = matchMedia('(pointer: coarse)').matches ? 1.5e6 : 2.6e6; // and in the picture that is drawn for it
 const SHARPNESS = [1, 0.8, 0.65, 0.5]; // tried in this order on devices that can't keep up
 const SLOW = 21; // milliseconds: a typical frame slower than this lowers the resolution
+const AHEAD = 6; // seconds of driving after which the robot and its battlefield are built, bit by bit
+
+/** How the coast is developed: see three/film.js. */
+const FILM = { exposure: 1, glow: 0.045, corners: 0, grain: 0, pale: 1 };
+/** What the car's sounds hear while it is a robot: nothing. */
+const RESTING = { kind: 2, s: 0, d: 0, vx: 0, vy: 0, ay: 0, rpm: 0, load: 0, gear: 0, slip: 0, scrape: 0, knock: 0, spool: 0, burn: 0, cut: false, stalled: true, events: [] };
 
 export async function createGame(root, { onProgress }) {
   const canvas = root.querySelector('.drive-canvas');
   const data = root.dataset;
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = ACESFilmicToneMapping;
+  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const camera = new PerspectiveCamera(lens(1), 1, 0.1, 7000);
+  const film = createFilm(renderer, { count: 24 });
 
   const bank = createBank();
   bank.prepare(FIRST);
@@ -45,11 +54,13 @@ export async function createGame(root, { onProgress }) {
   scene.fog = world.fog;
   scene.environment = world.environment;
 
-  const handling = createHandling(roadGround(world.road, world.edges), JSON.parse(data.car || '{}'));
+  const road = roadGround(world.road, world.edges);
+  const ground = swappable(road);
+  const handling = createHandling(ground, JSON.parse(data.car || '{}'));
   const { state } = handling;
   const rig = createRig(car, state);
   scene.add(rig.group, rig.glows);
-  const cameras = createCameras(camera, { rig, state, eye: new Vector3(...data.eye.split(',').map(Number)), land: world.land.height });
+  const cameras = createCameras(camera, { rig, state, eye: new Vector3(...data.eye.split(',').map(Number)), around: { land: world.land.height } });
   const { view } = cameras;
   const effects = createEffects(rig, state);
   scene.add(effects.group);
@@ -80,18 +91,22 @@ export async function createGame(root, { onProgress }) {
       sound?.fit({ turbo: Boolean(has('turbo')), twin: Boolean(has('twin')) });
     },
   });
+  const onUse = () => root.classList.add('is-touched');
   const controls = createControls(root, {
     onCamera: switchView,
     onMute: mute,
     onReset: reset,
     onGarage: () => garage.open(),
+    onTransform: transform,
     onShift: (way) => handling.shift(way),
     onSelect: (gear) => handling.select(gear),
-    onUse: () => root.classList.add('is-touched'),
+    onUse,
   });
   tools.camera?.addEventListener('click', switchView);
   tools.sound?.addEventListener('click', mute);
   tools.reset?.addEventListener('click', reset);
+  tools.robot?.addEventListener('click', transform);
+  tools.road?.addEventListener('click', () => battle?.leave());
 
   function reset() {
     handling.reset(state.s);
@@ -118,18 +133,87 @@ export async function createGame(root, { onProgress }) {
     effects.clear();
   }
 
+  // ---------------------------------------------------------------- the robot
+  let battle = null; // see battle/index.js
+  let building = null;
+  let eager = false; // someone is waiting for it
+  const rest = createRest();
+
+  /** Downloads and builds the robot and the battlefield, a little for each frame. */
+  function build() {
+    building ??= import('./battle/index.js')
+      .then(({ createBattle }) => createBattle({ renderer, film, camera, coast: scene, world, rig, handling, ground, road, cameras, effects, root, drive, onUse, onMute: mute, onShape, onPlace }, { files: data.battle, rest }))
+      .then((ready) => {
+        battle = ready;
+        if (eager) battle.toggle();
+      })
+      .catch((error) => {
+        console.error(error);
+        building = null; // so that the next try starts again
+      })
+      .finally(() => (eager = false));
+    return building;
+  }
+
+  function transform() {
+    if (!data.battle) return;
+    if (view.inside) switchView();
+    if (battle) {
+      battle.toggle();
+      return;
+    }
+    eager = true;
+    rest.most = 24;
+    build();
+  }
+
+  /** Keys and thumbs move either the car or the robot. */
+  function onShape(shape) {
+    controls.listen(Boolean(loop) && shape === 'car');
+    root.classList.remove('is-touched'); // other hints
+  }
+  function onPlace() {
+    Object.assign(pace, { times: [], settled: false });
+  }
+
+  // ---------------------------------------------------------------- once for each frame
   function frame(now) {
     loop = requestAnimationFrame(frame);
     const seconds = Math.min(0.1, (now - (previous || now)) / 1000);
     if (previous) keepPace(now - previous);
     previous = now;
     advance(seconds, controls.update(seconds));
-    renderer.render(scene, camera);
+    draw();
+  }
+
+  function draw() {
+    if (battle?.active) battle.draw();
+    else film.draw(scene, camera);
   }
 
   /** Moves everything on by this many seconds. */
   function advance(seconds, input) {
     time += seconds;
+    if (battle?.active) battle.update(seconds, input);
+    else {
+      drive(seconds, input);
+      world.follow(rig.group.position);
+      if (time > AHEAD && data.battle && !building && !navigator.connection?.saveData) build();
+    }
+    const driving = battle?.shape !== 'robot';
+    dials.update(state, seconds);
+    say(eager ? message.dataset.wait : driving && state.stalled ? message.dataset.stalled : '');
+    needles.value.set(dials.needles.rpm, dials.needles.speed);
+    if (driving) rig.light(seconds, camera);
+    effects.update(seconds);
+    world.update(time);
+    sound?.update(driving ? state : RESTING, { inside: view.inside });
+    state.knock = 0;
+    state.events.length = 0;
+  }
+
+  /** The car moves on, and the camera with it. */
+  function drive(seconds, input) {
     spare += seconds;
     while (spare >= STEP) {
       rig.remember();
@@ -138,16 +222,6 @@ export async function createGame(root, { onProgress }) {
     }
     rig.update(seconds, spare / STEP);
     cameras.update(seconds);
-    dials.update(state, seconds);
-    say(state.stalled ? message.dataset.stalled : '');
-    needles.value.set(dials.needles.rpm, dials.needles.speed);
-    rig.light(seconds, camera);
-    effects.update(seconds);
-    world.follow(rig.group.position);
-    world.update(time);
-    sound?.update(state, { inside: view.inside });
-    state.knock = 0;
-    state.events.length = 0;
   }
 
   /** Lowers the resolution until the typical frame is on time. If that doesn't help, it goes back up. */
@@ -157,7 +231,7 @@ export async function createGame(root, { onProgress }) {
     if (pace.times.length < 60) return;
     const typical = pace.times.sort((a, b) => a - b)[30];
     pace.times = [];
-    if (typical <= SLOW) {
+    if (typical <= SLOW || battle?.busy) {
       pace.settled = pace.step > 0;
       return;
     }
@@ -173,11 +247,13 @@ export async function createGame(root, { onProgress }) {
 
   function resize(width = canvas.clientWidth, height = canvas.clientHeight) {
     if (!width || !height) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / (width * height))) * SHARPNESS[pace.step]);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MOST_PIXELS / (width * height))));
     renderer.setSize(width, height, false);
+    film.pixels = MOVING * SHARPNESS[pace.step] ** 2;
     camera.aspect = width / height;
-    cameras.update(0);
-    if (loop) renderer.render(scene, camera);
+    camera.updateProjectionMatrix();
+    if (!battle?.active) cameras.update(0);
+    if (loop) draw();
   }
   new ResizeObserver(() => resize()).observe(canvas);
 
@@ -194,8 +270,9 @@ export async function createGame(root, { onProgress }) {
   settle();
   resize();
   dials.update(state, 1);
-  await renderer.compileAsync(scene, camera);
-  renderer.render(scene, camera);
+  for (const [name, value] of Object.entries(FILM)) film.look[name].value = value;
+  await film.prepare(scene, camera);
+  draw();
 
   /** audio: an AudioContext made in the tap or click that opened the drive. */
   function start(audio) {
@@ -205,20 +282,22 @@ export async function createGame(root, { onProgress }) {
       sound.fit({ turbo: fitted.includes('turbo'), twin: fitted.includes('twin') });
     }
     if (tools.sound) tools.sound.hidden = !sound;
-    controls.listen(true);
-    sound?.resume();
     previous = 0;
     loop = requestAnimationFrame(frame);
+    onShape(battle?.shape ?? 'car');
+    battle?.hands.listen(battle.shape === 'robot' && !battle.busy);
+    sound?.resume();
   }
 
   function stop() {
     cancelAnimationFrame(loop);
     loop = 0;
     controls.listen(false);
+    battle?.hands.listen(false);
     sound?.pause();
   }
 
-  const game = { start, stop, tick: advance, handling, world, camera, renderer, scene, view, rig };
+  const game = { start, stop, tick: advance, draw, build, transform, handling, world, camera, renderer, film, scene, view, rig, get battle() { return battle; } };
   if (import.meta.env.DEV) {
     /** Saves the stills of the start, poster-drive-wide.png and poster-drive-tall.png, for scripts/model/. */
     game.saveStills = async () => {
@@ -229,9 +308,11 @@ export async function createGame(root, { onProgress }) {
         settle();
         renderer.setPixelRatio(1);
         renderer.setSize(width, height, false);
+        film.pixels = Infinity;
         camera.aspect = width / height;
         cameras.update(0);
-        renderer.render(scene, camera);
+        film.draw(scene, camera);
+        for (film.restart(); film.busy; ) film.step(scene, camera);
         const still = await new Promise((done) => canvas.toBlob(done, 'image/png'));
         const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(still), download: `poster-drive-${shape}.png` });
         link.click();

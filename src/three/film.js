@@ -36,14 +36,15 @@ export function createFilm(renderer, { count, before = null }) {
   const spread = new Mesh(geometry, new ShaderMaterial({ ...common, uniforms: { quick: { value: quick.texture } }, fragmentShader: SPREAD, blending: NoBlending, toneMapped: false }));
   const develop = new Mesh(geometry, new ShaderMaterial({
     ...common,
-    uniforms: { quick: { value: quick.texture }, still: { value: sum.texture }, haze: { value: haze.texture }, sharp: { value: 0 }, exposure: { value: 1 }, glow: { value: 0.05 }, corners: { value: 0.3 }, grain: { value: 1 }, plain: { value: 0 }, lift: { value: 0 }, balance: { value: new Vector3(1, 1, 1) } },
+    uniforms: { quick: { value: quick.texture }, still: { value: sum.texture }, haze: { value: haze.texture }, sharp: { value: 0 }, exposure: { value: 1 }, glow: { value: 0.05 }, corners: { value: 0.3 }, grain: { value: 1 }, plain: { value: 0 }, pale: { value: 0 }, lift: { value: 0 }, balance: { value: new Vector3(1, 1, 1) } },
     fragmentShader: DEVELOP,
     blending: NoBlending,
     toneMapped: false,
   }));
   /** open: how wide the lens is open, in metres. sharp: the distance at which it is sharp. */
-  const film = { open: 0, sharp: 5, pixels: Infinity, look: develop.material.uniforms, prepare, draw, step, restart, get busy() { return done < count; } };
+  const film = { open: 0, sharp: 5, pixels: Infinity, look: develop.material.uniforms, prepare, warm, draw, step, restart, get busy() { return done < count; } };
   let done = count;
+  let little = null;
 
   function fit() {
     renderer.getDrawingBufferSize(size);
@@ -74,10 +75,19 @@ export function createFilm(renderer, { count, before = null }) {
     return ready;
   }
 
-  /** One picture, while things move. */
-  function draw(scene, camera) {
+  /** A small picture that nobody sees, so that the graphics chip has set itself up for what is in
+   * it. It has a target of its own, made like quick, so that quick keeps its size. */
+  function warm(scene, camera) {
+    little ??= new WebGLRenderTarget(64, 40, { type: HalfFloatType, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, samples: 4 });
+    expose(little, scene, camera);
+    renderer.setRenderTarget(null);
+  }
+
+  /** One picture, while things move. paint(target) draws it instead, for a picture made of several scenes. */
+  function draw(scene, camera, paint = null) {
     fit();
-    expose(quick, scene, camera);
+    if (paint) paint(quick);
+    else expose(quick, scene, camera);
     expose(haze, spread, flat);
     print(0);
   }
@@ -152,7 +162,7 @@ const SPREAD = `
   }`;
 
 const DEVELOP = `
-  uniform sampler2D quick, still, haze; uniform float sharp, exposure, glow, corners, grain, plain, lift; uniform vec3 balance; varying vec2 at;
+  uniform sampler2D quick, still, haze; uniform float sharp, exposure, glow, corners, grain, plain, pale, lift; uniform vec3 balance; varying vec2 at;
   // The film: true in the middle, a little darker in the shadows, and rolling off gently towards
   // white. This is the curve that the makers of Gran Turismo published for their cars.
   // lift brings up the shadows, as a phone does in a dark room with bright windows.
@@ -160,6 +170,12 @@ const DEVELOP = `
     vec3 shadows = 0.22 * pow(x / 0.22, vec3(mix(1.33, 0.88, lift)));
     vec3 lights = 1.0 - 0.468 * exp((0.532 - x) / 0.468);
     return mix(mix(shadows, x, smoothstep(0.0, 0.22, x)), lights, step(0.532, x));
+  }
+  // A softer curve with paler lights, the one that three.js calls ACES.
+  vec3 paler(vec3 x) {
+    x = mat3(0.59719, 0.076, 0.0284, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x / 0.6;
+    x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081);
+    return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0);
   }
   ${SOFT}
   void main() {
@@ -169,7 +185,7 @@ const DEVELOP = `
     vec2 size = vec2(textureSize(quick, 0));
     vec2 off = (at - 0.5) * size / length(size) * 2.0;
     light *= 1.0 - corners * dot(off, off);
-    gl_FragColor = vec4(mix(film(light * exposure * balance), print, plain), 1.0);
+    gl_FragColor = vec4(mix(mix(film(light * exposure * balance), paler(light * exposure * balance), pale), print, plain), 1.0);
     #include <colorspace_fragment>
     vec3 p = fract(gl_FragCoord.xyx * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yzx + 33.33);

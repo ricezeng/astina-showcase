@@ -20,8 +20,9 @@ export function drive({ drive, labels }, media) {
 /** The drive itself. The car's colours and number plate come from viewer. */
 export function driveStage({ drive, viewer, labels }, media) {
   const { paint, plate, tyre } = viewer;
+  const { robot } = drive;
   const gauges = { rpm: drive.gauges?.rpm ?? DIALS.rpm.most, speed: drive.gauges?.speed ?? DIALS.speed.most, red: drive.gauges?.red };
-  return html`<dialog class="drive-stage" data-view="chase" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
+  return html`<dialog class="drive-stage" data-view="chase" data-shape="car" data-place="road" data-battle="${robot && `./media/${robot.pictures}`}" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
     data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}" data-eye="${drive.eye.join(',')}" data-car="${drive.car && JSON.stringify(drive.car)}"
     data-rpm-most="${gauges.rpm}" data-rpm-red="${gauges.red}" data-mod-list="${JSON.stringify((drive.mods ?? []).map(({ title, text, ...mod }) => mod))}" data-gearbox="automatic" data-mods=""
     data-speed-most="${gauges.speed}" data-sound="${drive.engineSound && `./${drive.engineSound.file}`}" data-sound-rpm="${drive.engineSound?.rpm}">
@@ -41,18 +42,29 @@ export function driveStage({ drive, viewer, labels }, media) {
       <button class="drive-paddle" type="button" tabindex="-1" data-shift="1">+</button>
       <button class="drive-boost" type="button" tabindex="-1" data-hold="boost"><span>${labels.boost}</span></button>
     </div>
-    <p class="stage-hint drive-hint"><span class="hint-keys">${drive.hint?.keys ?? drive.keys}</span><span class="hint-touch">${drive.hint?.touch ?? drive.touch}</span></p>
-    <p class="drive-message" role="status" data-stalled="${labels.stalled}"></p>
+    ${robot && html`<div class="robot-touch" aria-hidden="true">
+      <div class="robot-stick"><span class="robot-ring"><span class="robot-knob"></span></span></div>
+      <button class="robot-button" type="button" tabindex="-1" data-robot="jump">${labels.jump}</button>
+      <button class="robot-button" type="button" tabindex="-1" data-robot="fast">${labels.skate}</button>
+    </div>`}
+    ${hint('drive-hint', drive.hint ?? drive)}
+    ${robot && hint('drive-hint robot-hint', robot.hint)}
+    <p class="drive-message" role="status" data-stalled="${labels.stalled}" data-wait="${labels.transformWait}"></p>
     <div class="drive-tools">
       <button class="drive-tool" type="button" data-tool="camera" aria-pressed="false" title="${labels.camera}" aria-label="${labels.camera}">${icons.camera}</button>
       <button class="drive-tool" type="button" data-tool="sound" aria-pressed="false" title="${labels.mute}" aria-label="${labels.mute}">${icons.sound}</button>
       <button class="drive-tool" type="button" data-tool="reset" title="${labels.reset}" aria-label="${labels.reset}">${icons.reset}</button>
       <button class="drive-tool" type="button" data-tool="garage" aria-expanded="false" aria-controls="drive-garage" title="${labels.garage}" aria-label="${labels.garage}">${icons.garage}</button>
+      ${robot && html`<button class="drive-tool drive-tool-wide" type="button" data-tool="robot">${icons.robot}<span class="drive-tool-label">${labels.transform}</span></button>
+      <button class="drive-tool drive-tool-wide" type="button" data-tool="road">${icons.road}<span class="drive-tool-label">${labels.backToRoad}</span></button>`}
     </div>
     ${garage(drive, labels)}
     <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
   </dialog>`;
 }
+
+/** What to press, for a few seconds: with a keyboard, and on a touch screen. */
+const hint = (names, { keys, touch }) => html`<p class="stage-hint ${names}"><span class="hint-keys">${keys}</span><span class="hint-touch">${touch}</span></p>`;
 
 /** The panel for the gearbox and the mods. */
 function garage({ mods = [] }, labels) {
@@ -105,5 +117,7 @@ const icons = {
   camera: icon(html`<path d="M3 7.5h12v9H3zM15 10.5l6-3v9l-6-3" />`),
   sound: icon(html`<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path class="sound-on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="sound-off" d="m16 9.5 5 5m0-5-5 5" />`),
   reset: icon(html`<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" />`),
+  robot: icon(html`<path d="M12 3.5v3M6 10.5l2.5-4h7l2.5 4V17l-3.5 3.5h-5L6 17zM8.5 11.5h7v2.5h-7zM3.5 11v4M20.5 11v4" />`),
+  road: icon(html`<path d="M5 20 9.5 4.5M19 20 14.5 4.5M12 5.5V8M12 11v2.5M12 16.5v3" />`),
   garage: icon(html`<path d="M14.6 6.4a4.2 4.2 0 0 0-5.5 5.3l-5 5a1.9 1.9 0 0 0 2.7 2.7l5-5a4.2 4.2 0 0 0 5.3-5.5l-2.6 2.6-2.3-.6-.6-2.3z" />`),
 };

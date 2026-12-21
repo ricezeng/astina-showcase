@@ -1,4 +1,5 @@
 import { CanvasTexture, ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three';
+import { randomFrom } from './random.js';
 
 // Patterns drawn in the browser, so there are no image files to download.
 
@@ -33,11 +34,6 @@ export function texture(element, { size, colour = true } = {}) {
   if (colour) result.colorSpace = SRGBColorSpace;
   result.anisotropy = 8;
   return result;
-}
-
-export function randomFrom(seed) {
-  let value = seed;
-  return () => (value = (value * 16807) % 2147483647) / 2147483647;
 }
 
 /**

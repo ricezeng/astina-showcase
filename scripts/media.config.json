@@ -62,6 +62,37 @@
       ]
     }
   ],
+  "skies": [
+    {
+      "out": "battle/sky",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/belfast_sunset_puresky_4k.hdr",
+      "md5": "52d2339c16069a2aaa7fd37a320d8495",
+      "credit": "Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva and Jarod Guest, Poly Haven, CC0"
+    }
+  ],
+  "surfaces": [
+    {
+      "out": "battle/metal",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_diff_1k.jpg", "md5": "91832efd8e5896387e2af18a5b49b895" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_nor_gl_1k.jpg", "md5": "25f7f28b3546391532a5567b86e65aeb" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_arm_1k.jpg", "md5": "279a6d62861e32e4ee43cce84b932e43" },
+      "credit": "Rusty Metal 04 by Amal Kumar, Poly Haven, CC0"
+    },
+    {
+      "out": "battle/plates",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg", "md5": "531b7e067dc537e0b3c7962175e04ffd" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_nor_gl_1k.jpg", "md5": "ce8198004fd9409f592a7f024be0c01e" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_arm_1k.jpg", "md5": "ff6e0499763d76c76b1568b16f5f93f6" },
+      "credit": "Metal Plate 02 by Rob Tuytel, Poly Haven, CC0"
+    },
+    {
+      "out": "battle/rubble",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_diff_1k.jpg", "md5": "fcad77ded806a6eda1921457cf7e2abe" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_nor_gl_1k.jpg", "md5": "0fabaf2cb4a0c68528635ac1443915e2" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_arm_1k.jpg", "md5": "b44c54a9b2f0f7e38436a96123c32c64" },
+      "credit": "Concrete Debris by Amal Kumar, Poly Haven, CC0"
+    }
+  ],
   "videos": [
     {
       "out": "hero/bridge",

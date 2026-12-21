@@ -76,3 +76,37 @@ export function roadGround(road, edges) {
     },
   };
 }
+
+/** The battlefield as the car drives on it. plan: see battle/plan.js. */
+export function openGround(plan) {
+  const E = 1.4;
+  const spot = { x: 0, y: 0, z: 0 };
+  return {
+    at(x, z, out) {
+      const { ground } = plan;
+      const loose = plan.road(x, z, near).edge > 0.5;
+      return Object.assign(out, {
+        s: 0, d: 0, kind: 2, y: ground(x, z), grip: loose ? 0.82 : 0.95,
+        slopeX: (ground(x + E, z) - ground(x - E, z)) / (2 * E), slopeZ: (ground(x, z + E) - ground(x, z - E)) / (2 * E),
+      });
+    },
+    start: (s, out) => Object.assign(out, { ...plan.start, y: plan.ground(plan.start.x, plan.start.z), s: 0, d: 0, kind: 2, slopeX: 0, slopeZ: 0 }),
+    keep(state, dt) {
+      state.scrape = 0;
+      const [sin, cos] = [Math.sin(state.heading), Math.cos(state.heading)];
+      for (const end of [1.25, -1.25]) { // the front and the back half of the car, each as something round
+        const [x, z] = [state.x + sin * end, state.z + cos * end];
+        Object.assign(spot, { x, y: state.y - 0.9, z });
+        const hit = plan.keepOut(spot, 0.95, 1.4);
+        if (hit) against(state, -hit.x, -hit.z, Math.hypot(spot.x - x, spot.z - z), dt);
+      }
+    },
+  };
+}
+const near = {};
+
+/** Ground that can be swapped for another under the car. */
+export function swappable(first) {
+  let now = first;
+  return { at: (...a) => now.at(...a), start: (...a) => now.start(...a), keep: (...a) => now.keep(...a), use: (next) => (now = next) };
+}

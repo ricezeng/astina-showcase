@@ -21,10 +21,14 @@ export function lens(aspect, inside = false) {
   return MathUtils.radToDeg(2 * Math.atan((Math.tan(MathUtils.degToRad(angle / 2)) * shape) / aspect));
 }
 
-/** eye: the driver's eyes, in the car. land: height(x, z) of the ground, which the camera stays above. */
-export function createCameras(camera, { rig, state, eye, land }) {
+/**
+ * eye: the driver's eyes, in the car. around: what the camera must not get into: land(x, z), the height
+ * of the ground, and flight(x, y, z, wx, wy, wz, most), how far one gets before a wall, if there are any.
+ */
+export function createCameras(camera, { rig, state, eye, around }) {
   const view = { inside: false, yaw: 0, height: 0 };
   const target = new Vector3();
+  const way = new Vector3();
   let kick = 0; // the boost: a wider view, and some shaking
   let time = 0;
 
@@ -63,11 +67,21 @@ export function createCameras(camera, { rig, state, eye, land }) {
     view.height += (position.y - view.height) * ease(seconds, 9);
     const distance = 5.6 + speed * 0.028 + kick * 0.5;
     camera.position.set(position.x - Math.sin(view.yaw) * distance, view.height + 1.75 + speed * 0.006, position.z - Math.cos(view.yaw) * distance);
-    camera.position.y = Math.max(camera.position.y, land(camera.position.x, camera.position.z) + 0.6);
+    if (around.flight) inFront(position.x, view.height + 1.3, position.z);
+    camera.position.y = Math.max(camera.position.y, around.land(camera.position.x, camera.position.z) + 0.6);
     target.set(position.x + Math.sin(view.yaw) * 3, view.height + 1.05, position.z + Math.cos(view.yaw) * 3);
     camera.up.copy(UP);
     camera.near = 0.1;
     camera.fov = angle + 9 * MathUtils.smoothstep(speed, 8, 55) + 12 * kick;
+  }
+
+  /** Brings the camera in front of any wall between it and the car. */
+  function inFront(x, y, z) {
+    way.set(camera.position.x - x, camera.position.y - y, camera.position.z - z);
+    const length = way.length();
+    way.divideScalar(length);
+    const free = around.flight(x, y, z, way.x, way.y, way.z, length + 0.5) - 0.5;
+    if (free < length) camera.position.set(x, y, z).addScaledVector(way, Math.max(1, free));
   }
 
   /** Straight behind the car, without any easing. */
@@ -78,5 +92,5 @@ export function createCameras(camera, { rig, state, eye, land }) {
     update(0);
   }
 
-  return { view, update, settle };
+  return { view, update, settle, use: (next) => (around = next) };
 }

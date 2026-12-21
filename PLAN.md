@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026 and again on 22 Dec 2026, as you asked for more realism both times. On 22 Dec 2026 you also approved step 6 (sound) and asked for manual driving, a turbo, a twin muffler with flames and a boost, and a robot that fights in a ruined city (steps 6b to 6d in section 11). The gearboxes and mods are done; the robot comes next, before the open world. The drift game is parked.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026 and again on 22 Dec 2026, as you asked for more realism both times. On 22 Dec 2026 you also approved step 6 (sound) and asked for manual driving, a turbo, a twin muffler with flames and a boost, and a robot that fights in a ruined city (steps 6b to 6d in section 11). The gearboxes and mods are done. The robot's first part is done too: the car stands up as the robot, which walks, skates, jumps and flies, and the coast turns into the ruined city. Its enemies, weapons and sounds come next, then the open world. The drift game is parked.
 
 Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. The drift game with the same car is parked.
 

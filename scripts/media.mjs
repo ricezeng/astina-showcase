@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import ffmpeg from 'ffmpeg-static';
 import sharp from 'sharp';
+import { processSky, processSurface } from './battle.mjs';
 import { processPlace } from './place.mjs';
 
 const run = promisify(execFile);
@@ -59,7 +60,7 @@ async function processAll() {
   let done = 0;
   for (const step of steps) {
     const source = path.join(sourceDir, step.from);
-    if (step.download && !existsSync(source)) await download(step.download, source, step.md5);
+    for (const { url, md5 } of step.downloads ?? []) if (!existsSync(downloaded(url))) await download(url, downloaded(url), md5);
     if (!existsSync(source)) throw new Error(`"${step.id}" needs references/${step.from}, which doesn't exist.`);
 
     const { size, mtimeMs } = await stat(source);
@@ -78,7 +79,7 @@ async function processAll() {
   // Forget entries that were removed from the config.
   if (!only) {
     for (const kind of ['images', 'videos', 'places']) {
-      const wanted = new Set((config[kind] ?? []).map((job) => job.out));
+      const wanted = new Set((kind === 'places' ? [...config.places ?? [], ...config.skies ?? [], ...config.surfaces ?? []] : config[kind] ?? []).map((job) => job.out));
       for (const name of Object.keys(manifest[kind])) if (!wanted.has(name)) delete manifest[kind][name];
     }
     await save();
@@ -115,9 +116,8 @@ function allSteps() {
   for (const job of config.places ?? []) {
     steps.push({
       id: job.out,
-      from: job.from ?? path.relative(sourceDir, path.join(downloadDir, path.basename(new URL(job.download).pathname))),
-      download: job.download,
-      md5: job.md5,
+      from: job.from ?? path.relative(sourceDir, downloaded(job.download)),
+      downloads: job.download ? [{ url: job.download, md5: job.md5 }] : [],
       inputs: [job, 'place 2'],
       outputs: () => manifest.places[job.out]?.files ?? ['missing'],
       work: async (source) => {
@@ -126,7 +126,26 @@ function allSteps() {
       },
     });
   }
+  // The battlefield's sky, and the surfaces that its city, ground and machines are made of.
+  const free = (job, downloads, version, process) => steps.push({
+    id: job.out,
+    from: path.relative(sourceDir, downloaded(downloads[0].url)),
+    downloads,
+    inputs: [job, version],
+    outputs: () => manifest.places[job.out]?.files ?? ['missing'],
+    work: async () => {
+      const files = await process(...downloads.map(({ url }) => downloaded(url)), path.join(outDir, job.out));
+      manifest.places[job.out] = { files: files.map((ending) => `${job.out}${ending}`), credit: job.credit };
+    },
+  });
+  for (const job of config.skies ?? []) free(job, [{ url: job.download, md5: job.md5 }], 'sky 1', processSky);
+  for (const job of config.surfaces ?? []) free(job, [job.colour, job.bumps, job.rough], 'surface 1', processSurface);
   return steps;
+}
+
+/** Where a file from another site is kept. */
+function downloaded(url) {
+  return path.join(downloadDir, path.basename(new URL(url).pathname));
 }
 
 /** Fetches a free file from another site once, and checks that it is the file expected. */

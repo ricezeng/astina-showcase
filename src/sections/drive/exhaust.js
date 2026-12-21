@@ -9,8 +9,8 @@ const WIDE = 0.049; // metres from the middle of the tip to its rim
 const RISE = 0.03; // the fire blows a little upwards, radians
 const FLASH = 0.13; // seconds a bang burns
 
-/** standard: whether a mesh of the car belongs to its own exhaust tip, which makes room. */
-export function createExhaust(body, { standard = (mesh) => /^(exhaust|soot)$/.test(mesh.material.name) } = {}) {
+/** holder: what its light hangs on, which is never hidden: a lamp that comes or goes holds up the picture. standard: whether a mesh of the car belongs to its own exhaust tip, which makes room. */
+export function createExhaust(body, holder, { standard = (mesh) => /^(exhaust|soot)$/.test(mesh.material.name) } = {}) {
   const own = [];
   body.traverse((mesh) => mesh.isMesh && standard(mesh) && own.push(mesh));
 
@@ -35,10 +35,11 @@ export function createExhaust(body, { standard = (mesh) => /^(exhaust|soot)$/.te
     group.add(tip);
     return { flame, halo, flash: 0, strength: 0 };
   });
-  // One lamp for both. It is always there, as adding one later would hold up the picture.
+  // One lamp for both.
   const lamp = new PointLight('#ff8a3c', 0, 9, 1.6);
   lamp.position.set(0, 0.34, PLACE[2] - 0.75);
-  body.add(group, lamp);
+  body.add(group);
+  holder.add(lamp);
   group.visible = false;
 
   function burnt() {
