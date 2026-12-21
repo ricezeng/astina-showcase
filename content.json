@@ -33,8 +33,8 @@
     "phoneModel": "models/astina-light.glb",
     "poster": "viewer/astina",
     "alt": "3D model of the dark blue Astina, seen from the front right",
-    "paint": { "colour": "#0b1a31", "flecks": "#d3ecca" },
-    "lighting": { "image": "lighting/studio", "turn": 200, "strength": 1.35 },
+    "paint": { "colour": "#0d1b2c", "flecks": "#d3ecca" },
+    "place": { "image": "place/victoria-curve", "turn": 150, "brightness": 1.35 },
     "plate": { "text": "DMU·49N", "side": "NSW" },
     "view": { "camera": [-2.75, 0.95, 5.25], "target": [0.26, 0.43, 0.21] },
     "hotspots": [

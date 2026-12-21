@@ -57,16 +57,16 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
     const { renderer } = stage;
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
-    const { grain } = stage.scene.getObjectByName('floor').material.uniforms;
+    const { grain } = stage.film.look;
     grain.value = 0; // grain would make the file several times larger
-    draw(renderer);
+    draw();
     grain.value = 1;
-    const picture = canvas.toDataURL('image/png');
+    const picture = canvas.toDataURL('image/jpeg', 0.95);
     stage.resize();
     return picture;
   }
 
-  /** A still with a see-through background, taken from where the camera is now, with the lens of the stage. */
+  /** A still, taken from where the camera is now, with the lens of the stage. */
   function still(shape, width = 2400) {
     const aspect = shape === 'wide' ? 16 / 9 : 4 / 5;
     const fov = lens(shape);
@@ -74,14 +74,14 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
       camera.clearViewOffset();
       Object.assign(camera, { aspect, fov });
       camera.updateProjectionMatrix();
-      stage.drawSettled(camera);
+      stage.drawSettled();
     });
   }
 
   /** The view all round from the driver's eye, laid out like a photo from a 360° camera: the front in the middle. */
   function seat360(width = 4096) {
     const cube = new WebGLCubeRenderTarget(1536, { type: HalfFloatType });
-    const lens360 = new CubeCamera(0.03, 60, cube);
+    const lens360 = new CubeCamera(0.03, 700, cube);
     lens360.position.copy(eye);
     lens360.update(stage.renderer, stage.scene);
     const flat = new Mesh(
@@ -93,12 +93,17 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
           void main() {
             float across = (place.x - 0.5) * 6.2831853, up = (place.y - 0.5) * 3.1415927;
             gl_FragColor = textureCube(map, vec3(-sin(across) * cos(up), sin(up), cos(across) * cos(up)));
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
           }`,
       }),
     );
-    const picture = snapshot(width, width / 2, (renderer) => renderer.render(flat, new OrthographicCamera()));
+    const { corners } = stage.film.look;
+    const kept = corners.value;
+    corners.value = 0; // a picture all round has none
+    const picture = snapshot(width, width / 2, () => {
+      stage.film.pixels = Infinity;
+      stage.film.draw(flat, new OrthographicCamera());
+    });
+    corners.value = kept;
     cube.dispose();
     flat.geometry.dispose();
     flat.material.dispose();
@@ -108,8 +113,8 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
   const save = (name, picture) => Object.assign(document.createElement('a'), { download: name, href: picture }).click();
   panel.addEventListener('click', ({ target }) => {
     const { shape } = target.dataset;
-    if (shape) save(`poster-${inside() ? 'inside-' : ''}${shape}.png`, still(shape));
-    if ('round' in target.dataset) save('seat-360.png', seat360());
+    if (shape) save(`poster-${inside() ? 'inside-' : ''}${shape}.jpg`, still(shape));
+    if ('round' in target.dataset) save('seat-360.jpg', seat360());
     if ('copy' in target.dataset) navigator.clipboard.writeText(output.value);
   });
   window.editing = { still, seat360, scene, stage, camera, controls, car, look, Vector3, MathUtils };

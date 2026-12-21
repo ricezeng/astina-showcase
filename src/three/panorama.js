@@ -3,7 +3,7 @@ import { calm, gsap } from '../lib/motion.js';
 
 /**
  * A 360° photo taken from the driver's seat, shown round the camera in place of the
- * modelled cabin. files: "url width, url width", as written by the page. The middle of
+ * modelled cabin. onChange is told how far it has faded in, 0 to 1. files: "url width, url width", as written by the page. The middle of
  * the photo faces the front of the car. turn, in degrees, corrects that if it doesn't.
  */
 export function createPanorama(files, { at, turn = 0, car, renderer, onChange }) {
@@ -42,11 +42,11 @@ export function createPanorama(files, { at, turn = 0, car, renderer, onChange })
       opacity,
       duration: calm ? 0 : 0.6,
       ease: 'power1.inOut',
-      onUpdate: onChange,
+      onUpdate: () => onChange(material.opacity),
       onComplete() {
         sphere.visible = opacity > 0;
         done?.();
-        onChange();
+        onChange(opacity);
       },
     });
   }

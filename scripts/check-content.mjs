@@ -37,10 +37,10 @@ function check(content, media, schema) {
   };
 
   const { hero, viewer, interior, drive, story, gallery, site } = content;
-  const lighting = content.viewer?.lighting;
-  if (lighting) {
-    if (!media.lighting?.[lighting.image]) problems.push(`viewer.lighting: there is no light set called "${lighting.image}" under "lighting" in scripts/media.config.json, or npm run media hasn't been run.`);
-    else if (![`${lighting.image}.webp`, `${lighting.image}-gain.webp`].every(exists)) problems.push(`viewer.lighting: files for "${lighting.image}" are missing. Run: npm run media`);
+  const place = content.viewer?.place?.image;
+  if (place) {
+    if (!media.places?.[place]) problems.push(`viewer.place: there is no place called "${place}" under "places" in scripts/media.config.json, or npm run media hasn't been run.`);
+    else if (!media.places[place].files.every(exists)) problems.push(`viewer.place: files for "${place}" are missing. Run: npm run media`);
   }
   const cuts = media.videos[hero.video];
   if (!cuts?.wide || !cuts?.phone) problems.push(`hero.video: "${hero.video}" needs a "wide" and a "phone" cut in scripts/media.config.json.`);

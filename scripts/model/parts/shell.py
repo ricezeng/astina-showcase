@@ -45,8 +45,12 @@ IND = LN('indOut', (-.76, .50, .46), closed=True); GLS = LN('hlOut', (-.69, .52,
 def oval(center, a, b, tilt=0., e=2.0, ch='girth', n=120):
     """closed superellipse on the body: a = half length, b = half height (m), tilt in degrees"""
     c = CH[ch]; X0 = snap(center)[0]; uv0 = c.inv(X0[None])[0]; N0 = c.nrm(uv0[None])[0]; ex = unit(np.array([1., 0, 0])-N0*N0[0]); ey = np.cross(N0, ex); ey = ey*np.sign(ey[2]); q = superellipse(a, b, e, n); t_ = np.radians(tilt); q = q@np.array([[np.cos(t_), np.sin(t_)], [-np.sin(t_), np.cos(t_)]]); X = X0+q[:, :1]*ex+q[:, 1:]*ey; l = Line(ch, uv=c.inv(X), closed=True); return l if l.d(X0[None])[0] > 0 else -l
-HF = dict(c=(1.348, .821, .777)); HR = dict(c=(2.256, .802, .815))
-HFo, HFi = oval((1.335, .82, .779), .100, .042, 3, 2.3), oval((1.350, .82, .780), .071, .033, 3, 2.3); HRo, HRi = oval((2.256, .802, .816), .100, .042, 3, 2.3), oval((2.243, .802, .816), .071, .033, 3, 2.3)
+def traced(center, corners, ch='girth', n=140):
+    """closed outline on the body through these points, given as [x, z] in mm from the centre"""
+    c = CH[ch]; X0 = snap(center)[0]; uv0 = c.inv(X0[None])[0]; N0 = c.nrm(uv0[None])[0]; ex = unit(np.array([1., 0, 0])-N0*N0[0]); ey = np.cross(N0, ex); ey = ey*np.sign(ey[2]); q = spline(np.array(corners)/1000, .6, n, closed=True); l = Line(ch, uv=c.inv(X0+q[:, :1]*ex+q[:, 1:]*ey), closed=True); return l if l.d(X0[None])[0] > 0 else -l
+# Door handles, traced from photo 6639: egg-shaped, blunt at the rear, where the front doors have their lock.
+HFo = traced((1.346, .82, .779), [[-103.4, -20.7], [-98.0, -5.8], [-85.4, 11.6], [-62.3, 27.3], [-32.8, 39.0], [-3.4, 45.3], [34.4, 48.5], [63.8, 47.3], [82.7, 41.7], [94.5, 30.9], [98.7, 17.2], [96.6, 0.3], [89.0, -16.8], [76.4, -27.8], [51.2, -33.9], [17.6, -37.9], [-24.4, -41.3], [-58.1, -41.9], [-83.3, -38.8], [-98.0, -31.8]]); HFi = traced((1.335, .82, .779), [[-78.6, -25.6], [-74.4, -7.3], [-63.9, 5.7], [-42.9, 19.2], [-13.4, 28.8], [20.2, 34.5], [45.4, 35.1], [58.0, 30.6], [61.3, 19.4], [60.1, 2.5], [53.8, -14.5], [45.4, -27.5], [32.8, -34.3], [-0.8, -36.6], [-34.5, -36.3], [-59.7, -36.1], [-72.3, -32.4]])
+HRo = traced((2.255, .802, .816), [[-105.7, -19.2], [-101.5, -4.3], [-88.1, 11.0], [-67.0, 24.6], [-37.5, 35.5], [-3.8, 42.1], [38.3, 44.8], [67.7, 43.1], [86.7, 35.5], [97.2, 23.4], [98.1, 6.6], [93.8, -12.6], [84.6, -27.7], [69.8, -35.5], [38.3, -38.2], [-3.8, -40.0], [-45.9, -40.6], [-79.6, -38.3], [-98.6, -30.7]]); HRi = traced((2.243, .802, .816), [[-76.9, -23.6], [-72.7, -9.9], [-59.2, 5.4], [-38.2, 17.7], [-8.7, 25.8], [29.2, 31.2], [54.5, 31.5], [67.1, 25.7], [71.3, 15.4], [69.2, 0.6], [62.9, -14.5], [52.4, -27.6], [37.6, -33.7], [-0.3, -36.2], [-38.2, -37.0], [-63.4, -33.9]])
 # ---- combined zones -----------------------------------------------------------------------------------------
 winTop = lambda P: np.maximum(win_dn.d(P), np.minimum(pil_f.d(P), .62-P[:, 0])); winFront = lambda P: np.maximum(gFD_b.d(P), P[:, 0]-.64)          # the front corner follows the edge of the guard
 W_ = lambda P: rmin(rmin(winTop(P), belt_up.d(P), r=.012), winFront(P), r=.003)          # side window opening
@@ -103,4 +107,6 @@ if __name__ == '__main__':
     run('boot deck', Region('long', (0, .62), (1.30, 2.2)), lambda P: rmin(glassB_b.d(P), hatch_in.d(P), stripT_up.d(P), r=.006), gap, extra=rows(Line('long', uv=DK, ext=(.0, .03)), (-.052, -.044, -.037, -.030, -.023, -.016, -.010, -.006, -.003, 0, .003, .006, .010, .016, .023, .031, .040), step=.010, trim=.004), ang=2.5)
     run('lid low', Region('rear', (.70, .80), (0, .60)), lambda P: rmin(-pBot_up.d(P)-.004, lidBot_up.d(P), lid_in.d(P), r=.004), gap)
     run('sill', Region('girth', (.44, 2.30), (1.30, 1.80)), lambda P: rmin(sill_dn.d(P), sillBot.d(P), P[:, 0]-.487, 2.249-P[:, 0], r=.004), gap, depth=.02)
-    save(M, 'shell.pkl')
+    d_ = M.done(); p_ = d_['paint']; c_ = p_['V'][p_['T']].mean(1); nz = p_['N'][p_['T']][:, :, 2]; low = c_[:, 0] < -.5
+    p_['T'] = p_['T'][~(low & (c_[:, 2] < .2325) & (nz.mean(1) > .10) | low & (c_[:, 2] < .2376) & (np.abs(np.abs(c_[:, 1])-.487) < .012) & (nz.min(1) < -.9) & (nz.max(1) > -.1))]          # the bumper's lower edge folds over at its corners: those slivers would catch the sky
+    save(d_, 'shell.pkl')

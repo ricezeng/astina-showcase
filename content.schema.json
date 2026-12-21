@@ -77,7 +77,7 @@
     "viewer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "model", "poster", "alt", "paint", "view", "hotspots"],
+      "required": ["title", "model", "poster", "alt", "paint", "place", "view", "hotspots"],
       "properties": {
         "nav": { "type": "string", "description": "Link text in the menu" },
         "title": { "$ref": "#/definitions/text" },
@@ -109,15 +109,15 @@
             }
           }
         },
-        "lighting": {
+        "place": {
           "type": "object",
           "additionalProperties": false,
           "required": ["image"],
-          "description": "A photographed light set for the reflections, from \"lighting\" in scripts/media.config.json. Leave it out for a simple studio drawn in the browser.",
+          "description": "Where the car stands: a 360° photo from \"places\" in scripts/media.config.json. It also lights the car and shows in its paint.",
           "properties": {
-            "image": { "type": "string", "pattern": "^lighting/", "description": "Its name in scripts/media.config.json, such as lighting/studio" },
-            "turn": { "type": "number", "description": "Degrees to turn the room round the car, to move the highlights" },
-            "strength": { "type": "number", "exclusiveMinimum": 0, "description": "How bright it is. 1 is as photographed" }
+            "image": { "type": "string", "pattern": "^place/", "description": "Its name in scripts/media.config.json, such as place/victoria-curve" },
+            "turn": { "type": "number", "description": "Degrees to turn the place round the car, to choose what is behind it and where the light comes from" },
+            "brightness": { "type": "number", "exclusiveMinimum": 0, "description": "How bright the pictures are. 1 is as photographed" }
           }
         },
         "plate": {

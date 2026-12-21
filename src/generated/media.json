@@ -213,9 +213,10 @@
     480,
     800,
     1200,
-    1600
+    1600,
+    2400
    ],
-   "placeholder": "data:image/webp;base64,UklGRnIBAABXRUJQVlA4WAoAAAAQAAAAEwAACgAAQUxQSMEAAAANgJtt27Hnft73t23H6tlbVSpOkD4DZJYcqbVCOnXsbX183yeeISImAAAJhZ8Exj9Vtj328XF57UrWvxCHFhZD5x3n+wd315CaAUg1P2e7dSsyOjq6uXVDAMAYhBA+tOUivDa5t/5CDEALJQHNEBxZTW4InUhHLx5UllkKAIoCJiHg5rePB2R3mJm1Ch85Hc+m9XT1YhhmqE96pLJvA2PFJ8th8+X5xTg7CfuICNVGMh1yANcyDNt4/XDIHw4EIz4fAFZQOCCKAAAAEAQAnQEqFAALAD7tYqlNqaWjojAIATAdiWcAADlN8tV2M4DbWc/vgAAA/uwIlO52Z1PzE/rfgF3nuIcW5zPcKJwdwO+FK/V/8WsFHVJa8ZAu1uywE9Kw5GlnIbhtq71ah7+xlBBBD3EAzQI5rVMffXzt8MVVOtROKsQGjKLjF4XoscL4j+n1CAAA"
+   "placeholder": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADQAwCdASoUAAsAPu1iqU2ppaQiMAgBMB2JZwDKAB6vtVQRlUdb0AAA/trGH+6TGTe9XREmjW5mCNbZ9utp1s8C0Chy6JMd8uNFz1GLyLLCAhgqUpuQ9YS782AAAA=="
   },
   "viewer/astina-tall": {
    "width": 2400,
@@ -226,7 +227,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRgoCAABXRUJQVlA4WAoAAAAQAAAAEwAAGAAAQUxQSBEBAAANkKNt27FH9/N8v2LbttHaZskyK8gekr2oTpmSVSpzbM/3fe97jz19REwA/puqAEH7I0pj8bWA3xETaKyIMy/945t3CvuNYO18A66dup3w3oMLODAAytZfvfZjvddvynKH61bvi5IYhO8gOYg5tlusHG3sWKAShICgQkzxwLS3/ATPkyCAQABRGjtet5bzDCd5EXxXHIOUp/3buy3vYxIA/cpK8O5h4OTpvVQG8wrgEbQm/HK3u/fqg3nru8/yUgNBh9Y+djtSvdfv3n344L3Y/xgXUSE1HJeZ7BnX/fjB2Ldv37hwgpHoSCRsaI2h5+ObouKoGgitIUkIVaECJQiQIAAFBBBYCH4lv+KPEV8LfhwAVlA4INIAAABwBQCdASoUABkAPu1mqk8ppaOiKA1RMB2JYgDLpywTk4XoTPuJOQP/vEywWGbop6PkdYQQAP643drVc8yomop8hZauen3rephoFU1zjoRIi6W58yw/aHHm1Uq4ogQ/OxIx5zdfKnO6nV9BsYAJj/5qnkqYsYOe/zWsyhVZxdnFmgAh9imgT8kM3jTlj1zn6v7eD8eho5bUxUUfZmicvKtYrFhsWJytr+nXuvHvsJpXFtogOT9F7OTf8GFYR4lizG68l0CqY6dO4gBWVMonCiceAAA="
+   "placeholder": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAACwBACdASoUABkAPu1ur1IppiQiqAgBMB2JZwDOOA3mSlCHSd8HkurdncYkwHhAAP6ful6BS2jI2qMYLF0nlBUNWBpP4JgIbTkDyPzJ2nlPmLNeczJdQBBSr2A+5JEWRixCmRx5kO4Wml/djizYCALAm4oPIHZb/uBix304AAA="
   },
   "interior/gauges": {
    "width": 1267,
@@ -256,9 +257,10 @@
     480,
     800,
     1200,
-    1600
+    1600,
+    2400
    ],
-   "placeholder": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAACwAwCdASoUAAsAPu1iqk2ppaQiMAgBMB2JaQAAUvMjtj1qK018AADgLkeRun1doARPoE5Nv1PiTJQ7P/uJhoW2sVVZaWAbn5wQfa8HAAA="
+   "placeholder": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADQAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JZQAAUUb3AgE8aMNfRAAA/gNNeX5W6KokVOr+EViGEM3WSWCeXPupCrpZPOIxPXsxqPchRl6NOCxL+WovdXeoLEHGYCBWCXXjm1NH1AXvU0ekGpU1egAA"
   },
   "interior/cabin-tall": {
    "width": 2400,
@@ -269,7 +271,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAABwBACdASoUABkAPu1mq0+ppSOiMBgIATAdiWcAACnELddSbsMCYBcRThZsAAD8HvqPG/lTgatYPqywmJYtbQfYhs6cSVYDkfjSGaY7l0K50tKmjRIUYvGqUbsPp5JPNqh8SU8iq/VH81dIjiLzkcAA"
+   "placeholder": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAAAwBQCdASoUABkAPu1oqk+ppaOiKA1RMB2JZwAALnF7QAK99Hg+B3IlMpJjuhwd/fcAAAD+2EDZXBSNt90E/DDH8nk2rU+cBb9WUeF+k7zV4lGQ3CJYv6AM1YBIiP1lbK2TifUbCtXaMzjsMbtfiIz1mzDlNnJYuXwWKs63Q2fGFLHFr6Mo29EExbfXYHmp8m7B0pHEw7FCqhrLLxRVCAAA"
   },
   "drive/road-wide": {
    "width": 2400,
@@ -280,7 +282,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwBACdASoUAAsAPu1kq04ppaQiMAgBMB2JQBdkERhVp/kzrWe7LXSmDZgA/sP5Wt1yRIL0zQd1RLGx1HXTva9vkbMMrGC5v3lfBncj6kO52FsDVoNkB6ulvD3G3aqoAAA="
+   "placeholder": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwBACdASoUAAsAPu1kq04ppaQiMAgBMB2JQBdkERg/v4tsqhjdknNrUw4A/sP5ZwIwpl14ZgskPxgJbWasC9WxgYG0872ZH0W+tQIatSzD4jUTeNBtpZw+3ps80vRCmAA="
   },
   "drive/road-tall": {
    "width": 2400,
@@ -291,7 +293,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAAAwBQCdASoUABkAPtFUoE2oJKMiN+gBABoJYwC7ADJQkI9ouj5Wm6+IC1DBCkm5NX9AAAD+rm99sX6N1IvI/c7zhuqam5JoRq+4QVayYiCdWy6gZ2kkp7TcIgz43x0hCTQQGCyZxv69FQ2Pg9ZAGdoJlwKQmAFEgwEZkZBfxQs4lC4xdCAXAIK4OAA="
+   "placeholder": "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAAAwBQCdASoUABkAPtFUoE2oJKMiN+gBABoJYwC7ADJQkI9ouj5Wm6+IC1DBCkm51apwAAD+rm99sX6N1IvI/c7zhuqam5JoRjjTrR+uvzHI6FqvPANrnadqXjgZdsc5R88xeDnga0yZ4TfGXlyjQcpIoVBqAAgDUZZzkxl3YV6eysQ0g5kCDfAA"
   }
  },
  "videos": {
@@ -308,12 +310,19 @@
    }
   }
  },
- "lighting": {
-  "lighting/studio": {
-   "width": 1024,
-   "height": 512,
-   "range": 7.5,
-   "credit": "Studio Small 09 by Sergej Majboroda, Poly Haven, CC0"
+ "places": {
+  "place/victoria-curve": {
+   "files": [
+    "place/victoria-curve.webp",
+    "place/victoria-curve-phone.webp",
+    "place/victoria-curve-gain.webp",
+    "place/victoria-curve-ground.webp",
+    "place/victoria-curve-grain.webp",
+    "place/victoria-curve-behind.webp",
+    "place/victoria-curve-shape.webp",
+    "place/victoria-curve.json"
+   ],
+   "credit": "Victoria Curve 01 by Greg Zaal, Poly Haven, CC0"
   }
  }
 }

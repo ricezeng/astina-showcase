@@ -47,7 +47,7 @@ put(M, 'well', *box((2.16, .22, .262), (.165, .22, .055), r=.03), 40)
 
 # heater lines in the rear glass: thin dark strips just inside it, level across the car, about 2.5 cm apart up the glass
 d = pickle.loads((WORK/'trim.pkl').read_bytes())['glassR']; V, N, T = d['V'], d['N'], d['T']
-n0 = unit(np.median(N, axis=0)); up = unit(np.array([0, 0, 1.])-n0*n0[2])      # up the glass, along its surface
+n0 = unit(np.median(N, axis=0)*[1, 0, 1]); up = unit(np.array([0, 0, 1.])-n0*n0[2])      # up the glass, along its surface
 s = V@up; f0, f1 = np.percentile(s, 4)+.055, np.percentile(s, 96)-.035; count = 0
 for level in np.arange(f0, f1, .025):
     f = s-level; t = T[np.ptp(np.sign(f[T]), axis=1) > 0]; pts, nrm = [], []

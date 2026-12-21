@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside), 4 (Drive) and 5 (the car, closer to the photos) are done. Steps 6 to 8 (section 11) were approved with step 5 on 21 Dec 2026, one preview at a time. Next is step 6, sound. The drift game is parked.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026, because the first version wasn't realistic enough. It waits for your OK. Steps 6 to 8 (section 11) were approved with step 5, one preview at a time. Next is step 6, sound. The drift game is parked.
 
 Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. The drift game with the same car is parked.
 
@@ -63,7 +63,8 @@ All text, media, colours and hotspots live in one file. Shortened example:
   "hero": { "title": ["1997 Mazda", "323 Astina"], "tag": "Sea Cliff Bridge, NSW", "badge": "LIVE", "video": "hero/bridge" },
   "viewer": {
     "model": "models/astina.glb",
-    "paint": { "colour": "#0b1a31", "flecks": "#d3ecca" },
+    "paint": { "colour": "#0d1b2c", "flecks": "#d3ecca" },
+    "place": { "image": "place/victoria-curve", "turn": 150, "brightness": 1.35 },
     "hotspots": [
       {
         "id": "exhaust",
@@ -102,10 +103,11 @@ car-showcase/
 ├─ scripts/
 │  ├─ media.mjs             originals → public/media
 │  ├─ media.config.json     which file, cut, crop, rotation, mask
+│  ├─ place.mjs             a 360° photo → the place the car stands in
 │  ├─ check-content.mjs
 │  └─ model/                builds the 3D car
 ├─ public/
-│  ├─ media/                hero, gallery, story, viewer, then interior, audio
+│  ├─ media/                hero, gallery, story, viewer, place, interior, drive
 │  └─ models/               astina.glb, and astina-light.glb for phones and Drive
 └─ src/
    ├─ page.js               builds the HTML from content.json at build time
@@ -132,8 +134,9 @@ car-showcase/
 | Hero, wide | Under 8 MB | 4.3 MB WebM, 6.6 MB MP4 |
 | Hero, phone | Under 3 MB | 2.0 MB WebM, 2.7 MB MP4 |
 | Gallery photo, 1600 px wide | Under 250 KB | Most are under. Two busy ones are up to 400 KB |
-| 3D code, when a 3D part opens | Under 150 KB | 185 KB for the 3D car, 195 KB for Drive. Over target: the detailed model needs a loader and an unpacker |
-| 3D car | Under 5 MB | 3 MB for 400,000 triangles. The lighter copy for phones and Drive: 2.2 MB for 257,000 |
+| 3D code, when a 3D part opens | Under 150 KB | 194 KB for the 3D car, 198 KB for Drive. Over target: the detailed model needs a loader and an unpacker |
+| 3D car | Under 5 MB | 3 MB for 403,000 triangles. The lighter copy for phones and Drive: 2.2 MB for 258,000 |
+| The place it stands in | Under 1.5 MB | 1 MB, or 0.5 MB on phones |
 | 360° photo, 4096 px | Under 900 KB | Not taken yet. A render of the cabin: 180 KB |
 | Frame rate | 60 fps on this Mac and an iPhone 16 | 60 fps outside and in the seat on this Mac: in a full desktop window at retina resolution, and in a phone-size window with the processor slowed four times. Driving: 60 fps behind the car and in the seat, at desk and retina sizes. Not yet tested on a real phone |
 
@@ -172,7 +175,7 @@ None of this holds up the build.
 - Timeline dates: when you bought the car, when it was repainted, when the steering wheel went in. Undated events stay hidden.
 - 360° interior photo, an engine recording (how to record it is in section 11) and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
 - A check of the engine figures. They come from listings for the 1.8-litre car. Drive also uses the gear ratios and weight, which are close estimates: change them under `drive.car` if you know the real ones.
-- Free disk space: under 5 GB is left on this Mac.
+- Free disk space: under 4 GB is left on this Mac.
 
 ## 10. Risks
 
@@ -185,13 +188,15 @@ None of this holds up the build.
 
 You asked for a more realistic Drive (lighting, detail, textures), an open world, better engine sound and a more detailed car. Four steps, each with a preview as before.
 
-**5. The car, closer to the photos (done 21 Dec 2026).** The viewer, Step inside and Drive all use it.
-- Light: a photographed studio light set, so the dark paint shows crisp reflections as it does in your photos. Once the picture stands still, its edges are smoothed. The brake and reversing lights glow when they're on.
-- Paint: darker and deeper, as in the photos, under a clear coat. The green flecks sparkle only where light catches them.
-- Shape detail: struts, springs, arms and driveshafts behind the wheels, the fuel tank, lamp interiors, tyre tread, the demister lines, and cabin trim that closes every gap you could see from the driver's seat.
+**5. The car, closer to the photos (21 Dec 2026).** The viewer, Step inside and Drive all use the car. The first version stood in a dark studio. You found it not realistic enough, so the light, the surroundings and the paint were done again:
+- Place: the car stands in a lay-by on a real coast road, from a 360° photo. The photo is also the only light, so the paint and windows mirror the same sky, rocks and road that you see around the car, and its shadow on the asphalt follows from that light. It is a free photo from South Africa. Another 360° photo can take its place in `content.json`.
+- Camera: bright and dark areas behave as in a photo, and what lies further away is slightly out of focus. Once the view stands still, 24 pictures are averaged into one, so edges and thin lines are smooth.
+- Paint: a deep, dark blue under a clear coat, compared side by side with your photos. No more grey haze on it, and the green flecks are as small as on the car.
+- Cabin: every corner gets the daylight that really reaches it through the windows. The inside mirror shows what is behind the car.
+- Shape detail: lamps with reflectors and ribbed glass, recessed door handles, the roof spoiler with its brake light, struts, springs, arms and driveshafts behind the wheels, the fuel tank, tyre tread, the demister lines, and cabin trim that closes every gap you could see from the driver's seat.
 - Corrections from your photos: straighter gaps round the bonnet, even mouldings beside the windscreen and below the side windows, and wiper pivots standing in their sunken panel.
 - Surfaces: grained plastics, woven seats, carpet and roof lining. They are drawn in the browser, so they add nothing to the download.
-- Size: 3 MB. Phones and Drive get a lighter copy of 2.2 MB that looks the same there.
+- Size: 3 MB for the car and 1 MB for the place. Phones get a lighter car of 2.2 MB and a smaller place of 0.5 MB. Drive uses the lighter car, with its own light.
 
 **6. Sound.**
 - A new made-up engine: the four cylinders firing through the exhaust and intake, a slightly uneven idle, harder and louder under throttle, burble when you lift off, a dip at each gear change. Muffled from the seat, exhaust-heavy from behind.
@@ -215,7 +220,7 @@ You asked for a more realistic Drive (lighting, detail, textures), an open world
 - Tyre smoke, skid marks, and dust off the road.
 - From the seat: working mirrors, a textured cabin, reflections in the glass, a little shake from the road.
 
-**From outside.** Photo-based textures, leaf textures and the studio light set come from Poly Haven and ambientCG. They are CC0: free for any use, with no conditions. No new code libraries: three.js has the effects needed.
+**From outside.** The 360° photo of the place comes from Poly Haven. The textures for Drive will come from Poly Haven and ambientCG. They are CC0: free for any use, with no conditions. No new code libraries: three.js has the effects needed.
 
 **Not the real place.** I checked whether the real stretch could be built from free public map data. The free height data there has one height every 30 m and a stair-stepped coastline, so the land would come out mostly made up anyway, and the road map would need a credit and its own licence. A made-up area, built the way the current road is, is the better choice.
 
@@ -223,7 +228,7 @@ You asked for a more realistic Drive (lighting, detail, textures), an open world
 
 | | Now | Target |
 |---|---|---|
-| 3D car | 3 MB, or 2.2 MB on phones | About 5 MB, or about 2 MB on phones |
+| 3D car with its place | 4 MB, or 2.7 MB on phones | About 5 MB, or under 3 MB on phones |
 | Drive download | 2.4 MB, code and car | About 6 MB. Driving starts after about 3 MB; the rest fills in |
 | Frame rate | 60 fps on this Mac | 60 fps on this Mac and recent iPhones. Slower devices drop effects and resolution by themselves |
 

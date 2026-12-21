@@ -52,7 +52,10 @@ def build():
     for k in range(4): wall(pts[2+k], .024, 'alloydark')
     # rim: lip, barrel
     put(M, 'alloy', *lathe([(.0090, .2076), (.0108, .2062), (.0105, .2040), (float(FH(.1985)), .1985)][::1] and [(float(FH(.1985)), .1985), (.0102, .2036), (.0110, .2060), (.0096, .2076), (.0040, .2078), (-.010, .2070)][::-1], 128), 40)
-    put(M, 'alloydark', *lathe([(-.168, .196), (-.160, .186), (-.10, .176), (-.045, .1800), (-.004, .1960)], 96), 40)
+    put(M, 'alloydark', *lathe([(-.004, .1960), (-.045, .1800), (-.10, .176), (-.146, .1800), (-.152, .1880), (-.1590, .2020), (-.1602, .2050), (-.1594, .2074), (-.153, .2078)], 96), 40)
+    # the backs of the spokes, which show from behind the car
+    holes = [r.mean(0)+(r-r.mean(0))*1.03 for r in ringw]; back = sg.Polygon(circ(.1815, 96)).difference(shapely.union_all([sg.Polygon(x) for x in holes])); g = np.arange(-.18, .18, .013); g = np.stack(np.meshgrid(g, g), -1).reshape(-1, 2); edges = np.vstack([circ(.1815, 96)]+holes); g = g[shapely.contains(back, shapely.points(g)) & (cKDTree(edges).query(g)[0] > .005)]
+    qb = np.vstack([edges, g]); Tb = Delaunay(qb).simplices.astype(int); Tb = Tb[shapely.contains(back.buffer(1e-6), shapely.points(qb[Tb].mean(1)))]; Vb = np.c_[-qb[:, 0], np.full(len(qb), -.042), qb[:, 1]]; print('backs of the spokes', put(M, 'alloydark', Vb, orient(Vb, Tb, lambda c: np.broadcast_to([0, -1., 0], c.shape)), 40))
     for b in bolts:
         c = np.array([-b[0], 0, b[1]]); a = np.arange(6)*np.pi/3; hx = np.c_[np.cos(a), np.sin(a)]*.0100; put(M, 'alloydark', *lathe([(-.0236, 1e-5), (-.0236, .0150)], 24, (0, 1, 0), c), 40)
         prof = [(-.024, 1.), (-.0055, 1.), (-.0032, .86), (-.0024, .55), (-.0020, 1e-3)]; V = np.vstack([np.c_[c[0]+hx[:, 0]*s_, np.full(6, y_), c[2]+hx[:, 1]*s_] for y_, s_ in prof]); i, j = np.meshgrid(np.arange(4), np.arange(6), indexing='ij'); i, j = i.ravel(), j.ravel(); j2 = (j+1) % 6; T = np.vstack([np.c_[i*6+j, i*6+j2, (i+1)*6+j], np.c_[i*6+j2, (i+1)*6+j2, (i+1)*6+j]]); put(M, 'steel', V, orient(V, T, lambda q: (q-c)+[0, .012, 0]), 25)

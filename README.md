@@ -46,7 +46,8 @@ Options for images. Boxes are `[left, top, right, bottom]` as fractions of the u
 | `at` | Takes a still from a video at this second |
 | `share` | Also makes the picture shown in link previews |
 | `widths` | The widths to make, in pixels, in place of 480, 800, 1200 and 1600 |
-| `maxKB` | Size limit for the largest width, 250 if left out. Smaller widths get a share by area |
+| `quality` | How finely the picture is saved, up to 100. 78 if left out |
+| `maxKB` | Size limit for the largest width, 250 if left out. Smaller widths get a share by area. To fit, the quality goes down to 60 at the least |
 
 All processed files have their metadata removed, including GPS position.
 
@@ -63,13 +64,43 @@ Everything about it is under `viewer` in `content.json`: the info cards, the pai
 | `via` | A point to fly through on the way, such as the driver's window |
 | `lens` | Angle of view in degrees. Use about 50 in tight places such as the cabin |
 
-**Renew the still.** It shows on the page until the 3D car has loaded. After changing the paint, plate, starting view or model, save both stills in `?edit`, move them to `scripts/model/`, and run `npm run media`.
+**Renew the still.** It shows on the page until the 3D car has loaded. After changing the paint, plate, place, starting view or model, save both stills in `?edit`. They are called `poster-wide.jpg` and `poster-tall.jpg`. Move them to `scripts/model/` and run `npm run media`.
 
 **Use another model.** Put a `.glb` in `public/models/` and set `model`. It needs sizes in metres, the front facing +Z and the road at height 0. Materials with a name from `src/three/materials.js`, such as `paint`, get that finish. All others keep their own look. `phoneModel` is optional: a lighter copy that phones load instead.
 
-**The light.** The car is lit by a photographed studio (`lighting`): `turn` turns it round the car in degrees, and `strength` sets how bright it is. The photo itself is a job under `lighting` in `scripts/media.config.json`. `npm run media` downloads it once into `scripts/downloads/`, which git ignores, then darkens the walls (`walls`) and the floor (`floor`), blurs only the lamps (`soften`, so the grids on them don't show in the paint) and saves `public/media/lighting/studio.webp` with `studio-gain.webp`, which holds how much brighter than white each point is. Leave out `lighting` for a studio drawn in code.
+**The place.** The car stands in a real place: a 360° photo that is also the only light on it, so what you see behind the car is what shows in its paint and windows.
 
-Once the view stops moving, it is drawn a few more times, each shifted by a fraction of a pixel, and the pictures are averaged. That smooths edges, thin lines and the flecks in the paint. The stills saved in `?edit` are made the same way.
+| Setting in `place` | Does |
+|---|---|
+| `image` | One of the `places` in `scripts/media.config.json` |
+| `turn` | Turns the place round the car, in degrees. This sets what is behind the car and which side the light comes from |
+| `brightness` | How bright the picture is. 1 is as photographed |
+
+**Use another place.**
+
+1. Pick a 360° photo saved as a Radiance `.hdr` file, 4,096 pixels wide or more. [Poly Haven](https://polyhaven.com/hdris) has hundreds that are free for any use. Flat, open ground and a cloudy sky work best. A normal 360° JPG won't do: it doesn't hold how much brighter the sky is than the ground, and the car would look flat.
+2. Add it under `places` in `scripts/media.config.json`. `download` is the web address of the file. For a photo of your own, use `from` and put it in `references/`:
+
+   ```json
+   { "out": "place/my-place", "from": "my-place.hdr" }
+   ```
+
+3. Run `npm run media`, set `"image": "place/my-place"`, and try values for `turn` and `brightness`.
+4. Renew the stills, inside the car too.
+
+These options make it look right up close. Directions are in degrees from the left edge of the photo, heights in degrees above the horizon.
+
+| Option | Does |
+|---|---|
+| `height` | How high the camera stood, in metres. 1.6 if left out |
+| `tidy` | Paints things out, such as a bin or a parked car: the outline (`area`), and how far to the side to copy the filling from (`from`) |
+| `edge` | How far the flat ground reaches, and how far away the things behind it are, all the way round |
+| `front` | One thing that stands closer than the rest, such as a tree |
+| `grain` | A clean spot of ground near the camera. It gives all the ground its detail up close |
+
+`scripts/place.mjs` explains each of them in full, and the place used now is an example of all of them.
+
+**Moving and still.** While the view moves, it is drawn with fewer pixels, so that it stays smooth. Once it stops, it is drawn 24 more times in full size (12 on phones), each shifted by a fraction of a pixel, and the pictures are averaged. That smooths edges, thin lines and the flecks in the paint. The stills saved in `?edit` are made the same way.
 
 How this car was built, and how to change it: `scripts/model/README.md`.
 
@@ -86,7 +117,7 @@ The view from the driver's seat, under `interior` in `content.json`. It uses the
 
 **Place a hotspot.** As for the outside: open the cabin with `?edit`, click the part, look at it the way you want, and copy the lines.
 
-**Renew the still.** Save both stills in `?edit` while in the seat. They are called `poster-inside-wide.png` and `poster-inside-tall.png`. Move them to `scripts/model/` and run `npm run media`.
+**Renew the still.** Save both stills in `?edit` while in the seat. They are called `poster-inside-wide.jpg` and `poster-inside-tall.jpg`. Move them to `scripts/model/` and run `npm run media`.
 
 **Add a 360° photo.**
 
@@ -100,7 +131,7 @@ The view from the driver's seat, under `interior` in `content.json`. It uses the
 3. Run `npm run media` and set `"panorama": { "image": "interior/seat-360" }`.
 4. If the middle of the photo isn't straight ahead, add `"turn"`: how many degrees to the right of straight ahead it faces. 90 if it shows the right-hand door, -90 for the left.
 
-The photo must be equirectangular, twice as wide as it is high, as 360° cameras save it. It fades in over the modelled cabin once it has loaded, and the pins stay on it. `?edit` can also save a 360° render of the modelled cabin (`seat-360.png`) to try this out.
+The photo must be equirectangular, twice as wide as it is high, as 360° cameras save it. It fades in over the modelled cabin once it has loaded, and the pins stay on it. `?edit` can also save a 360° render of the modelled cabin (`seat-360.jpg`) to try this out.
 
 ## Drive
 
@@ -117,7 +148,7 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 **Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts the car back on the road. The gearbox is automatic. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
 
-**The lighter car.** Drive uses the same lighter copy as phones: 257,000 triangles in 2.2 MB instead of 400,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
+**The lighter car.** Drive uses the same lighter copy as phones: 258,000 triangles in 2.2 MB instead of 403,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
 
 **Lamps.** At the back of the car, glass with the material name `red` lights up when you brake, and `revlens` when you reverse, each with a glow round it. Nothing has to be set for another model that uses these names.
 
@@ -145,7 +176,7 @@ scripts/                media processing and the content check
 scripts/model/          builds the 3D car
 public/media/           processed photos and videos (made by npm run media)
 public/models/          the 3D car, and its lighter copy for phones and Drive
-scripts/downloads/      free light sets downloaded by npm run media, kept out of git
+scripts/downloads/      the free 360° photo of the place, downloaded by npm run media, kept out of git
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
 src/three/              3D code, downloaded only when the 3D car or Drive is opened
@@ -154,4 +185,4 @@ src/lib/                shared helpers
 references/             originals, kept out of git
 ```
 
-The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The studio light is Studio Small 09 by Sergej Majboroda, from Poly Haven, under CC0.
+The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Victoria Curve 01 by Greg Zaal, from Poly Haven, under CC0. A bench, a bin, some rocks and a parked car have been painted out of it.

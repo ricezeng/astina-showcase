@@ -6,6 +6,13 @@ def lay(name, reg, f, mat, lift=0., **k): print(f'{time.time()-t1:5.1f}s {name:1
 def rib(name, ch, A, B_, mat, **k): V, T = ribbon(ch, A, B_, **k); print(f'{time.time()-t1:5.1f}s {name:14s}', put(M, mat, V, T, 50))
 def sew(A, B_, n=260): return along(A, n), along(B_, n)
 girth = Region('girth', (.44, 2.80), (.42, 1.02)); lp = Region('long', (0, .74), (-1.5, 2.2)); rr = Region('rear', (.70, .99), (0, 1.0))
+def rounded(C, R, n=14):
+    """closed outline with straight sides: corners C, each rounded with its own radius"""
+    C = np.asarray(C, float); out = []
+    for i, r in enumerate(R):
+        p, a, b = C[i], unit(C[i-1]-C[i]), unit(C[(i+1) % len(C)]-C[i]); h = np.arccos(np.clip(a@b, -1, 1))/2; t = r/np.tan(h); c = p+unit(a+b)*r/np.sin(h); f = p+a*t-c; g = p+b*t-c; w = np.arccos(np.clip(f@g/r**2, -1, 1))
+        out += [c+(f*np.sin((1-q)*w)+g*np.sin(q*w))/np.sin(w) for q in np.linspace(0, 1, n)]
+    return np.array(out+out[:1])
 if __name__ == '__main__':
     # ---- side windows ----
     win, belt = uvl('winTop'), uvl('belt')[::-1]                       # front to back
@@ -36,13 +43,13 @@ if __name__ == '__main__':
     # ---- tail ----
     lay('black strip', rr, lambda P: np.minimum(np.minimum(stripT_dn.d(P)-.0005, -pTop_dn.d(P)-.0005), lid_in.d(P)-.003), 'blackgloss', -.0010, r=.0012, flange=True, depth=.006, floor=0.)
     lay('thin strip', rr, lambda P: np.minimum(np.minimum(-pBot_up.d(P)+.0005, pBot_up.d(P)+.0055), lid_in.d(P)-.003), 'black', -.0015)
-    rv = Line('rear', X=snap([(3.2960, .322, .921), (3.2720, .475, .916), (3.2890, .440, .860), (3.3030, .319, .858)]), closed=True); print('reverse light outline', (rv.X[::60]*1000).round().astype(int).tolist())
-    q = [(.921, .322), (.916, .475), (.860, .440), (.858, .319)]; cr = CH['rear'].inv(snap([(3.296, .322, .921), (3.272, .475, .916), (3.289, .440, .860), (3.303, .319, .858)])); print('reverse light corners (z, arc)', cr.round(3).tolist())
-    import shapely as sh; pg = sh.Polygon(cr).buffer(-.009).buffer(.009); ro = np.asarray(pg.exterior.coords)[:-1]; RV = Line('rear', uv=ro, closed=True); RV = RV if RV.d(snap((3.29, .39, .89)))[0] > 0 else -RV
+    # reverse light, traced from photo 6637: glass with round corners in a black rubber ring
+    RV = LN('reverse', (3.29, .39, .89), closed=True, ch='rear', uv=rounded([(.9148, .4776), (.9196, .3268), (.8597, .3208), (.8552, .4560)], [.0085, .017, .0085, .017]))
     red = lambda P: np.minimum(np.minimum(pTop_dn.d(P), pBot_up.d(P)-.001), lid_in.d(P)-.0025)
-    lay('red panel', rr, lambda P: np.minimum(red(P), -RV.d(P)-.0008), 'panelred', -.0012, r=.0012, flange=True, depth=.006, floor=0.)
+    lay('red panel', rr, lambda P: np.minimum(red(P), -RV.d(P)-.0056), 'panelred', -.0012, r=.0012, flange=True, depth=.006, floor=0.)
+    out_ = -np.sign(RV.d(RV.X[:1]+RV.B[:1]*.003)[0]); Xr = RV.X[::4]+RV.B[::4]*out_*.0027; Nr = CH['rear'].nrm(CH['rear'].inv(Xr)); V, T = sweep(Xr, Nr, [(-.0032, -.004), (-.0030, -.0002), (-.0019, .0009), (0, .0013), (.0019, .0009), (.0030, -.0002), (.0032, -.004)], closed=True); put(M, 'rubber', V, orient(V, T, lambda c: np.broadcast_to(Nr.mean(0), c.shape)), 50)
     lay('reverse light', rr, lambda P: RV.d(P), 'revlens', -.0016, r=.001, flange=True, depth=.005, gapmat='black', floor=0.)
-    LZ = lambda P: np.minimum(tl_in.d(P), lid_out.d(P)-.0025); lens = LN('tlLens', (3.2, .62, .85), (.05, .05)); am = LN('amber', (3.2, .63, .88), closed=True, ch='rear', uv=np.vstack([spline([(.8565, .48), (.8560, .54), (.8545, .60), (.8535, .66), (.8545, .705), (.8595, .735), (.872, .757), (.900, .775)], .2, 200), [(.96, .80), (.98, .60), (.97, .48), (.8565, .48)]])); rx = LN('reflex', (3.25, .55, .81), closed=True, ch='rear', uv=spline([(.788, .502), (.812, .504), (.834, .516), (.842, .534), (.841, .560), (.836, .588), (.826, .596), (.800, .588), (.783, .576), (.779, .548), (.780, .515)], .3, 400, True))
+    LZ = lambda P: np.minimum(tl_in.d(P), lid_out.d(P)-.0025); lens = LN('tlLens', (3.2, .62, .85), (.05, .05)); am = LN('amber', (3.22, .62, .88), closed=True, ch='rear', uv=spline([(.8602, .7500), (.8658, .7444), (.8746, .7291), (.8886, .6960), (.8992, .6620), (.9047, .6309), (.9082, .6009), (.9086, .5788), (.9076, .5679), (.9047, .5611), (.8990, .5572), (.8886, .5517), (.8746, .5454), (.8631, .5398), (.8559, .5365), (.8518, .5379), (.8511, .5443), (.8507, .5768), (.8496, .6067), (.8477, .6415), (.8482, .6662), (.8503, .6914), (.8526, .7168), (.8544, .7360), (.8563, .7474)], .3, 400, True)); rx = LN('reflex', (3.25, .55, .81), closed=True, ch='rear', uv=rounded([(.8352, .6000), (.8432, .5262), (.7852, .4978), (.7792, .5822)], [.0035, .008, .006, .008]))          # both traced from photo 6637
     LE = lambda P: np.minimum(lens.d(P), lid_out.d(P)-.0035)
     lay('lamp rubber', rr, lambda P: np.minimum(LZ(P), -LE(P)), 'trim', .0005, r=.002, flange=True, depth=.010, gapmat='black', floor=0.)
     lay('lamp red', rr, lambda P: np.minimum(np.minimum(LE(P), -am.d(P)), -rx.d(P)), 'red', -.0002, r=.0012, flange=True, depth=.006, gapmat='red', floor=0.)

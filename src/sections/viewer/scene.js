@@ -2,7 +2,6 @@ import { Box3, CatmullRomCurve3, MathUtils, PerspectiveCamera, Ray, Spherical, V
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { calm, gsap } from '../../lib/motion.js';
 import { loadCar } from '../../three/car.js';
-import { loadLighting } from '../../three/lighting.js';
 import { createLook } from '../../three/look.js';
 import { createPanorama } from '../../three/panorama.js';
 import { createStage } from '../../three/stage.js';
@@ -23,16 +22,14 @@ const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, 
 
 export async function createScene(root, { onProgress }) {
   const canvas = root.querySelector('.stage-canvas');
-  const colours = getComputedStyle(document.documentElement);
-  const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 60);
-  const { paint, flecks, plate, plateSide, lighting: lightingUrl, lightingRange, lightingTurn, lightingStrength } = root.dataset;
-  const [{ car, cabinLight }, light] = await Promise.all([
-    loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, { paint, flecks, plate: { text: plate, side: plateSide }, onProgress }),
-    lightingUrl ? loadLighting({ url: lightingUrl, range: Number(lightingRange) }) : null,
-  ]);
-  const lighting = light && { texture: light, turn: Number(lightingTurn) || 0, strength: Number(lightingStrength) || 1 };
-  const stage = createStage(canvas, camera, { glow: colours.getPropertyValue('--text').trim(), lighting });
-  stage.scene.add(car);
+  const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 700);
+  const { paint, flecks, plate, plateSide, place: address, placeTurn, brightness } = root.dataset;
+  const eye = point(root.dataset.eye); // the driver's
+  const stage = createStage(canvas, camera, { place: address, turn: Number(placeTurn) || 0, phone: PHONE, eye });
+  const { car } = await loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, {
+    paint, flecks, plate: { text: plate, side: plateSide }, place: stage.place, onProgress,
+  });
+  const ready = stage.add(car);
 
   const box = new Box3();
   for (const part of car.children) if (part.name !== 'ground') box.expandByObject(part);
@@ -40,7 +37,6 @@ export async function createScene(root, { onProgress }) {
 
   // Outside, the camera circles the car. Inside, it stays at the driver's eye and turns.
   const whole = { camera: point(root.dataset.camera), target: point(root.dataset.target), lens: WIDE.angle };
-  const eye = point(root.dataset.eye);
   const door = eye && eye.clone().add(new Vector3(eye.x > 0 ? 1.55 : -1.55, 0.07, 0.12)); // outside the driver's window
   const seat = eye && { inside: true, camera: eye, target: point(root.dataset.look), lens: SEAT.lens, via: door };
   const views = [...root.querySelectorAll('.pin')].map((pin) => {
@@ -74,7 +70,7 @@ export async function createScene(root, { onProgress }) {
   });
 
   const panorama = eye && root.dataset.panorama
-    ? createPanorama(root.dataset.panorama, { at: eye, turn: Number(root.dataset.panoramaTurn) || 0, car, renderer: stage.renderer, onChange: stage.redraw })
+    ? createPanorama(root.dataset.panorama, { at: eye, turn: Number(root.dataset.panoramaTurn) || 0, car, renderer: stage.renderer, onChange: develop })
     : null;
   if (panorama) stage.scene.add(panorama.sphere);
 
@@ -104,9 +100,7 @@ export async function createScene(root, { onProgress }) {
       if (controls.update()) stage.redraw();
     }
     placePins();
-    const inside = 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8);
-    cabinLight.value = 0.2 + 3.6 * inside;
-    stage.showRoom(inside);
+    takeAim(1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8));
     return Boolean(flight || turning?.isActive() || framing?.isActive());
   };
   controls.addEventListener('change', stage.redraw);
@@ -129,6 +123,28 @@ export async function createScene(root, { onProgress }) {
     camera.aspect = width / height;
     camera.fov = Math.min(88, angleOf(high));
     camera.setViewOffset(width, height, frame.x, frame.y, width, height);
+  }
+
+  /**
+   * Focuses on the part of the car in view, and sets the film for the light there. The cabin is
+   * darker than the road, so inside, 0 to 1, it gets more light, as a camera would give it: the
+   * windows go nearly white, the shadows come up a little, and the blue of the sky is balanced.
+   */
+  function takeAim(inside) {
+    const away = camera.position.distanceTo(controls.target);
+    const nearest = away * MathUtils.lerp(1, 0.85, MathUtils.smoothstep(away, 1.5, 4.5));
+    stage.focus(Math.min(0.006, away * 0.0012), MathUtils.lerp(nearest, 0.9, inside));
+    const { exposure, lift, balance, glow } = stage.film.look;
+    exposure.value = (Number(brightness) || 1) * (1 + 2.25 * inside);
+    lift.value = 0.2 + 0.3 * inside;
+    balance.value.set(1 + 0.05 * inside, 1, 1 - 0.08 * inside);
+    glow.value = 0.05 - 0.025 * inside;
+  }
+
+  /** The 360° photo has been developed already, so it is shown as it is. share: how far it has faded in. */
+  function develop(share) {
+    stage.film.look.plain.value = share;
+    stage.redraw();
   }
 
   /** In the driver's seat the two-finger pinch and the wheel change the lens. */
@@ -156,7 +172,7 @@ export async function createScene(root, { onProgress }) {
     controls.minPolarAngle = close ? Math.max(0.2, way.phi - 0.4) : 0.15;
     controls.maxPolarAngle = close ? Math.min(1.54, way.phi + 0.3) : 1.54;
     controls.minDistance = close ? way.radius * 0.6 : 1;
-    controls.maxDistance = close ? way.radius * 1.5 : 11;
+    controls.maxDistance = close ? way.radius * 1.5 : 8; // further away, the camera would leave the ground it stands on
     controls.enablePan = !close;
   }
 
@@ -333,7 +349,7 @@ export async function createScene(root, { onProgress }) {
   });
 
   stage.resize();
-  await stage.renderer.compileAsync(stage.scene, camera);
+  await ready;
 
   const scene = {
     /** inside: start in the driver's seat. index: a part to go to straight away. */

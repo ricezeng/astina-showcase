@@ -7,18 +7,21 @@ const CABIN = /^(cabin|dash|steering)/;
 
 /**
  * Loads a car model and dresses it. Parts can be found by name, such as
- * car.getObjectByName('steering') or 'wheelF'.
+ * car.getObjectByName('steering') or 'wheelF'. place: a real place for it to stand in, or the
+ * promise of one. The place draws the car's shadow, so the one in the model file is left out.
  */
-export async function loadCar(url, { onProgress, ...look }) {
-  const [data] = await Promise.all([download(url, onProgress), document.fonts.load('700 20px Archivo')]);
+export async function loadCar(url, { onProgress, place = null, ...look }) {
+  const [data, setting] = await Promise.all([download(url, onProgress), place, document.fonts.load('700 20px Archivo')]);
   const { scene: car } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '');
-  const { finish, cabinLight, needles } = createFinishes(look);
+  const { finish, cabinLight, needles } = createFinishes({ ...look, place: setting });
+  if (setting) car.getObjectByName('ground')?.removeFromParent();
   car.traverse((mesh) => {
     if (!mesh.isMesh) return;
     const part = partOf(mesh, car);
     const { position, _ao: shading } = mesh.geometry.attributes;
     if (!shading) mesh.geometry.setAttribute('_ao', new BufferAttribute(new Uint8Array(position.count).fill(255), 1, true)); // a model without its own shading
-    mesh.material = part === 'ground' ? shadow() : finish(mesh.material, CABIN.test(part));
+    mesh.userData.cabin = CABIN.test(part);
+    mesh.material = part === 'ground' ? shadow() : finish(mesh.material, mesh.userData.cabin);
     // Glass last, and the lamp glass after what is behind it.
     if (mesh.material.transparent) mesh.renderOrder = part === 'ground' ? -1 : 1;
   });
