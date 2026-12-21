@@ -23,34 +23,58 @@ export function driveStage({ drive, viewer, labels }, media) {
   const gauges = { rpm: drive.gauges?.rpm ?? DIALS.rpm.most, speed: drive.gauges?.speed ?? DIALS.speed.most, red: drive.gauges?.red };
   return html`<dialog class="drive-stage" data-view="chase" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
     data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}" data-eye="${drive.eye.join(',')}" data-car="${drive.car && JSON.stringify(drive.car)}"
-    data-rpm-most="${gauges.rpm}" data-speed-most="${gauges.speed}" data-sound="${drive.engineSound && `./${drive.engineSound.file}`}" data-sound-rpm="${drive.engineSound?.rpm}">
+    data-rpm-most="${gauges.rpm}" data-rpm-red="${gauges.red}" data-mod-list="${JSON.stringify((drive.mods ?? []).map(({ title, text, ...mod }) => mod))}" data-gearbox="automatic" data-mods=""
+    data-speed-most="${gauges.speed}" data-sound="${drive.engineSound && `./${drive.engineSound.file}`}" data-sound-rpm="${drive.engineSound?.rpm}">
     <div class="stage-poster">${still(drive, media)}</div>
     <canvas class="stage-canvas drive-canvas" tabindex="0" role="img" aria-label="${drive.alt}"></canvas>
     <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
     <div class="drive-hud" aria-hidden="true">
-      ${dial('rpm', DIALS.rpm, { most: gauges.rpm, every: 1000, label: 1000, red: gauges.red, unit: labels.rpm, reading: 'drive-gear' })}
-      ${dial('speed', DIALS.speed, { most: gauges.speed, every: 20, label: 40, unit: labels.kmh, reading: 'drive-kmh' })}
+      ${dial('rpm', DIALS.rpm, { most: gauges.rpm, every: 1000, label: 1000, red: gauges.red, unit: labels.rpm, reading: 'drive-gear', arc: 'dial-boost' })}
+      ${dial('speed', DIALS.speed, { most: gauges.speed, every: 20, label: 40, unit: labels.kmh, reading: 'drive-kmh', arc: 'dial-charge' })}
     </div>
     <div class="drive-touch" aria-hidden="true">
       <div class="drive-steer"><span class="drive-knob"></span></div>
-      <button class="drive-pedal" type="button" tabindex="-1" data-pedal="brake">${labels.brake}</button>
-      <button class="drive-pedal" type="button" tabindex="-1" data-pedal="gas">${labels.gas}</button>
+      <button class="drive-pedal" type="button" tabindex="-1" data-hold="clutch">${labels.clutch}</button>
+      <button class="drive-pedal" type="button" tabindex="-1" data-hold="brake">${labels.brake}</button>
+      <button class="drive-pedal" type="button" tabindex="-1" data-hold="gas">${labels.gas}</button>
+      <button class="drive-paddle" type="button" tabindex="-1" data-shift="-1">−</button>
+      <button class="drive-paddle" type="button" tabindex="-1" data-shift="1">+</button>
+      <button class="drive-boost" type="button" tabindex="-1" data-hold="boost"><span>${labels.boost}</span></button>
     </div>
-    <p class="stage-hint drive-hint"><span class="hint-keys">${drive.keys}</span><span class="hint-touch">${drive.touch}</span></p>
+    <p class="stage-hint drive-hint"><span class="hint-keys">${drive.hint?.keys ?? drive.keys}</span><span class="hint-touch">${drive.hint?.touch ?? drive.touch}</span></p>
+    <p class="drive-message" role="status" data-stalled="${labels.stalled}"></p>
     <div class="drive-tools">
       <button class="drive-tool" type="button" data-tool="camera" aria-pressed="false" title="${labels.camera}" aria-label="${labels.camera}">${icons.camera}</button>
       <button class="drive-tool" type="button" data-tool="sound" aria-pressed="false" title="${labels.mute}" aria-label="${labels.mute}">${icons.sound}</button>
       <button class="drive-tool" type="button" data-tool="reset" title="${labels.reset}" aria-label="${labels.reset}">${icons.reset}</button>
+      <button class="drive-tool" type="button" data-tool="garage" aria-expanded="false" aria-controls="drive-garage" title="${labels.garage}" aria-label="${labels.garage}">${icons.garage}</button>
     </div>
+    ${garage(drive, labels)}
     <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
   </dialog>`;
+}
+
+/** The panel for the gearbox and the mods. */
+function garage({ mods = [] }, labels) {
+  const gearboxes = [['automatic', labels.automatic, labels.automaticHow], ['manual', labels.manual, labels.manualHow], ['clutch', labels.withClutch, labels.withClutchHow]];
+  return html`<div class="drive-garage" id="drive-garage" role="group" aria-label="${labels.garage}" hidden>
+    <fieldset>
+      <legend>${labels.gearbox}</legend>
+      ${gearboxes.map(([id, title, how], i) => html`<label><input type="radio" name="gearbox" value="${id}" ${i === 0 && 'checked'}><span>${title}<small>${how}</small></span></label>`)}
+    </fieldset>
+    ${mods.length > 0 && html`<fieldset>
+      <legend>${labels.mods}</legend>
+      ${mods.map(({ id, title, text }) => html`<label><input type="checkbox" name="mod" value="${id}"><span>${title}<small>${text}</small></span></label>`)}
+    </fieldset>`}
+  </div>`;
 }
 
 /**
  * A round dial like the car's own, drawn at build time. Its needle points at nought and is
  * turned by the game. reading: the class of the number shown in it (the gear or the speed).
+ * arc: the class of a thin bar inside it, for the turbo's pressure or what is left of the boost.
  */
-function dial(name, { from, to }, { most, every, label, red, unit, reading }) {
+function dial(name, { from, to }, { most, every, label, red, unit, reading, arc }) {
   const at = (value, radius) => {
     const angle = ((from + ((to - from) * value) / most) * Math.PI) / 180;
     return `${(Math.cos(angle) * radius).toFixed(1)} ${(-Math.sin(angle) * radius).toFixed(1)}`;
@@ -67,6 +91,7 @@ function dial(name, { from, to }, { most, every, label, red, unit, reading }) {
     <circle class="dial-face" r="99" />
     ${red && html`<path class="dial-red" d="M${at(red, 94)}A94 94 0 ${Math.abs(span) > 180 ? 1 : 0} 1 ${at(most, 94)}" />`}
     <path class="dial-ticks" d="${ticks.join('')}" />
+    <path class="dial-arc ${arc}" pathLength="1" d="M${at(0, 45)}A45 45 0 ${Math.abs(to - from) > 180 ? 1 : 0} 1 ${at(most, 45)}" />
     ${numbers.map(([text, place]) => html`<text x="${place.split(' ')[0]}" y="${place.split(' ')[1]}">${text}</text>`)}
     <text class="dial-unit" y="${name === 'rpm' ? 30 : 60}">${unit}</text>
     <text class="dial-reading ${reading}" y="${name === 'rpm' ? 62 : 36}"></text>
@@ -80,4 +105,5 @@ const icons = {
   camera: icon(html`<path d="M3 7.5h12v9H3zM15 10.5l6-3v9l-6-3" />`),
   sound: icon(html`<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path class="sound-on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="sound-off" d="m16 9.5 5 5m0-5-5 5" />`),
   reset: icon(html`<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" />`),
+  garage: icon(html`<path d="M14.6 6.4a4.2 4.2 0 0 0-5.5 5.3l-5 5a1.9 1.9 0 0 0 2.7 2.7l5-5a4.2 4.2 0 0 0 5.3-5.5l-2.6 2.6-2.3-.6-.6-2.3z" />`),
 };

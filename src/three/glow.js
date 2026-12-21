@@ -42,6 +42,11 @@ export function createGlow(body, lenses, colour) {
   return { group, update };
 }
 
+/** One soft halo, on its own. */
+export function createHalo(colour) {
+  return new Sprite(new SpriteMaterial({ map: halo(), color: colour, blending: AdditiveBlending, depthWrite: false, fog: false }));
+}
+
 /** Finds the separate lamps in the glass: points close to each other belong together. */
 function lampsOf(body, lenses) {
   body.updateWorldMatrix(true, true);

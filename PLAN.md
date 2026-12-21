@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina showcase
 
-Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026 and again on 22 Dec 2026, as you asked for more realism both times. On 22 Dec 2026 you also approved step 6 (sound) and asked for manual driving, a turbo, a twin muffler with flames and a boost, and a robot that fights in a ruined city (steps 6b to 6d in section 11). These come next, before the open world. The drift game is parked.
+Status: approved 20 Dec 2026. Build steps 1 (shell), 2 (3D viewer), 3 (Step inside) and 4 (Drive) are done. Step 5 (the car, closer to the photos) was reworked on 21 Dec 2026 and again on 22 Dec 2026, as you asked for more realism both times. On 22 Dec 2026 you also approved step 6 (sound) and asked for manual driving, a turbo, a twin muffler with flames and a boost, and a robot that fights in a ruined city (steps 6b to 6d in section 11). The gearboxes and mods are done; the robot comes next, before the open world. The drift game is parked.
 
 Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the low-poly stand-in. The drift game with the same car is parked.
 
@@ -33,9 +33,9 @@ One scrolling page. The 3D car, Inside and Drive open full-screen from it.
 **Step inside.** Drag to look around the modelled cabin from the driver's seat, and pinch or scroll to zoom. Four hotspots turn your head to the steering wheel, gauges, gear lever and seats, with photos of the real ones. A button steps out to the whole car and back in. A 360° photo can replace the modelled cabin with one line in `content.json`; this is tested with a render of the cabin.
 
 **Drive.** A loop of 2.1 km: a cliff road above the sea, a 520 m bridge over the water in the style of Sea Cliff Bridge, and a road back through the bush. All of it is made in the browser, so only the code and a lighter copy of the car (2.2 MB) are downloaded.
-- Keyboard: arrows or WASD, Space for the handbrake, C for the camera, M for sound, R to get back on the road. Touch: slide to steer on the left, pedals on the right.
+- Keyboard: arrows or WASD, Space for the handbrake, C for the camera, M for sound, R to get back on the road, G for gearbox and mods, E and Q or 1 to 5 for the gears, X for the clutch, Shift for the boost. Touch: slide to steer on the left, pedals on the right, with buttons for gears, clutch and boost when they're needed.
 - Chase camera, or the driver's seat, where the needles move on the car's own gauges: tacho to 8,000 with red from 7,000, speedo to 240, white needles as in your photo.
-- Simple arcade handling with an automatic gearbox, so no physics library is needed. From the car's figures: 0–100 km/h in about 11 s, 206 km/h flat out.
+- Simple arcade handling, so no physics library is needed. Automatic, manual, or manual with clutch. From the car's figures: 0–100 km/h in 9.3 s, 207 km/h flat out.
 - Engine, tyre and wind sounds made in the browser. A recording of the real engine can replace the engine sound.
 
 **Look.** Dark and minimal, with colours from the car: the deep navy of the paint in shade for the background, pale green for anything clickable (after the flecks), tail-light red for the LIVE badge only. One self-hosted font.
@@ -205,9 +205,9 @@ You asked for a more realistic Drive (lighting, detail, textures), an open world
 - Your recording, when you have one, replaces the exhaust.
 - I can only measure sound, not listen to it, so you'll be the judge.
 
-**6b. Manual driving (asked for on 22 Dec 2026).** A switch between automatic, manual with paddles or keys, and manual with a clutch. Engine and clutch behave like real ones: revs drop and rise with each change, the rev limiter cuts in, wheels spin, and with the clutch in your hands the engine can stall.
+**6b. Manual driving (22 Dec 2026).** A switch between automatic, manual with paddles or keys, and manual with a clutch. Engine and clutch behave like real ones: revs drop and rise with each change, the rev limiter cuts in, wheels spin, and with the clutch in your hands the engine can stall.
 
-**6c. Mods (asked for on 22 Dec 2026).** A turbo, with its whistle and blow-off valve. A twin muffler that is louder and deeper, pops and shoots flames when you lift off, and has a boost button: long flames from both pipes and a very strong push that recharges. They can be fitted together.
+**6c. Mods (22 Dec 2026).** A turbo, with its whistle and blow-off valve: 0–100 km/h in 6.7 s instead of 9.3 s. A twin muffler that is louder and deeper, pops and shoots flames when you lift off, and has a boost button: long flames from both pipes and a very strong push that recharges, 0–100 km/h in 2.7 s with the turbo. Semi-slick tyres, to put that on the road. They can be fitted together. With them came tyre smoke, dust and black marks on the road.
 
 **6d. The robot (asked for on 22 Dec 2026).** At the press of a button the car unfolds into a robot made of its own panels, and the coast turns into a ruined city of metal with hostile machines to fight. The robot walks, runs, jumps, aims and shoots, on a keyboard and on a phone. It can fold back into the car there too, and return to the coast. The design and all names are our own, not those of a film or toy brand.
 

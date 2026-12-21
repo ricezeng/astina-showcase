@@ -52,7 +52,15 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
   const output = new GainNode(context, { gain: 0 });
   const limiter = new DynamicsCompressorNode(context, { threshold: -7, knee: 7, ratio: 12, attack: 0.003, release: 0.16 });
   const mix = new GainNode(context, { gain: 1 });
-  mix.connect(output).connect(limiter).connect(context.destination);
+  // The limiter lets the first milliseconds of a bang through. Their tops are rounded off.
+  const soft = new WaveShaperNode(context, {
+    curve: Float32Array.from({ length: 1025 }, (_, i) => {
+      const x = i / 512 - 1;
+      const over = Math.abs(x) - 0.7;
+      return over <= 0 ? x : Math.sign(x) * (0.7 + 0.24 * Math.tanh(over / 0.24));
+    }),
+  });
+  mix.connect(output).connect(limiter).connect(soft).connect(context.destination);
 
   const hall = new ConvolverNode(context);
   const hallShare = new GainNode(context, { gain: 0 });
@@ -93,7 +101,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
   let seated = 0;
   let joint = 0;
   let wander = 0; // no engine holds its revs exactly
-  let before = { gear: 1, shifting: 0 };
+  let grinding = 0; // until when, on the context's clock
 
   function bufferOf(tracks, rate) {
     const buffer = context.createBuffer(tracks.length, tracks[0].length, rate);
@@ -153,8 +161,21 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     };
   }
 
-  /** Fits another exhaust. The old one keeps playing until the new one is ready. */
-  async function fit(exhaust) {
+  const extra = {}; // sounds that only some mods need, by name: the promise of each
+  const need = (name, load) => (extra[name] ??= load().catch((error) => console.warn('A sound is missing.', error)));
+
+  /** Fits mods: a turbo, or the twin muffler. The old exhaust keeps playing until the new one is ready. */
+  async function fit({ turbo, twin }) {
+    if (turbo) {
+      need('spool', () => addLoop('spool', 'bay'));
+      need('blowoff', () => addShot('blowoff'));
+    }
+    if (twin) {
+      need('pop', () => addShot('pop'));
+      need('ignite', () => addShot('ignite'));
+      need('burner', () => addLoop('burner', 'exhaust'));
+    }
+    const exhaust = twin ? 'twin' : 'standard';
     if (wanted === exhaust) return;
     wanted = exhaust;
     const next = await makeEngine(exhaust);
@@ -189,7 +210,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     ];
     const rest = [
       addLoop('road', 'tyres'), addLoop('rumble', 'rumble'), addLoop('wind', 'air'), addShot('shift'), addLoop('squeal', 'tyres'), addLoop('scrub', 'tyres'),
-      addShot('hit'), addLoop('scrape', 'tyres'), addShot('joint'), addLoop('sea', 'far'), addLoop('gravel', 'tyres'),
+      addShot('hit'), addLoop('scrape', 'tyres'), addShot('joint'), addLoop('sea', 'far'), addLoop('gravel', 'tyres'), addLoop('grind', 'cabin'),
       bank.make({ echo: true }).then(({ tracks, rate }) => (hall.buffer = bufferOf(tracks.map((track) => resampled(track, rate, context.sampleRate)), context.sampleRate))),
     ].map(quiet);
     await Promise.all([...first, ...rest, recorded]);
@@ -226,7 +247,28 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     ease(hallShare.gain, (car.kind === CLIFF ? 0.3 : car.kind === BRIDGE ? 0.1 : 0.14) * (seated ? 0.3 : 1), 0.4);
     soundEngine(car, now);
     soundTyres(car);
-    before = { gear: car.gear, shifting: car.shifting };
+    for (const event of car.events) happened[event.type]?.(event, now);
+    set('grind', now < grinding ? 0.55 : 0, 1, 0.02);
+    set('spool', 0.5 * (car.spool ?? 0) ** 1.6, 0.42 + 0.95 * (car.spool ?? 0), 0.08);
+    set('burner', 1.5 * (car.burn ?? 0), 0.85 + 0.25 * (car.burn ?? 0), 0.05);
+  }
+
+  /** What the handling reports, once for each time. */
+  const happened = {
+    // The gear lever, and the gears taking hold.
+    shift: () => play('shift', { way: 'cabin', gain: 0.5, rate: 0.95 + 0.1 * Math.random() }),
+    grind: (_, now) => (grinding = now + 0.32),
+    starter: () => play('starter', { gain: 0.75, way: 'bay' }),
+    pop: ({ strength, side }) => play('pop', { gain: 0.25 + 0.75 * strength, rate: 0.85 + 0.35 * Math.random(), way: 'exhaust', echo: 0.5, pan: side * 0.25 }),
+    ignite: () => play('ignite', { gain: 1, way: 'exhaust', echo: 0.4 }),
+    blowoff: ({ strength }) => play('blowoff', { gain: 0.3 + 0.5 * strength, rate: 0.92 + 0.16 * Math.random(), way: 'bay' }),
+  };
+
+  function set(name, level, rate = 1, time = 0.06) {
+    const loop = loops[name];
+    if (!loop) return;
+    ease(loop.gain, level < 0.002 ? 0 : level, time);
+    ease(loop.rate, rate, 0.05);
   }
 
   function soundEngine(car, now) {
@@ -241,10 +283,10 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     wander += -0.08 * wander + 0.3 * (Math.random() - 0.5);
     const revs = Math.max(300, (car.rpm + flare) * (1 + wander * (car.rpm < 1300 ? 0.016 : 0.004)));
     const share = clamp(revs / 7000, 0, 1.15);
-    const pull = car.cut ? 0 : clamp(car.load ?? (car.shifting > 0 ? 0 : car.throttle));
+    const pull = car.cut ? 0 : clamp(car.load);
     const quick = car.cut ? 0.006 : 0.03;
     const pulling = smooth(0, 0.55, pull + (since < 0.5 ? 0.4 : 0));
-    const live = since > 0 ? 1 : 0;
+    const live = since > 0 && !car.stalled ? 1 : 0;
 
     if (engine) {
       ease(engine.revs, revs, 0.018);
@@ -265,18 +307,10 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
       ease(sample.tone, 500 + revs * 0.3 + pull * 4000, 0.05);
       ease(sample.gain, live * (0.3 + 0.35 * share + 0.35 * pull), 0.05);
     }
-    // The gear lever, and the gears taking hold.
-    if (car.shifting > 0 && !(before.shifting > 0)) play('shift', { way: 'cabin', gain: 0.5, rate: 0.95 + 0.1 * Math.random() });
   }
 
   function soundTyres(car) {
     const speed = Math.hypot(car.vx, car.vy);
-    const set = (name, level, rate = 1, time = 0.06) => {
-      const loop = loops[name];
-      if (!loop) return;
-      ease(loop.gain, level < 0.002 ? 0 : level, time);
-      ease(loop.rate, rate, 0.05);
-    };
     const verge = smooth(3.15, 3.7, Math.abs(car.d)) * (car.kind === BRIDGE ? 0 : 1); // wheels off the asphalt
     const rolling = smooth(0, 3, speed) * Math.min(1.25, (speed / 32) ** 1.15);
     set('road', 0.62 * rolling * (1 - 0.5 * verge), 0.6 + speed / 62, 0.08);
@@ -322,5 +356,5 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     return muted;
   }
 
-  return { update, play, fit, resume, pause, mute, ready, output, ways, get muted() { return muted; } };
+  return { update, play, fit, resume, pause, mute, ready, extra, output, ways, get muted() { return muted; } };
 }

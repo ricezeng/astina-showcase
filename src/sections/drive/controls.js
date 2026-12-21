@@ -1,27 +1,28 @@
-// Keyboard: arrows or WASD, Space for the handbrake, C camera, M sound, R back on the road.
-// Touch: slide sideways anywhere on the left half to steer; brake and gas pedals on the right.
+// Keyboard: arrows or WASD, Space for the handbrake, E and Q or 1 to 5 for the gears, X for the
+// clutch, Shift for the boost, C camera, M sound, R back on the road, G garage.
+// Touch: slide sideways anywhere on the left half to steer; pedals, gears and boost have buttons.
 
-const DRIVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const HELD_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyX', 'ShiftLeft', 'ShiftRight']);
 const toward = (value, target, most) => value + Math.min(most, Math.max(-most, target - value));
 
-export function createControls(root, { onCamera, onMute, onReset, onUse }) {
+export function createControls(root, { onCamera, onMute, onReset, onGarage, onShift, onSelect, onUse }) {
   const keys = new Set();
-  const input = { throttle: 0, brake: 0, steer: 0, handbrake: false };
-  const touch = { steer: null, gas: false, brake: false };
+  const input = { throttle: 0, brake: 0, steer: 0, handbrake: false, clutch: false, boost: false };
+  const touch = { steer: null, gas: false, brake: false, clutch: false, boost: false };
+  const once = { KeyC: onCamera, KeyM: onMute, KeyR: onReset, KeyG: onGarage, KeyE: () => onShift(1), KeyQ: () => onShift(-1) };
+  for (let gear = 1; gear <= 8; gear++) once[`Digit${gear}`] = () => onSelect(gear);
   const wheel = root.querySelector('.drive-steer');
   const knob = root.querySelector('.drive-knob');
-  const pedals = [...root.querySelectorAll('[data-pedal]')];
+  const pedals = [...root.querySelectorAll('[data-hold]')];
 
   function keydown(event) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (DRIVE_KEYS.has(event.code)) {
+    if (event.target.closest?.('.drive-garage') && event.code !== 'KeyG') return; // there the keys choose
+    if (HELD_KEYS.has(event.code)) {
       keys.add(event.code);
       event.preventDefault(); // no scrolling, and Space doesn't press a focused button
-    } else if (event.repeat) return;
-    else if (event.code === 'KeyC') onCamera();
-    else if (event.code === 'KeyM') onMute();
-    else if (event.code === 'KeyR') onReset();
-    else return;
+    } else if (event.repeat || !once[event.code]) return;
+    else once[event.code]();
     onUse();
   }
   const keyup = (event) => keys.delete(event.code);
@@ -52,7 +53,7 @@ export function createControls(root, { onCamera, onMute, onReset, onUse }) {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) wheel.addEventListener(type, steerEnd);
 
   for (const pedal of pedals) {
-    const name = pedal.dataset.pedal;
+    const name = pedal.dataset.hold;
     const press = (down) => (event) => {
       if (down) {
         pedal.setPointerCapture(event.pointerId);
@@ -65,6 +66,12 @@ export function createControls(root, { onCamera, onMute, onReset, onUse }) {
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pedal.addEventListener(type, press(false));
     pedal.addEventListener('contextmenu', (event) => event.preventDefault()); // a long press on a phone
   }
+  for (const paddle of root.querySelectorAll('[data-shift]')) {
+    paddle.addEventListener('pointerdown', () => {
+      onShift(Number(paddle.dataset.shift));
+      onUse();
+    });
+  }
 
   /** The driver's input now, eased as feet and hands would: steer -1 (left) to 1 (right). */
   function update(seconds) {
@@ -74,6 +81,8 @@ export function createControls(root, { onCamera, onMute, onReset, onUse }) {
     input.throttle = toward(input.throttle, gas ? 1 : 0, seconds * (gas ? 6 : 10));
     input.brake = toward(input.brake, brake ? 1 : 0, seconds * 10);
     input.handbrake = held('Space');
+    input.clutch = held('KeyX') || touch.clutch;
+    input.boost = held('ShiftLeft', 'ShiftRight') || touch.boost;
     if (touch.steer) input.steer = touch.steer.value;
     else {
       const target = (held('ArrowRight', 'KeyD') ? 1 : 0) - (held('ArrowLeft', 'KeyA') ? 1 : 0);
@@ -86,7 +95,7 @@ export function createControls(root, { onCamera, onMute, onReset, onUse }) {
   /** Lets go of everything: when the window loses focus a key can be let go of unseen. */
   function release() {
     keys.clear();
-    touch.gas = touch.brake = false;
+    touch.gas = touch.brake = touch.clutch = touch.boost = false;
     touch.steer = null;
     wheel.classList.remove('is-held');
     knob.style.setProperty('--steer', 0);

@@ -162,13 +162,17 @@
   "drive": {
     "nav": "Drive",
     "title": "Take it for a drive",
-    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The handling is simple and the gearbox shifts for you, so anyone can drive it.",
+    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames.",
     "poster": "drive/road",
     "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
     "model": "models/astina-light.glb",
     "eye": [-0.35, 1.15, -0.25],
-    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road.",
-    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right.",
+    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road. G opens the garage. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
+    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. The spanner opens the garage. With a manual gearbox, buttons for the gears and the clutch appear.",
+    "hint": {
+      "keys": "Arrow keys or WASD to drive, Space for the handbrake, G for gearbox and mods",
+      "touch": "Slide on the left to steer. The spanner opens gearbox and mods."
+    },
     "car": {
       "mass": 1150,
       "power": 92,
@@ -180,6 +184,26 @@
       "final": 4.105
     },
     "gauges": { "rpm": 8000, "speed": 240, "red": 7000 },
+    "mods": [
+      {
+        "id": "turbo",
+        "title": "Turbo",
+        "text": "Nearly double the torque once it spools up. It whistles, and sneezes when you lift off.",
+        "torque": 0.95
+      },
+      {
+        "id": "twin",
+        "title": "Twin muffler",
+        "text": "Louder and deeper. Spits flames when you lift off, and has a boost: hold Shift, or the button on a phone.",
+        "thrust": 11
+      },
+      {
+        "id": "tyres",
+        "title": "Semi-slick tyres",
+        "text": "Much more grip, to put the extra power on the road.",
+        "grip": 1.28
+      }
+    ],
     "engineSound": null
   },
   "story": {
@@ -288,6 +312,18 @@
     "mute": "Sound on or off",
     "reset": "Back on the road",
     "rpm": "x1000 r/min",
-    "kmh": "km/h"
+    "kmh": "km/h",
+    "clutch": "Clutch",
+    "boost": "Boost",
+    "garage": "Garage: gearbox and mods",
+    "gearbox": "Gearbox",
+    "mods": "Mods",
+    "automatic": "Automatic",
+    "automaticHow": "Shifts by itself.",
+    "manual": "Manual",
+    "manualHow": "E up, Q down, or the + and − buttons. The clutch works by itself.",
+    "stalled": "Stalled. Hold the clutch and press the gas to start again.",
+    "withClutch": "Manual with clutch",
+    "withClutchHow": "Hold X, or the clutch button, to change gear and to pull away. Let go too soon and it stalls."
   }
 }

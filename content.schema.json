@@ -277,6 +277,12 @@
         "eye": { "$ref": "#/definitions/point", "description": "The driver's eyes, for the view from the seat" },
         "keys": { "$ref": "#/definitions/text", "description": "How to drive with a keyboard" },
         "touch": { "$ref": "#/definitions/text", "description": "How to drive on a touch screen" },
+        "hint": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Shorter versions of keys and touch, shown in the drive until you start.",
+          "properties": { "keys": { "$ref": "#/definitions/text" }, "touch": { "$ref": "#/definitions/text" } }
+        },
         "car": {
           "type": "object",
           "additionalProperties": false,
@@ -306,6 +312,23 @@
             "rpm": { "type": "number", "minimum": 1000, "description": "The rev counter's highest mark" },
             "speed": { "type": "number", "minimum": 60, "description": "The speedo's highest mark, in km/h" },
             "red": { "type": "number", "minimum": 1000, "description": "Where the red on the rev counter starts" }
+          }
+        },
+        "mods": {
+          "type": "array",
+          "description": "Mods to choose from in the garage. Take one out of the list and it is gone.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "text"],
+            "properties": {
+              "id": { "enum": ["turbo", "twin", "tyres"] },
+              "title": { "$ref": "#/definitions/text" },
+              "text": { "$ref": "#/definitions/text" },
+              "torque": { "type": "number", "minimum": 0, "maximum": 4, "description": "turbo: how much torque it adds. 1 doubles it" },
+              "thrust": { "type": "number", "minimum": 0, "maximum": 40, "description": "twin: how hard its boost pushes, in m/s². 9.8 is as hard as gravity" },
+              "grip": { "type": "number", "minimum": 0.5, "maximum": 3, "description": "tyres: how much grip they have, compared with the car's own" }
+            }
           }
         },
         "engineSound": {
@@ -405,7 +428,19 @@
         "mute",
         "reset",
         "rpm",
-        "kmh"
+        "kmh",
+        "clutch",
+        "boost",
+        "garage",
+        "gearbox",
+        "mods",
+        "automatic",
+        "automaticHow",
+        "manual",
+        "manualHow",
+        "stalled",
+        "withClutch",
+        "withClutchHow"
       ],
       "properties": {
         "pauseVideo": { "$ref": "#/definitions/text" },
@@ -431,7 +466,19 @@
         "mute": { "$ref": "#/definitions/text" },
         "reset": { "$ref": "#/definitions/text" },
         "rpm": { "$ref": "#/definitions/text", "description": "Under the numbers on the rev counter" },
-        "kmh": { "$ref": "#/definitions/text", "description": "Under the numbers on the speedo" }
+        "kmh": { "$ref": "#/definitions/text", "description": "Under the numbers on the speedo" },
+        "clutch": { "$ref": "#/definitions/text" },
+        "boost": { "$ref": "#/definitions/text", "description": "The button for the twin muffler's boost" },
+        "garage": { "$ref": "#/definitions/text", "description": "The button and panel for gearbox and mods" },
+        "gearbox": { "$ref": "#/definitions/text" },
+        "mods": { "$ref": "#/definitions/text" },
+        "automatic": { "$ref": "#/definitions/text" },
+        "automaticHow": { "$ref": "#/definitions/text" },
+        "manual": { "$ref": "#/definitions/text" },
+        "manualHow": { "$ref": "#/definitions/text" },
+        "stalled": { "$ref": "#/definitions/text", "description": "Shown when the engine has stalled" },
+        "withClutch": { "$ref": "#/definitions/text" },
+        "withClutchHow": { "$ref": "#/definitions/text" }
       }
     }
   }

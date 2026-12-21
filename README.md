@@ -141,12 +141,24 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 |---|---|
 | `model` | A lighter copy of the 3D car, for speed: `models/astina-light.glb` |
 | `eye` | Where the driver's eyes are, for the view from the seat |
-| `keys`, `touch` | How to drive, shown on the page and in the drive |
+| `keys`, `touch` | How to drive, shown on the page |
+| `hint` | The same in one short line for each, shown in the drive itself. Leave it out to show `keys` and `touch` there too |
+| `mods` | What can be fitted: see Mods below. Leave it out for none |
 | `car` | The handling: `mass` in kg, `power` in kW at `powerRpm`, `torque` in Nm at `torqueRpm`, `redline`, the `gears` ratios and the `final` drive ratio. Any left out are the Astina's |
 | `gauges` | The highest marks on the dials on the screen, and where the red starts on the rev counter |
 | `engineSound` | A recording of the engine, or `null` for the made-up sound |
 
-**Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts the car back on the road. The gearbox is automatic. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
+**Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts the car back on the road. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
+
+**Gearbox.** The spanner on the screen, or G, opens a panel with three gearboxes. Automatic shifts by itself. Manual shifts with E and Q, with 1 to 5, or with the + and − buttons; the clutch works by itself. Manual with clutch needs X, or the clutch button, held to change gear and to pull away; let go too soon and the engine stalls. The choice is kept in the browser for the next visit. The engine, clutch and gears are worked out in `drivetrain.js`.
+
+**Mods.** The same panel fits the mods listed under `mods` in `content.json`, each with a `title`, a `text` and an `id`:
+
+| `id` | What it does | Its figure |
+|---|---|---|
+| `turbo` | More torque once it spools up, with a whistle and a blow-off valve | `torque`: how much it adds, 1 doubles it |
+| `twin` | Two wide exhaust tips, a louder and deeper sound, flames when you lift off, and a boost with Shift that recharges | `thrust`: how hard the boost pushes, in m/s² |
+| `tyres` | More grip | `grip`: 1 is the car's own |
 
 **The lighter car.** Drive uses the same lighter copy as phones: 258,000 triangles in 2.2 MB instead of 403,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
 
@@ -154,7 +166,7 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 **Renew the stills.** Run `npm run dev`, open Drive, and type `driving.saveStills()` in the browser's console. It saves `poster-drive-wide.png` and `poster-drive-tall.png`. Move them to `scripts/model/` and run `npm run media`.
 
-**Sound.** Every sound is worked out in the browser, in `src/sections/drive/sound/`. The engine is modelled on the real thing: each cylinder lets out pulses of gas, which travel through the pipes and boxes of the exhaust. Change the lengths and diameters in `EXHAUSTS` in `synth.js` and it sounds different. How loud each group of sounds is, from outside and from the seat, is at the top of `player.js`.
+**Sound.** Every sound is worked out in the browser, in `src/sections/drive/sound/`. The engine is modelled on the real thing: each cylinder lets out pulses of gas, which travel through the pipes and boxes of the exhaust. Change the lengths and diameters in `EXHAUSTS` in `synth.js` and it sounds different. The mods have their own sounds, made only when they are fitted. How loud each group of sounds is, from outside and from the seat, is at the top of `player.js`.
 
 **Use a recording of the engine.** Record it running at steady revs, say 3,000 rpm, for a few seconds, and cut a piece that loops without a click. Save it as MP3, which every browser plays, in `public/sounds/`, and set `"engineSound": { "file": "sounds/engine.mp3", "rpm": 3000 }`. It plays faster or slower to follow the revs, in place of the exhaust. The engine bay, tyres, wind and all other sounds stay.
 
