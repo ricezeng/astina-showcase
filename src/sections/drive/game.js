@@ -5,7 +5,8 @@ import { DIALS } from '../../three/textures.js';
 import { createWorld } from '../../three/world/index.js';
 import { createControls } from './controls.js';
 import { createHandling } from './handling.js';
-import { createSound } from './sound.js';
+import { createBank } from './sound/bank.js';
+import { FIRST, createSound } from './sound/player.js';
 
 // The drive: the world, the car on it, the two cameras, the dials and the sound. Downloaded
 // only when someone opens Drive, or is about to.
@@ -50,6 +51,8 @@ export async function createGame(root, { onProgress }) {
   renderer.shadowMap.type = PCFShadowMap;
   const camera = new PerspectiveCamera(LENS.wide, 1, 0.1, 7000);
 
+  const bank = createBank();
+  bank.prepare(FIRST);
   const loading = loadCar(data.model, {
     paint: data.paint, flecks: data.flecks, plate: { text: data.plate, side: data.plateSide }, tyre: data.tyre && JSON.parse(data.tyre), liveGauges: true, onProgress,
   });
@@ -277,7 +280,7 @@ export async function createGame(root, { onProgress }) {
     for (const light of lamps) light(seconds);
     world.follow(rig.position);
     world.update(now / 1000);
-    sound?.update(state, seconds);
+    sound?.update(state, { inside: view.inside });
     state.knock = 0;
     renderer.render(scene, camera);
   }
@@ -331,7 +334,7 @@ export async function createGame(root, { onProgress }) {
   /** audio: an AudioContext made in the tap or click that opened the drive. */
   function start(audio) {
     if (loop) return;
-    if (audio && !sound) sound = createSound(audio, { recording: data.sound, recordedRpm: Number(data.soundRpm) || 3000 });
+    if (audio && !sound) sound = createSound(audio, bank, { recording: data.sound, recordedRpm: Number(data.soundRpm) || 3000 });
     if (tools.sound) tools.sound.hidden = !sound;
     controls.listen(true);
     sound?.resume();

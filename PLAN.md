@@ -199,10 +199,10 @@ You asked for a more realistic Drive (lighting, detail, textures), an open world
 - Surfaces: grained plastics, woven seats, carpet and roof lining. They are drawn in the browser, so they add nothing to the download.
 - Size: 3 MB for the car and 1 MB for the place. Phones get a lighter car of 2.2 MB and a smaller place of 0.5 MB. Drive uses the lighter car, with its own light.
 
-**6. Sound.**
-- A new made-up engine: the four cylinders firing through the exhaust and intake, a slightly uneven idle, harder and louder under throttle, burble when you lift off, a dip at each gear change. Muffled from the seat, exhaust-heavy from behind.
-- Tyre, road and wind sounds that change with the ground: asphalt, gravel, grass, sand. Gearbox whine and knocks over bumps.
-- Your recording, when you have one, replaces the made-up engine. It follows the revs and throttle smoothly, not like a tape played faster.
+**6. Sound (22 Dec 2026).** All made in the browser, 8 KB of code instead of recordings.
+- A new engine: the pulses of the four cylinders travel through a model of the exhaust and the intake, pipe by pipe. Uneven idle, harder under throttle, a softer note when you lift off, a dip at each gear change, and the starter at the beginning. From behind you hear mostly the exhaust, in the seat the engine bay and a muffled boom.
+- Tyres rolling, scrubbing and squealing, wind, the rumble of the road, gravel on the verge, joints in the bridge, the sea when you go slowly, hits and scrapes along the barriers, the gear lever, and an echo from the cliff.
+- Your recording, when you have one, replaces the exhaust.
 - I can only measure sound, not listen to it, so you'll be the judge.
 
 **6b. Manual driving (asked for on 22 Dec 2026).** A switch between automatic, manual with paddles or keys, and manual with a clutch. Engine and clutch behave like real ones: revs drop and rise with each change, the rev limiter cuts in, wheels spin, and with the clutch in your hands the engine can stall.

@@ -135,7 +135,7 @@ The photo must be equirectangular, twice as wide as it is high, as 360° cameras
 
 ## Drive
 
-The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The road, land, sea, sky and trees are made in the browser, so only the code and the car are downloaded, when Drive is opened.
+The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The road, land, sea, sky, trees and all sounds are made in the browser, so only the code and the car are downloaded, when Drive is opened.
 
 | Setting | Does |
 |---|---|
@@ -154,7 +154,9 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 **Renew the stills.** Run `npm run dev`, open Drive, and type `driving.saveStills()` in the browser's console. It saves `poster-drive-wide.png` and `poster-drive-tall.png`. Move them to `scripts/model/` and run `npm run media`.
 
-**Use a recording of the engine.** Record it running at steady revs, say 3,000 rpm, for a few seconds, and cut a piece that loops without a click. Save it as MP3, which every browser plays, in `public/sounds/`, and set `"engineSound": { "file": "sounds/engine.mp3", "rpm": 3000 }`. It plays faster or slower to follow the revs.
+**Sound.** Every sound is worked out in the browser, in `src/sections/drive/sound/`. The engine is modelled on the real thing: each cylinder lets out pulses of gas, which travel through the pipes and boxes of the exhaust. Change the lengths and diameters in `EXHAUSTS` in `synth.js` and it sounds different. How loud each group of sounds is, from outside and from the seat, is at the top of `player.js`.
+
+**Use a recording of the engine.** Record it running at steady revs, say 3,000 rpm, for a few seconds, and cut a piece that loops without a click. Save it as MP3, which every browser plays, in `public/sounds/`, and set `"engineSound": { "file": "sounds/engine.mp3", "rpm": 3000 }`. It plays faster or slower to follow the revs, in place of the exhaust. The engine bay, tyres, wind and all other sounds stay.
 
 **Change the road.** Its points are listed in `src/three/world/road.js`, with their height and whether they are cliff road or bush. The land, bridge, barriers and trees follow from them.
 
