@@ -177,6 +177,8 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 **Sound.** Every sound is worked out in the browser, in `src/sections/drive/sound/`. The engine is modelled on the real thing: each cylinder lets out pulses of gas, which travel through the pipes and boxes of the exhaust. Change the lengths and diameters in `EXHAUSTS` in `synth.js` and it sounds different. The mods have their own sounds, made only when they are fitted. How loud each group of sounds is, from outside and from the seat, is at the top of `player.js`.
 
+The robot and the battle have their own sounds, in `machines.js`, made in the background while the battle is built: steps, jets, wheels and motors, the change of shape, guns, cannons, explosions, drones, and the wind through the ruins. `fight.js` decides what plays and from where. Sound is heard from the camera, so a blast far off comes late (sound covers 343 m a second), quieter and duller, from its side of the screen, and in the city the walls send back an echo. How loud each kind of blast is, and how far off it is still at full strength, is in `BLASTS` at the top of `fight.js`.
+
 **Use a recording of the engine.** Record it running at steady revs, say 3,000 rpm, for a few seconds, and cut a piece that loops without a click. Save it as MP3, which every browser plays, in `public/sounds/`, and set `"engineSound": { "file": "sounds/engine.mp3", "rpm": 3000 }`. It plays faster or slower to follow the revs, in place of the exhaust. The engine bay, tyres, wind and all other sounds stay.
 
 **Change the road.** Its points are listed in `src/three/world/road.js`, with their height and whether they are cliff road or bush. The land, bridge, barriers and trees follow from them.

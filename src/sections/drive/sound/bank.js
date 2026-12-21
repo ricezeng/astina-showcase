@@ -31,7 +31,7 @@ export function createBank() {
 
   function here(job) {
     const made = queue.then(async () => {
-      const { make } = await import('./synth.js');
+      const { make } = await import('./machines.js');
       const result = make(job);
       await new Promise((done) => setTimeout(done, 40));
       return result;
@@ -49,7 +49,7 @@ export function createBank() {
     }
   }
 
-  /** job: see make() in synth.js. Resolves to { tracks, rate, rpm }. */
+  /** job: see make() in synth.js and machines.js. Resolves to { tracks, rate, rpm }. */
   function make(job) {
     const key = JSON.stringify(job);
     const made = prepared.get(key) ?? begin(job);

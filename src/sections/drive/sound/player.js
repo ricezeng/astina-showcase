@@ -23,6 +23,8 @@ const WAYS = {
   air: { open: 0.5, seat: 0.46, wall: 1300 },
   far: { open: 0.5, seat: 0.16, wall: 900 },
   cabin: { open: 0.3, seat: 0.85, wall: 9000 },
+  robot: { open: 0.85, seat: 0.4, wall: 1500 }, // its steps, jets, motors and guns
+  battle: { open: 0.8, seat: 0.35, wall: 800 }, // shots and blasts out in the city: see fight.js
 };
 
 const engineJob = (revs, exhaust) => ({ engine: revs, exhaust });
@@ -36,7 +38,7 @@ const smooth = (from, to, x) => {
 };
 
 /** An echo has to come at the loudspeaker's own rate. It has no high notes, so a straight line between samples will do. */
-function resampled(track, from, to) {
+export function resampled(track, from, to) {
   return Float32Array.from({ length: Math.floor(((track.length - 1) * to) / from) }, (_, i) => {
     const at = (i * from) / to;
     const k = Math.floor(at);
@@ -102,6 +104,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
   let joint = 0;
   let wander = 0; // no engine holds its revs exactly
   let grinding = 0; // until when, on the context's clock
+  let elsewhere = false; // in the battle, where there is no sea
 
   function bufferOf(tracks, rate) {
     const buffer = context.createBuffer(tracks.length, tracks[0].length, rate);
@@ -109,13 +112,15 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     return buffer;
   }
 
-  async function addLoop(name, way) {
+  /** panned: whether it can come from one side (see steer). */
+  async function addLoop(name, way, panned = false) {
     const { tracks, rate } = await bank.make({ loop: name });
     const source = new AudioBufferSourceNode(context, { buffer: bufferOf(tracks, rate), loop: true });
     const gain = new GainNode(context, { gain: 0 });
-    source.connect(gain).connect(ways[way].input);
+    const side = panned ? new StereoPannerNode(context) : null;
+    (side ? source.connect(gain).connect(side) : source.connect(gain)).connect(ways[way].input);
     source.start(0, Math.random() * (tracks[0].length / rate));
-    loops[name] = { gain: gain.gain, rate: source.playbackRate };
+    loops[name] = { gain: gain.gain, rate: source.playbackRate, pan: side?.pan };
   }
 
   async function addShot(name) {
@@ -216,8 +221,8 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     await Promise.all([...first, ...rest, recorded]);
   })();
 
-  /** Plays a single sound once. */
-  function play(name, { gain = 1, rate = 1, way = 'tyres', echo = 0, delay = 0, pan = 0 } = {}) {
+  /** Plays a single sound once. low: what reaches you of the high notes, in Hz, from far off. room: where its echo goes. */
+  function play(name, { gain = 1, rate = 1, way = 'tyres', echo = 0, delay = 0, pan = 0, low = 0, room = hallShare } = {}) {
     const kind = shots[name];
     if (!kind || !on || gain < 0.01) return null;
     // Never the same version twice in a row.
@@ -226,16 +231,18 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     const source = new AudioBufferSourceNode(context, { buffer: kind.versions[kind.last], playbackRate: rate });
     const level = new GainNode(context, { gain });
     let end = source.connect(level);
+    if (low) end = end.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency: low, Q: 0.5 }));
     if (pan) end = end.connect(new StereoPannerNode(context, { pan }));
     end.connect(ways[way].input);
-    if (echo) end.connect(new GainNode(context, { gain: echo })).connect(hallShare);
+    if (echo) end.connect(new GainNode(context, { gain: echo })).connect(room);
     source.start(context.currentTime + delay);
     return source;
   }
 
-  /** The car as it is now: see the handling's state. inside: whether you sit in it. */
-  function update(car, { inside = false } = {}) {
+  /** The car as it is now: see the handling's state. inside: whether you sit in it. away: off the coast, in the battle. */
+  function update(car, { inside = false, away = false } = {}) {
     if (!on) return;
+    elsewhere = away;
     const now = context.currentTime;
     if (Number(inside) !== seated) {
       seated = Number(inside);
@@ -244,7 +251,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
         ease(seat, seated ? most : 0, 0.06);
       }
     }
-    ease(hallShare.gain, (car.kind === CLIFF ? 0.3 : car.kind === BRIDGE ? 0.1 : 0.14) * (seated ? 0.3 : 1), 0.4);
+    ease(hallShare.gain, away ? 0 : (car.kind === CLIFF ? 0.3 : car.kind === BRIDGE ? 0.1 : 0.14) * (seated ? 0.3 : 1), 0.4);
     soundEngine(car, now);
     soundTyres(car);
     for (const event of car.events) happened[event.type]?.(event, now);
@@ -269,6 +276,19 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     if (!loop) return;
     ease(loop.gain, level < 0.002 ? 0 : level, time);
     ease(loop.rate, rate, 0.05);
+  }
+  /** Which side a panned loop comes from, from -1 (left) to 1. */
+  function steer(name, pan) {
+    const loop = loops[name];
+    if (loop?.pan) ease(loop.pan, pan, 0.08);
+  }
+
+  /** Sounds that only the robot and the battle need, made in the order given: { shots: [name], loops: { name: way } }. */
+  function load({ shots: names = [], loops: wanted = {} }) {
+    return Promise.all([
+      ...names.map((name) => need(name, () => addShot(name))),
+      ...Object.entries(wanted).map(([name, way]) => need(name, () => addLoop(name, way, true))),
+    ]);
   }
 
   function soundEngine(car, now) {
@@ -323,7 +343,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     set('scrub', 0.42 * Math.max(hard, slip) * (1 - verge), 0.85 + speed / 90, 0.05);
     set('squeal', 0.85 * smooth(0.12, 0.75, slip) * (1 - 0.85 * verge), 0.86 + 0.16 * slip + speed / 260, 0.05);
     set('scrape', Math.min(0.9, car.scrape * 0.06), 0.8 + speed / 90, 0.03);
-    set('sea', (car.kind === CLIFF || car.kind === BRIDGE ? 1 : 0.12) * 0.5 * (1 - 0.75 * smooth(3, 22, speed)), 1, 0.6);
+    set('sea', elsewhere ? 0 : (car.kind === CLIFF || car.kind === BRIDGE ? 1 : 0.12) * 0.5 * (1 - 0.75 * smooth(3, 22, speed)), 1, 0.6);
 
     if (car.knock > 1.2) play('hit', { gain: Math.min(1.1, 0.2 + car.knock * 0.09), rate: 0.9 + 0.2 * Math.random(), echo: 0.5 });
     // Joints in the bridge: first under the front wheels, then under the rear ones.
@@ -356,5 +376,5 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
     return muted;
   }
 
-  return { update, play, fit, resume, pause, mute, ready, extra, output, ways, get muted() { return muted; } };
+  return { update, play, set, steer, load, fit, resume, pause, mute, ready, extra, output, ways, context, get muted() { return muted; } };
 }

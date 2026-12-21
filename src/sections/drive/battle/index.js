@@ -243,6 +243,7 @@ export async function createBattle(game, { files, rest }) {
     shape = 'robot';
     root.dataset.shape = 'robot';
     game.onShape?.(shape);
+    game.onChange?.('robot', long);
     middle.copy(position);
     const slowly = long === FIRST;
     if (slowly) shoulder.notice(middle, body.heading);
@@ -299,6 +300,7 @@ export async function createBattle(game, { files, rest }) {
   /** The robot becomes the car again, while it keeps its speed. then: what comes after. */
   function foldUp(then = null) {
     hands.listen(false);
+    game.onChange?.('car', QUICK);
     depart();
     let t = 1;
     const from = { grade: 0, bank: 0, y: ({ x, z }) => plan.ground(x, z) };
@@ -381,6 +383,7 @@ export async function createBattle(game, { files, rest }) {
 
   /** The wave starts where the robot or the car is. Whatever is in its way is another world from then on. */
   function cross(to) {
+    game.onCross?.(to);
     const now = shape === 'robot' ? body : state;
     const old = new Vector3(now.x, now.y, now.z);
     standing(now, was).invert();
@@ -521,7 +524,10 @@ export async function createBattle(game, { files, rest }) {
     if (what === 'player') return hurt(shot.damage);
     if (what) {
       const result = foes.hit(what, shot.damage);
-      if (result) hud.hit(result === 'destroyed');
+      if (result) {
+        hud.hit(result === 'destroyed');
+        game.onStruck?.(spot);
+      }
       for (let i = 0; i < 4; i++) blasts.spark(spot, 6);
       return;
     }
@@ -536,7 +542,7 @@ export async function createBattle(game, { files, rest }) {
     const far = Math.hypot(player.x - spot.x, player.y - spot.y, player.z - spot.z);
     if (far < shot.splash) hurt(shot.damage * (1 - far / shot.splash));
     if (shape === 'robot') shoulder.knock(Math.max(0, 0.5 * (1 - far / 30)));
-    game.onBlast?.('shell', far);
+    game.onBlast?.('shell', spot);
   }
 
   function hurt(damage) {
@@ -550,6 +556,7 @@ export async function createBattle(game, { files, rest }) {
     if (fight.armour > 0) return;
     fight.down = 3;
     blasts.explode(spot.set(player.x, player.y, player.z), 0.3);
+    game.onBlast?.('down', spot);
     game.onDown?.();
   }
 
@@ -557,18 +564,18 @@ export async function createBattle(game, { files, rest }) {
     if (fight.gone) return;
     const far = Math.hypot(foe.x - player.x, foe.z - player.z);
     if (shape === 'robot') shoulder.knock(Math.max(0, (kind === 'strider' ? 0.9 : 0.45) * (1 - far / 90)));
-    game.onBlast?.(kind, far);
+    game.onBlast?.(kind, foe);
   }
   function fired(foe, from) {
     fumes.add({ at: from, speed: way.set(0, 0, 0), life: 0.08, size: foe.kind === 'strider' ? 0.9 : 0.5, grow: 2, colour: [3.6, 1.1, 0.45], solid: 1, glow: 1, drag: 0, lift: 0 });
-    if (!fight.gone) game.onFoeShot?.(foe.kind, Math.hypot(from.x - player.x, from.z - player.z));
+    if (!fight.gone) game.onFoeShot?.(foe.kind, from);
   }
   function stomped(foe, at) {
     const far = Math.hypot(at.x - player.x, at.z - player.z);
     puff(at, 0.45, fumes);
     if (fight.gone) return;
     if (shape === 'robot' && far < 30) shoulder.knock(0.12 * (1 - far / 30));
-    game.onFoeStep?.(far);
+    game.onFoeStep?.(at);
   }
 
   // ---------------------------------------------------------------- dust and sparks

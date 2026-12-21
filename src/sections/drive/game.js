@@ -69,6 +69,13 @@ export async function createGame(root, { onProgress }) {
   });
   const tools = Object.fromEntries([...root.querySelectorAll('[data-tool]')].map((button) => [button.dataset.tool, button]));
   let sound = null; // made on the first start, from the tap that opened the drive
+  let fightSound = null; // the robot's and the battle's, made once there is sound and its file has come
+  let createFightSound = null;
+  const heard = (name) => (...args) => fightSound?.[name](...args);
+  const hearing = Object.fromEntries(['Step', 'Land', 'Jump', 'Shoot', 'Blast', 'Hurt', 'Down', 'FoeShot', 'FoeStep', 'Struck', 'Change', 'Cross'].map((name) => [`on${name}`, heard(name[0].toLowerCase() + name.slice(1))]));
+  function listen() {
+    if (sound && createFightSound) fightSound ??= createFightSound(sound, bank, camera);
+  }
 
   const message = root.querySelector('.drive-message');
   const say = (text = '') => message.textContent !== text && (message.textContent = text);
@@ -141,8 +148,13 @@ export async function createGame(root, { onProgress }) {
 
   /** Downloads and builds the robot and the battlefield, a little for each frame. */
   function build() {
+    // Its sounds start being made while it is built.
+    if (!createFightSound) import('./sound/fight.js').then((made) => {
+      createFightSound = made.createFightSound;
+      listen();
+    }).catch((error) => console.warn('The battle will be silent.', error));
     building ??= import('./battle/index.js')
-      .then(({ createBattle }) => createBattle({ renderer, film, camera, coast: scene, world, rig, handling, ground, road, cameras, effects, root, drive, onUse, onMute: mute, onShape, onPlace }, { files: data.battle, rest }))
+      .then(({ createBattle }) => createBattle({ renderer, film, camera, coast: scene, world, rig, handling, ground, road, cameras, effects, root, drive, onUse, onMute: mute, onShape, onPlace, ...hearing }, { files: data.battle, rest }))
       .then((ready) => {
         battle = ready;
         if (eager) battle.toggle();
@@ -207,7 +219,8 @@ export async function createGame(root, { onProgress }) {
     if (driving) rig.light(seconds, camera);
     effects.update(seconds);
     world.update(time);
-    sound?.update(driving ? state : RESTING, { inside: view.inside });
+    sound?.update(driving ? state : RESTING, { inside: view.inside, away: battle?.place === 'battle' });
+    fightSound?.update(seconds, battle);
     state.knock = 0;
     state.events.length = 0;
   }
@@ -280,6 +293,7 @@ export async function createGame(root, { onProgress }) {
     if (audio && !sound) {
       sound = createSound(audio, bank, { recording: data.sound, recordedRpm: Number(data.soundRpm) || 3000 });
       sound.fit({ turbo: fitted.includes('turbo'), twin: fitted.includes('twin') });
+      listen();
     }
     if (tools.sound) tools.sound.hidden = !sound;
     previous = 0;
@@ -297,7 +311,7 @@ export async function createGame(root, { onProgress }) {
     sound?.pause();
   }
 
-  const game = { start, stop, tick: advance, draw, build, transform, handling, world, camera, renderer, film, scene, view, rig, get battle() { return battle; } };
+  const game = { start, stop, tick: advance, draw, build, transform, handling, world, camera, renderer, film, scene, view, rig, get battle() { return battle; }, get sound() { return sound; }, get fightSound() { return fightSound; } };
   if (import.meta.env.DEV) {
     /** Saves the stills of the start, poster-drive-wide.png and poster-drive-tall.png, for scripts/model/. */
     game.saveStills = async () => {

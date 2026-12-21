@@ -741,3 +741,6 @@ export function make({ engine, exhaust, loop, shot, echo: hall }) {
 }
 export const LOOP_NAMES = Object.keys(LOOPS);
 export const SHOT_NAMES = Object.keys(SHOTS);
+
+/** The pieces that the robot's and the battle's sounds are made of too: see machines.js. */
+export const parts = { bell, clamp, smooth, noise, through, band, lowpass, highpass, sum, size, level, swell, grains, even, burst, tone, once };
