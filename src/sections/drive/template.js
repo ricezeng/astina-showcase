@@ -22,7 +22,7 @@ export function driveStage({ drive, viewer, labels }, media) {
   const { paint, plate, tyre } = viewer;
   const { robot } = drive;
   const gauges = { rpm: drive.gauges?.rpm ?? DIALS.rpm.most, speed: drive.gauges?.speed ?? DIALS.speed.most, red: drive.gauges?.red };
-  return html`<dialog class="drive-stage" data-view="chase" data-shape="car" data-place="road" data-battle="${robot && `./media/${robot.pictures}`}" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
+  return html`<dialog class="drive-stage" data-view="chase" data-shape="car" data-place="road" data-coast="${drive.coast && `./media/${drive.coast}`}" data-battle="${robot && `./media/${robot.pictures}`}" aria-label="${drive.title}" data-model="./${drive.model}" data-paint="${paint.colour}" data-flecks="${paint.flecks}"
     data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}" data-eye="${drive.eye.join(',')}" data-car="${drive.car && JSON.stringify(drive.car)}"
     data-rpm-most="${gauges.rpm}" data-rpm-red="${gauges.red}" data-mod-list="${JSON.stringify((drive.mods ?? []).map(({ title, text, ...mod }) => mod))}" data-gearbox="automatic" data-mods=""
     data-speed-most="${gauges.speed}" data-sound="${drive.engineSound && `./${drive.engineSound.file}`}" data-sound-rpm="${drive.engineSound?.rpm}">

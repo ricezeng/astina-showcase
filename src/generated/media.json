@@ -357,6 +357,69 @@
     "battle/rubble-relief-phone.webp"
    ],
    "credit": "Concrete Debris by Amal Kumar, Poly Haven, CC0"
+  },
+  "coast/sky": {
+   "files": [
+    "coast/sky.webp",
+    "coast/sky-phone.webp",
+    "coast/sky-gain.webp",
+    "coast/sky.json"
+   ],
+   "credit": "Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0"
+  },
+  "coast/rock": {
+   "files": [
+    "coast/rock.webp",
+    "coast/rock-phone.webp",
+    "coast/rock-relief.webp",
+    "coast/rock-relief-phone.webp"
+   ],
+   "credit": "Rock Face 03 by Dario Barresi and Rico Cilliers, Poly Haven, CC0"
+  },
+  "coast/hills": {
+   "files": [
+    "coast/hills.webp",
+    "coast/hills-phone.webp",
+    "coast/hills-relief.webp",
+    "coast/hills-relief-phone.webp"
+   ],
+   "credit": "Rocky Terrain 02 by Amal Kumar, Poly Haven, CC0"
+  },
+  "coast/grass": {
+   "files": [
+    "coast/grass.webp",
+    "coast/grass-phone.webp",
+    "coast/grass-relief.webp",
+    "coast/grass-relief-phone.webp"
+   ],
+   "credit": "Grass Path 2 by Rob Tuytel, Poly Haven, CC0"
+  },
+  "coast/sand": {
+   "files": [
+    "coast/sand.webp",
+    "coast/sand-phone.webp",
+    "coast/sand-relief.webp",
+    "coast/sand-relief-phone.webp"
+   ],
+   "credit": "Coast Sand 01 by Rob Tuytel, Poly Haven, CC0"
+  },
+  "coast/asphalt": {
+   "files": [
+    "coast/asphalt.webp",
+    "coast/asphalt-phone.webp",
+    "coast/asphalt-relief.webp",
+    "coast/asphalt-relief-phone.webp"
+   ],
+   "credit": "Asphalt 02 by Rob Tuytel, Poly Haven, CC0"
+  },
+  "coast/concrete": {
+   "files": [
+    "coast/concrete.webp",
+    "coast/concrete-phone.webp",
+    "coast/concrete-relief.webp",
+    "coast/concrete-relief-phone.webp"
+   ],
+   "credit": "Concrete Floor 02 by Rob Tuytel, Poly Haven, CC0"
   }
  }
 }

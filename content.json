@@ -166,6 +166,7 @@
     "poster": "drive/road",
     "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
     "model": "models/astina-light.glb",
+    "coast": "coast",
     "eye": [-0.35, 1.15, -0.25],
     "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road. G opens the garage, and T turns the car into a robot. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
     "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. The spanner opens the garage, and Transform turns the car into a robot. With a manual gearbox, buttons for the gears and the clutch appear.",

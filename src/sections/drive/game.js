@@ -4,6 +4,7 @@ import { loadCar } from '../../three/car.js';
 import { createFilm } from '../../three/film.js';
 import { DIALS } from '../../three/textures.js';
 import { createWorld } from '../../three/world/index.js';
+import { loadCoast } from '../../three/world/pictures.js';
 import { createCameras, lens } from './cameras.js';
 import { createControls } from './controls.js';
 import { createDials } from './dials.js';
@@ -21,7 +22,8 @@ import { FIRST, createSound } from './sound/player.js';
 const STEP = 1 / 120; // seconds of driving worked out at a time
 const START = 60; // metres along the road: on the cliff road, with the bridge ahead
 const MOST_PIXELS = 4.5e6; // on the screen
-const MOVING = matchMedia('(pointer: coarse)').matches ? 1.5e6 : 2.6e6; // and in the picture that is drawn for it
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const MOVING = PHONE ? 1.5e6 : 2.6e6; // and in the picture that is drawn for it
 const SHARPNESS = [1, 0.8, 0.65, 0.5]; // tried in this order on devices that can't keep up
 const SLOW = 21; // milliseconds: a typical frame slower than this lowers the resolution
 const AHEAD = 6; // seconds of driving after which the robot and its battlefield are built, bit by bit
@@ -45,9 +47,23 @@ export async function createGame(root, { onProgress }) {
   const loading = loadCar(data.model, {
     paint: data.paint, flecks: data.flecks, plate: { text: data.plate, side: data.plateSide }, tyre: data.tyre && JSON.parse(data.tyre), liveGauges: true, onProgress,
   });
+  const coast = data.coast ? loadCoast(data.coast, { phone: PHONE }) : null;
   await new Promise(requestAnimationFrame); // shows the status before the world is built
-  const world = createWorld(renderer);
+  const world = createWorld(renderer, { phone: PHONE });
   const { car, cabinLight, needles } = await loading;
+  await coast?.sky.then(world.photograph, (error) => console.warn('The coast keeps its plain sky.', error));
+  // The surfaces come after: they are sent to the graphics card one a frame, then fade in.
+  coast?.surfaces
+    .then(async (surfaces) => {
+      for (const { colour, relief } of Object.values(surfaces)) {
+        for (const texture of [colour, relief]) {
+          renderer.initTexture(texture);
+          await new Promise(requestAnimationFrame);
+        }
+      }
+      world.dress(surfaces);
+    })
+    .catch((error) => console.warn('The coast keeps its plain colours.', error));
 
   const scene = new Scene();
   scene.add(world.group);

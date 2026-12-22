@@ -135,7 +135,7 @@ The photo must be equirectangular, twice as wide as it is high, as 360° cameras
 
 ## Drive
 
-The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The road, land, sea, sky, trees and all sounds are made in the browser, so only the code and the car are downloaded, when Drive is opened.
+The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The shapes of the road, land, bridge and trees, and all the sounds, are made in the browser. The sky and the surfaces of the rock, bush, sand, road and concrete are free photos in `public/media/coast/`, the folder named by `drive.coast`, made by `npm run media`: 2.9 MB on a computer and 0.7 MB on a phone, fetched with the car when Drive is opened. The sun shines from where it is in the photo, turned to stand over the sea. Leave `coast` out and the coast is drawn in plain colours under a plain sky.
 
 | Setting | Does |
 |---|---|
@@ -210,4 +210,4 @@ src/lib/                shared helpers
 references/             originals, kept out of git
 ```
 
-The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Derelict Airfield 01 by Alexander Scholten, from Poly Haven, under CC0. The robot's city has the sky Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva and Jarod Guest, and the surfaces Rusty Metal 04 and Concrete Debris by Amal Kumar and Metal Plate 02 by Rob Tuytel, all from Poly Haven under CC0.
+The font is Archivo, under the SIL Open Font License (`src/fonts/OFL.txt`). The place the car stands in is Derelict Airfield 01 by Alexander Scholten, from Poly Haven, under CC0. The robot's city has the sky Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva and Jarod Guest, and the surfaces Rusty Metal 04 and Concrete Debris by Amal Kumar and Metal Plate 02 by Rob Tuytel, all from Poly Haven under CC0. The coast in Drive has the sky Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, and the surfaces Rock Face 03 by Dario Barresi and Rico Cilliers, Rocky Terrain 02 by Amal Kumar, and Grass Path 2, Coast Sand 01, Asphalt 02 and Concrete Floor 02 by Rob Tuytel, also from Poly Haven under CC0.

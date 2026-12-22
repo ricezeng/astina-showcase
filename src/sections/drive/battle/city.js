@@ -1,7 +1,8 @@
 import {
   BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, DataTexture, DataUtils, DirectionalLight, DynamicDrawUsage, FogExp2, Frustum, Group, HalfFloatType, InstancedBufferAttribute,
-  InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, Quaternion, RedFormat, RepeatWrapping, RGBAFormat, Sphere, SRGBColorSpace, Texture, Vector3, Vector4,
+  InstancedMesh, LinearFilter, Matrix4, Mesh, Quaternion, RedFormat, RGBAFormat, Sphere, Vector3, Vector4,
 } from 'three';
+import { fetched, picture } from '../../../three/pictures.js';
 import { randomFrom } from '../../../three/random.js';
 import { AIR } from './air.js';
 import { drawHull } from './hull.js';
@@ -27,18 +28,6 @@ export async function loadSurfaces(base, { phone = false } = {}) {
     ...['metal', 'plates', 'rubble'].flatMap((name) => [picture(`${base}/${name}${small}.webp`, { colour: true }), picture(`${base}/${name}-relief${small}.webp`)]),
   ]);
   return { sky, gain, settings, metal, metalRelief, plates, platesRelief, rubble, rubbleRelief };
-}
-async function fetched(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return response;
-}
-async function picture(url, { colour = false, tiled = true } = {}) {
-  const image = await createImageBitmap(await (await fetched(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  return Object.assign(new Texture(image), {
-    colorSpace: colour ? SRGBColorSpace : NoColorSpace, flipY: false, wrapS: RepeatWrapping, wrapT: tiled ? RepeatWrapping : ClampToEdgeWrapping,
-    minFilter: tiled ? LinearMipmapLinearFilter : LinearFilter, generateMipmaps: tiled, anisotropy: tiled ? 8 : 1, needsUpdate: true,
-  });
 }
 
 /** plan: from createPlan(). rest(): called between the heavy steps, so that a running game doesn't stall. */

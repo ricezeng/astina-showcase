@@ -1,4 +1,5 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh } from 'three';
+import { createCover } from './cover.js';
 import { triangulate } from './delaunay.js';
 import { fbm, hash, noise, smoothstep } from './noise.js';
 import { BRIDGE, BUSH, CLIFF } from './road.js';
@@ -23,8 +24,8 @@ export function createLand(road) {
   markBridges(road, natural);
   const near = {};
   const height = (x, z) => carve(natural(x, z), road.nearest(x, z, REACH, near), road, x, z);
-  const mesh = terrain(road, height, shoreX);
-  return { mesh, height, natural, shoreX };
+  const { mesh, dress, update } = terrain(road, height, shoreX);
+  return { mesh, dress, update, height, natural, shoreX };
 }
 
 /** x of the water's edge for each z: east of the coast road, and set back in a cove under the bridge. */
@@ -209,9 +210,7 @@ function terrain(road, height, shoreX) {
   }
   const corners = triangulate(coords);
 
-  const positions = [];
-  const colours = [];
-  const colour = new Color();
+  const kept = [];
   for (let t = 0; t < corners.length; t += 3) {
     const [a, b, c] = [corners[t], corners[t + 1], corners[t + 2]];
     if (ys[a] < -4 && ys[b] < -4 && ys[c] < -4) continue; // deep under the sea
@@ -219,27 +218,62 @@ function terrain(road, height, shoreX) {
     const cz = (zs[a] + zs[b] + zs[c]) / 3;
     const near = road.nearest(cx, cz, 40, q);
     if (near && near.kind !== BRIDGE && Math.abs(near.d) < road.half - 0.02) continue; // the road itself
-    // Upward slope of the face, from its normal.
-    const ux = xs[b] - xs[a], uy = ys[b] - ys[a], uz = zs[b] - zs[a];
-    const vx = xs[c] - xs[a], vy = ys[c] - ys[a], vz = zs[c] - zs[a];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const up = Math.abs(ny) / Math.hypot(nx, ny, nz);
-    paint(colour, cx, (ys[a] + ys[b] + ys[c]) / 3, cz, up, shoreX(cz) - cx, near, road);
-    for (const i of [a, b, c]) {
-      positions.push(xs[i], ys[i], zs[i]);
-      colours.push(colour.r, colour.g, colour.b);
-    }
+    kept.push(a, b, c);
   }
+  const count = xs.length;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) positions.set([xs[i], ys[i], zs[i]], i * 3);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
-  geometry.computeVertexNormals();
+  geometry.setIndex(kept);
+  geometry.computeVertexNormals(); // smooth: neighbouring triangles share their corners
+
+  // What covers each corner, from how steep the land is there, how high, and what is near it.
+  const normals = geometry.attributes.normal;
+  const cover = new Float32Array(count * 4);
+  const vary = new Float32Array(count * 3);
+  const tint = new Float32Array(count * 3);
+  const colour = new Color();
+  for (let i = 0; i < count; i++) {
+    const [x, y, z] = [xs[i], ys[i], zs[i]];
+    const up = Math.abs(normals.getY(i));
+    const inland = shoreX(z) - x;
+    const near = road.nearest(x, z, 40, q);
+    paint(colour, x, y, z, up, inland, near, road);
+    tint.set([colour.r, colour.g, colour.b], i * 3);
+    covering(cover, i * 4, x, y, z, up, inland, near, road);
+    vary[i * 3] = fbm(x / 40, z / 40) * 2.4; // where the rock's beds lie
+    vary[i * 3 + 1] = 0.5 + 0.5 * noise(x / 23, z / 23); // patches: weathered rock, lusher scrub
+    // How thick the bush is: open along the road and in clearings, dense further off.
+    const off = near ? Math.abs(near.d) - road.half : 40;
+    vary[i * 3 + 2] = smoothstep(3, 16, off) * Math.min(1, 0.45 + 0.75 * smoothstep(-0.5, 0.4, noise(x / 61 + 3.1, z / 61)));
+  }
+  geometry.setAttribute('cover', new Float32BufferAttribute(cover, 4));
+  geometry.setAttribute('vary', new Float32BufferAttribute(vary, 3));
+  geometry.setAttribute('tint', new Float32BufferAttribute(tint, 3));
   geometry.computeBoundingSphere();
-  const mesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 }));
+  const { material, dress, update } = createCover();
+  const mesh = new Mesh(geometry, material);
   mesh.name = 'land';
   mesh.receiveShadow = true;
-  mesh.userData.points = xs.length;
-  return mesh;
+  mesh.userData.points = count;
+  return { mesh, dress, update };
+}
+
+/**
+ * How much of a corner is rock, scrub and grass, sand, and verge: out[at] to out[at + 3], adding
+ * up to 1. up: 1 where the land is level, 0 for a wall.
+ */
+function covering(out, at, x, y, z, up, inland, near, road) {
+  const patch = noise(x / 23, z / 23);
+  // Steep ground is bare rock, and so are the odd outcrops on the slopes.
+  const rock = Math.min(1, smoothstep(0.8, 0.55, up) + 0.6 * smoothstep(0.35, 0.75, patch) * smoothstep(0.95, 0.8, up));
+  const verge = near && near.kind !== BRIDGE ? (1 - rock) * smoothstep(road.half + VERGE + 1, road.half + VERGE + 0.2, Math.abs(near.d)) : 0;
+  const sand = (1 - rock - verge) * smoothstep(4, 2.4, y) * smoothstep(32, 20, inland);
+  out[at] = rock;
+  out[at + 1] = Math.max(0, 1 - rock - verge - sand);
+  out[at + 2] = sand;
+  out[at + 3] = verge;
 }
 
 /** Roughly how far each place is from the road, from a 50 m grid worked out once. */
@@ -288,7 +322,7 @@ const PALETTE = Object.fromEntries(
   }).map(([name, hex]) => [name, new Color(hex)]),
 );
 
-/** The colour of one face, by its height, steepness and what is near it. up: 1 for flat, 0 for a wall. */
+/** The colour of one place before its photos come, by its height, steepness and what is near it. up: 1 for flat, 0 for a wall. */
 function paint(colour, x, y, z, up, inland, near, road) {
   const n = noise(x / 23, z / 23);
   const jitter = 0.94 + 0.12 * hash(Math.round(x * 7), Math.round(z * 7));

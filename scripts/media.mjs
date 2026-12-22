@@ -61,7 +61,12 @@ async function processAll() {
   for (const step of steps) {
     const source = path.join(sourceDir, step.from);
     for (const { url, md5 } of step.downloads ?? []) if (!existsSync(downloaded(url))) await download(url, downloaded(url), md5);
-    if (!existsSync(source)) throw new Error(`"${step.id}" needs references/${step.from}, which doesn't exist.`);
+    if (!existsSync(source)) {
+      // An original that has gone (moved, or left off this computer) keeps what was made from it.
+      if (!step.outputs().every((f) => existsSync(path.join(outDir, f)))) throw new Error(`"${step.id}" needs references/${step.from}, which doesn't exist.`);
+      console.log(`  ${step.id}: kept as it was, as references/${step.from} isn't there`);
+      continue;
+    }
 
     const { size, mtimeMs } = await stat(source);
     const fingerprint = createHash('sha1').update(JSON.stringify([step.inputs, size, mtimeMs])).digest('hex');
@@ -138,7 +143,7 @@ function allSteps() {
       manifest.places[job.out] = { files: files.map((ending) => `${job.out}${ending}`), credit: job.credit };
     },
   });
-  for (const job of config.skies ?? []) free(job, [{ url: job.download, md5: job.md5 }], 'sky 1', processSky);
+  for (const job of config.skies ?? []) free(job, [{ url: job.download, md5: job.md5 }], 'sky 4', processSky);
   for (const job of config.surfaces ?? []) free(job, [job.colour, job.bumps, job.rough], 'surface 1', processSurface);
   return steps;
 }

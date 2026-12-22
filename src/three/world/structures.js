@@ -2,19 +2,23 @@ import {
   BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { breathe } from './air.js';
+import { SURFACE } from './cover.js';
 import { BRIDGE, BUSH, CLIFF } from './road.js';
 
 // What is built along the road: the bridge with its piers, footpath, barriers and
-// railing, guardrails where the ground falls away, and guide posts in the bush.
+// railing, guardrails where the ground falls away, and guide posts in the bush. The concrete
+// is a photo (see pictures.js), laid on from all three sides.
 
 const CONCRETE = { color: '#bdb7ab', roughness: 0.85, flatShading: true };
 const STEEL = { color: '#a9afb4', roughness: 0.45, metalness: 0.55 };
 
 export function createStructures(road, land) {
   const parts = [];
-  const concrete = new MeshStandardMaterial(CONCRETE);
-  const darkConcrete = new MeshStandardMaterial({ ...CONCRETE, color: '#9d978c' });
-  const steel = new MeshStandardMaterial(STEEL);
+  const surface = { concrete: { value: null }, concreteRelief: { value: null }, textured: { value: 0 } };
+  const concrete = cast(CONCRETE, surface);
+  const darkConcrete = cast({ ...CONCRETE, color: '#9d978c' }, surface);
+  const steel = breathe(new MeshStandardMaterial(STEEL));
   const h = road.half;
 
   for (const [from, to] of spans(road, (i) => road.kind[i] === BRIDGE)) {
@@ -48,7 +52,49 @@ export function createStructures(road, land) {
     }
   }
   parts.push(guidePosts(road, guarded));
-  return { parts: parts.filter(Boolean), edges: edges(road, guarded) };
+
+  /** surfaces: from pictures.js. The photo fades in over a second. */
+  function dress(surfaces) {
+    surface.concrete.value = surfaces.concrete.colour;
+    surface.concreteRelief.value = surfaces.concrete.relief;
+    const start = performance.now();
+    const fade = () => {
+      surface.textured.value = Math.min(1, (performance.now() - start) / 1000);
+      if (surface.textured.value < 1) requestAnimationFrame(fade);
+    };
+    fade();
+  }
+  return { parts: parts.filter(Boolean), edges: edges(road, guarded), dress };
+}
+
+/** Concrete of this colour, with the photo's stains and pits on it once it has come. */
+function cast(settings, surface) {
+  const material = new MeshStandardMaterial(settings);
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, surface);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D concrete, concreteRelief; uniform float textured; varying vec3 vPlace;
+        ${SURFACE}`)
+      .replace(
+        '#include <map_fragment>',
+        `vec3 facing = normalize(cross(dFdx(vPlace), dFdy(vPlace)));
+        vec3 castNormal = facing; float castRough = roughness;
+        if (textured > 0.0) {
+          Seen poured = sides(concrete, concreteRelief, vPlace / 2.0, facing);
+          diffuseColor.rgb *= mix(vec3(1.0), poured.colour / vec3(0.193, 0.163, 0.108), 0.75 * textured);
+          castNormal = normalize(mix(facing, poured.normal, textured));
+          castRough = mix(roughness, 0.62 + 0.4 * poured.rough, textured);
+        }`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = castRough;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(mat3(viewMatrix) * castNormal);');
+  };
+  material.customProgramCacheKey = () => 'concrete';
+  return breathe(material);
 }
 
 /**
@@ -239,9 +285,9 @@ function guidePosts(road, guarded) {
   const group = new Object3D();
   group.name = 'guide posts';
   group.add(
-    instanced(post, new MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.6 }), posts, 'posts'),
-    instanced(reflector, new MeshStandardMaterial({ color: '#c1121c', emissive: '#5a0a0e', roughness: 0.3 }), reflectors.red, 'red reflectors') ?? new Object3D(),
-    instanced(reflector, new MeshStandardMaterial({ color: '#f4f4ee', emissive: '#4a4a46', roughness: 0.3 }), reflectors.white, 'white reflectors') ?? new Object3D(),
+    instanced(post, breathe(new MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.6 })), posts, 'posts'),
+    instanced(reflector, breathe(new MeshStandardMaterial({ color: '#c1121c', emissive: '#5a0a0e', roughness: 0.3 })), reflectors.red, 'red reflectors') ?? new Object3D(),
+    instanced(reflector, breathe(new MeshStandardMaterial({ color: '#f4f4ee', emissive: '#4a4a46', roughness: 0.3 })), reflectors.white, 'white reflectors') ?? new Object3D(),
   );
   return group;
 }

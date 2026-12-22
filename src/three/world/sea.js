@@ -1,12 +1,13 @@
 import { Mesh, PlaneGeometry, ShaderMaterial } from 'three';
+import { AIR, THROUGH } from './air.js';
 import { LIGHT, SKY_COLOUR, skyUniforms } from './sky.js';
 
 // The sea: flat, with small waves drawn in its shading only. It mirrors the sky, more so
-// at a glancing angle, and catches the sun.
+// at a glancing angle, and catches the sun. Far out it fades into the haze, as the land does.
 
 export function createSea() {
   const material = new ShaderMaterial({
-    uniforms: { ...skyUniforms(), time: { value: 0 }, deep: { value: LIGHT.sea }, haze: { value: LIGHT.haze } },
+    uniforms: { ...skyUniforms(), ...AIR, time: { value: 0 }, deep: { value: LIGHT.sea } },
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
       void main() {
@@ -19,8 +20,8 @@ export function createSea() {
       varying vec3 vWorld;
       uniform float time;
       uniform vec3 deep;
-      uniform float haze;
       ${SKY_COLOUR}
+      ${THROUGH}
       // How one train of waves tilts the surface.
       vec2 wave(vec2 place, vec2 heading, float frequency, float speed, float height) {
         return normalize(heading) * cos(dot(place, normalize(heading)) * frequency + time * speed) * frequency * height;
@@ -44,10 +45,15 @@ export function createSea() {
         float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(normal, view), 0.0), 5.0);
         vec3 mirrored = reflect(-view, normal);
         mirrored.y = abs(mirrored.y);
-        vec3 body = deep * (0.55 + 0.45 * max(dot(normal, sunDirection), 0.0));
-        vec3 colour = mix(body, skyColour(mirrored, 0.0), fresnel);
+        vec3 body = deep * (0.7 + 0.6 * max(dot(normal, sunDirection), 0.0));
+        // The sun itself is left out of the mirrored sky (it would be thousands of times too bright
+        // for the picture) and comes back as a glint whose spread the waves set.
+        // Far off, the waves are too small to see but still blur what the sea mirrors: the blurred
+        // sky that the air is made from (see air.js) takes over.
+        vec3 sky = mix(min(skyColour(mirrored, 0.0), vec3(6.0)), airColour(mirrored), smoothstep(40.0, 700.0, distance));
+        vec3 colour = mix(body, sky, fresnel);
         colour += sunColour * pow(max(dot(mirrored, sunDirection), 0.0), 700.0) * 12.0;
-        colour = mix(colour, horizon, 1.0 - exp(-haze * haze * distance * distance));
+        colour = through(colour, vWorld);
         gl_FragColor = vec4(colour, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

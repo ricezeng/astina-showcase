@@ -68,6 +68,12 @@
       "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/belfast_sunset_puresky_4k.hdr",
       "md5": "52d2339c16069a2aaa7fd37a320d8495",
       "credit": "Belfast Sunset (Pure Sky) by Greg Zaal, Dimitrios Savva and Jarod Guest, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/sky",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
+      "md5": "816340c969d2e60d659051d13ac3c4dc",
+      "credit": "Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0"
     }
   ],
   "surfaces": [
@@ -91,6 +97,48 @@
       "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_nor_gl_1k.jpg", "md5": "0fabaf2cb4a0c68528635ac1443915e2" },
       "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_debris/concrete_debris_arm_1k.jpg", "md5": "b44c54a9b2f0f7e38436a96123c32c64" },
       "credit": "Concrete Debris by Amal Kumar, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/rock",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg", "md5": "e4c34abb1aad5befe12754fad507147a" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg", "md5": "cbd30858439ece391480c5e67e09de89" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_arm_1k.jpg", "md5": "351c58daba868568fb5a191194aa5302" },
+      "credit": "Rock Face 03 by Dario Barresi and Rico Cilliers, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/hills",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_02/rocky_terrain_02_diff_1k.jpg", "md5": "cf604d3868398a6a996cb5ba330dd3ab" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_02/rocky_terrain_02_nor_gl_1k.jpg", "md5": "c1636176f0fa8eb9b924ebdecd47ddfd" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_02/rocky_terrain_02_arm_1k.jpg", "md5": "04ce14025d95d31da8367f265dcf66b4" },
+      "credit": "Rocky Terrain 02 by Amal Kumar, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/grass",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_diff_1k.jpg", "md5": "48cebe95af233211c9469a9bfe2f42f2" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_nor_gl_1k.jpg", "md5": "aa04d930b6af2bd7e3252e31776822bd" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_arm_1k.jpg", "md5": "707c614eee91685bebb8af64cb74dc08" },
+      "credit": "Grass Path 2 by Rob Tuytel, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/sand",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_diff_1k.jpg", "md5": "a1e243fc8635806381505c7dc44b192a" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_nor_gl_1k.jpg", "md5": "38bbe6863249a3d20d8417c9db207780" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_01/coast_sand_01_arm_1k.jpg", "md5": "f044891a328d284c9e7cd46da12fa45d" },
+      "credit": "Coast Sand 01 by Rob Tuytel, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/asphalt",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg", "md5": "fa19772d4817754c3efab708c651f5a8" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg", "md5": "338da8de636ea36133170578cac82e8e" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_arm_1k.jpg", "md5": "33820445f43af5e5ee484674b6939271" },
+      "credit": "Asphalt 02 by Rob Tuytel, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/concrete",
+      "colour": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_diff_1k.jpg", "md5": "1cfee53d2f82fa59726ab7ae6a2e8c09" },
+      "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_nor_gl_1k.jpg", "md5": "c2065fd81f571f4e39163ea5661128fb" },
+      "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_arm_1k.jpg", "md5": "5995ee8efda4e7966a277b3d9049eb2b" },
+      "credit": "Concrete Floor 02 by Rob Tuytel, Poly Haven, CC0"
     }
   ],
   "videos": [

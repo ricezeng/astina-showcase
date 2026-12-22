@@ -274,6 +274,7 @@
           "pattern": "^models/[^/]+\\.glb$",
           "description": "A lighter copy of the 3D car, in public/models. See scripts/model/README.md."
         },
+        "coast": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The folder in public/media with the photographed sky and surfaces of the coast, made by npm run media. Without it the coast is drawn from numbers only." },
         "eye": { "$ref": "#/definitions/point", "description": "The driver's eyes, for the view from the seat" },
         "keys": { "$ref": "#/definitions/text", "description": "How to drive with a keyboard" },
         "touch": { "$ref": "#/definitions/text", "description": "How to drive on a touch screen" },
