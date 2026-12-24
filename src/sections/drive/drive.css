@@ -375,11 +375,34 @@
 }
 
 [data-place='road'] .drive-tool[data-tool='road'],
+[data-place='battle'] .drive-tool[data-tool='garage'],
+[data-place='battle'] .drive-garage,
 [data-shape='robot'] .drive-tool:is([data-tool='camera'], [data-tool='reset'], [data-tool='garage']),
 [data-shape='robot'] :is(.drive-hud, .drive-touch, .drive-garage),
 [data-shape='robot'] .drive-hint:not(.robot-hint),
-[data-shape='car'] :is(.robot-hint, .robot-touch) {
+[data-shape='car'] .robot-hint,
+[data-shape='car']:not([data-flying]) .robot-touch {
   display: none;
+}
+
+/* The wings: their button only in the battlefield, as a car. In the air the car has the robot's
+   controls, and its hint for flying; on the ground there, the hint for taking off. */
+:is([data-place='road'], [data-shape='robot']) .drive-tool[data-tool='wings'],
+[data-flying] .drive-tool:is([data-tool='camera'], [data-tool='reset'], [data-tool='garage']),
+[data-flying] :is(.drive-hud, .drive-touch, .drive-garage),
+.drive-stage:not([data-flying]) .flying-hint,
+[data-flying] .drive-hint:not(.flying-hint),
+.drive-stage:not([data-place='battle'][data-shape='car']) .wings-hint,
+[data-place='battle'][data-shape='car']:not([data-flying]) .drive-hint:not(.wings-hint) {
+  display: none;
+}
+
+.drive-tool[data-tool='wings'] {
+  transition: background 0.2s;
+}
+
+[data-flying] .drive-tool[data-tool='wings'] {
+  background: color-mix(in srgb, #ff7a2a 36%, var(--background));
 }
 
 .robot-touch {
@@ -516,7 +539,7 @@
   scale: 0.75;
 }
 
-[data-shape='car'] .battle-sight {
+[data-shape='car']:not([data-flying]) .battle-sight {
   display: none;
 }
 
@@ -733,7 +756,36 @@
   }
 }
 
-[data-shape='car'] :is(.battle-arms, .battle-lock) {
+[data-shape='car']:not([data-flying]) :is(.battle-arms, .battle-lock) {
+  display: none;
+}
+
+/* From the air: a ring on the ground where a bomb would come down. */
+.battle-drop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.875rem 0 0 -0.875rem;
+  border: 2px dashed #ffb03d;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 2px #000);
+}
+
+.battle-drop::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #ffb03d;
+}
+
+.battle-drop[hidden] {
   display: none;
 }
 

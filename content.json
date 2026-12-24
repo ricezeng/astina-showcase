@@ -162,14 +162,14 @@
   "drive": {
     "nav": "Drive",
     "title": "Take it for a drive",
-    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield held by hostile machines.",
+    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield held by hostile machines. There the car can also put out wings and fly.",
     "poster": "drive/road",
     "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
     "model": "models/astina-light.glb",
     "coast": "coast",
     "eye": [-0.35, 1.15, -0.25],
-    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road. G opens the garage, and T turns the car into a robot. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
-    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. The spanner opens the garage, and Transform turns the car into a robot. With a manual gearbox, buttons for the gears and the clutch appear.",
+    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road. G opens the garage, and T turns the car into a robot. In the battlefield, V puts out wings. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
+    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. The spanner opens the garage, and Transform turns the car into a robot. In the battlefield, Wings makes it fly. With a manual gearbox, buttons for the gears and the clutch appear.",
     "hint": {
       "keys": "Arrow keys or WASD to drive, Space for the handbrake, G for gearbox and mods, T to transform",
       "touch": "Slide on the left to steer. The spanner opens gearbox and mods."
@@ -179,6 +179,16 @@
       "hint": {
         "keys": "WASD to run, the mouse or arrow keys to look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and hold it to fly. The wheel, Q and E or 1 to 3 change weapons: gun, missiles that lock on, and a grenade launcher. When the nuke is ready, hold fire with the launcher. T turns it back into the car.",
         "touch": "Run with your left thumb, look with your right, and hold Fire to shoot. The weapon button changes weapons; when the nuke is ready, hold Fire with the launcher."
+      },
+      "wings": {
+        "hint": {
+          "keys": "V puts out wings, and the car takes off. T turns it into the robot.",
+          "touch": "The plane button puts out wings, and the car takes off."
+        },
+        "flying": {
+          "keys": "It flies where you look: the mouse or arrow keys. W and S for speed, A and D to turn, Shift to boost, Space to roll. The left button or F fires; with the launcher it drops bombs, or the nuke when it is ready and you hold fire. V lands, and T turns it into the robot in the air.",
+          "touch": "It flies where you look: drag with your right thumb. The left one turns and sets the speed. Hold Fire to shoot; with the launcher it drops bombs, or the nuke when it is ready. Land brings it down."
+        }
       }
     },
     "car": {
@@ -327,6 +337,9 @@
     "transform": "Transform",
     "transformWait": "Getting ready to transform…",
     "backToRoad": "Back to the road",
+    "wings": "Wings",
+    "land": "Land",
+    "roll": "Roll",
     "jump": "Jump",
     "skate": "Skate",
     "fire": "Fire",

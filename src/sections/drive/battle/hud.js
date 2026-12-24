@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 
 // What the robot's pilot sees on the glass: where it aims, how much armour is left, how many
 // machines have fallen, red at the edges when it is hit, which weapon is in hand, what the
-// missiles are locked on to, how ready the nuke is, and white all over when it goes off.
+// missiles are locked on to, how ready the nuke is, and white all over when it goes off. From the
+// flying car, also where a bomb would come down.
 
 export function createHud(root) {
   const hud = root.querySelector('.battle-hud');
@@ -11,10 +12,11 @@ export function createHud(root) {
   const count = hud?.querySelector('.battle-count b');
   const message = root.querySelector('.battle-message');
   const brackets = [...(hud?.querySelectorAll('.battle-lock') ?? [])];
+  const pipper = hud?.querySelector('.battle-drop');
   const nuke = hud?.querySelector('.battle-nuke');
   const button = root.querySelector('[data-robot="weapon"]');
   const names = Object.fromEntries([...(hud?.querySelectorAll('[data-arm]') ?? [])].map((arm) => [arm.dataset.arm, arm.dataset.name]));
-  const shown = { armour: -1, count: -1, hurt: -1, aiming: false, down: false, nuke: -1, ready: false, charge: -1, flash: -1, locks: [] };
+  const shown = { armour: -1, count: -1, hurt: -1, aiming: false, down: false, nuke: -1, ready: false, charge: -1, flash: -1, locks: [], drop: '' };
   const size = { width: 0, height: 0 };
   const seen = new Vector3();
   let hurt = 0;
@@ -23,9 +25,10 @@ export function createHud(root) {
   /**
    * armour: 0 to 1. destroyed: how many. aiming, down: true or false. arms: the weapons' state
    * (see arsenal.js), or null when they can't be used. marks: up to four places in the world that
-   * the missiles are locked on to, or null. camera: to find them on the screen. flash: 0 to 1.
+   * the missiles are locked on to, or null. drop: where a bomb would come down, or null. camera:
+   * to find them on the screen. flash: 0 to 1.
    */
-  function update(seconds, { armour, destroyed, aiming, down, arms = null, marks = [], camera = null, flash = 0 }) {
+  function update(seconds, { armour, destroyed, aiming, down, arms = null, marks = [], drop = null, camera = null, flash = 0 }) {
     if (!hud) return;
     hurt *= Math.exp(-seconds * 2.4);
     set('hurt', hurt < 0.01 ? 0 : Math.round(hurt * 100) / 100, hud);
@@ -63,6 +66,20 @@ export function createHud(root) {
         brackets[i].style.scale = 1 + Number(more) * 0.35;
       }
     }
+    falls(drop, camera);
+  }
+
+  /** A ring where a bomb would come down, if that is on the screen. */
+  function falls(at, camera) {
+    let place = '';
+    if (at && camera) {
+      seen.copy(at).project(camera);
+      if (seen.z < 1 && Math.abs(seen.x) < 1.1 && Math.abs(seen.y) < 1.1) place = `${Math.round(((seen.x + 1) / 2) * size.width)}px ${Math.round(((1 - seen.y) / 2) * size.height)}px`;
+    }
+    if (place === shown.drop || !pipper) return;
+    shown.drop = place;
+    pipper.hidden = !place;
+    if (place) pipper.style.translate = place;
   }
 
   /** A custom property, set only when it has changed. */

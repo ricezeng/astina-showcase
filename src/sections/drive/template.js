@@ -44,8 +44,8 @@ export function driveStage({ drive, viewer, labels }, media) {
     </div>
     ${robot && html`<div class="robot-touch" aria-hidden="true">
       <div class="robot-stick"><span class="robot-ring"><span class="robot-knob"></span></span></div>
-      <button class="robot-button" type="button" tabindex="-1" data-robot="jump">${labels.jump}</button>
-      <button class="robot-button" type="button" tabindex="-1" data-robot="fast">${labels.skate}</button>
+      <button class="robot-button" type="button" tabindex="-1" data-robot="jump" data-fly="${labels.roll}">${labels.jump}</button>
+      <button class="robot-button" type="button" tabindex="-1" data-robot="fast" data-fly="${labels.boost}">${labels.skate}</button>
       <button class="robot-button robot-weapon" type="button" tabindex="-1" data-robot="weapon">${labels.gun}</button>
       <button class="robot-button robot-fire" type="button" tabindex="-1" data-robot="fire">${labels.fire}</button>
     </div>
@@ -54,6 +54,7 @@ export function driveStage({ drive, viewer, labels }, media) {
       <span class="battle-flash"></span>
       <span class="battle-sight"><span class="battle-mark"></span></span>
       ${[0, 1, 2, 3].map(() => html`<span class="battle-lock" hidden></span>`)}
+      <span class="battle-drop" hidden></span>
       <div class="battle-armour"><span>${labels.armour}</span><span class="battle-bar"><span></span></span></div>
       <p class="battle-count">${labels.destroyed} <b>0</b></p>
       <div class="battle-arms">
@@ -64,6 +65,8 @@ export function driveStage({ drive, viewer, labels }, media) {
     <p class="battle-message" role="status" data-down="${labels.repairing}"></p>`}
     ${hint('drive-hint', drive.hint ?? drive)}
     ${robot && hint('drive-hint robot-hint', robot.hint)}
+    ${robot?.wings && hint('drive-hint wings-hint', robot.wings.hint)}
+    ${robot?.wings && hint('drive-hint flying-hint', robot.wings.flying)}
     <p class="drive-message" role="status" data-stalled="${labels.stalled}" data-wait="${labels.transformWait}"></p>
     <div class="drive-tools">
       <button class="drive-tool" type="button" data-tool="camera" aria-pressed="false" title="${labels.camera}" aria-label="${labels.camera}">${icons.camera}</button>
@@ -71,6 +74,7 @@ export function driveStage({ drive, viewer, labels }, media) {
       <button class="drive-tool" type="button" data-tool="reset" title="${labels.reset}" aria-label="${labels.reset}">${icons.reset}</button>
       <button class="drive-tool" type="button" data-tool="garage" aria-expanded="false" aria-controls="drive-garage" title="${labels.garage}" aria-label="${labels.garage}">${icons.garage}</button>
       ${robot && html`<button class="drive-tool drive-tool-wide" type="button" data-tool="robot">${icons.robot}<span class="drive-tool-label">${labels.transform}</span></button>
+      ${robot.wings && html`<button class="drive-tool drive-tool-wide" type="button" data-tool="wings">${icons.wings}<span class="drive-tool-label" data-fly="${labels.land}">${labels.wings}</span></button>`}
       <button class="drive-tool drive-tool-wide" type="button" data-tool="road">${icons.road}<span class="drive-tool-label">${labels.backToRoad}</span></button>`}
     </div>
     ${garage(drive, labels)}
@@ -134,5 +138,6 @@ const icons = {
   reset: icon(html`<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" />`),
   robot: icon(html`<path d="M12 3.5v3M6 10.5l2.5-4h7l2.5 4V17l-3.5 3.5h-5L6 17zM8.5 11.5h7v2.5h-7zM3.5 11v4M20.5 11v4" />`),
   road: icon(html`<path d="M5 20 9.5 4.5M19 20 14.5 4.5M12 5.5V8M12 11v2.5M12 16.5v3" />`),
+  wings: icon(html`<path d="M12 3.5c-.8 0-1.2 1-1.2 2.2v4.1L3.5 14v1.7l7.3-2.1v3.9l-2 1.6v1.2l3.2-.9 3.2.9v-1.2l-2-1.6v-3.9l7.3 2.1V14l-7.3-4.2V5.7c0-1.2-.4-2.2-1.2-2.2z" />`),
   garage: icon(html`<path d="M14.6 6.4a4.2 4.2 0 0 0-5.5 5.3l-5 5a1.9 1.9 0 0 0 2.7 2.7l5-5a4.2 4.2 0 0 0 5.3-5.5l-2.6 2.6-2.3-.6-.6-2.3z" />`),
 };

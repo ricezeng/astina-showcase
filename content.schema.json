@@ -297,6 +297,28 @@
               "required": ["keys", "touch"],
               "description": "How to move the robot, shown for a few seconds once it stands",
               "properties": { "keys": { "$ref": "#/definitions/text" }, "touch": { "$ref": "#/definitions/text" } }
+            },
+            "wings": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["hint", "flying"],
+              "description": "In the battlefield the car can put out wings and fly: see src/sections/drive/battle/wings.js, which fits them to this car's sills. Leave this out for a car without them.",
+              "properties": {
+                "hint": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["keys", "touch"],
+                  "description": "How to take off, shown while the car is on the ground in the battlefield",
+                  "properties": { "keys": { "$ref": "#/definitions/text" }, "touch": { "$ref": "#/definitions/text" } }
+                },
+                "flying": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["keys", "touch"],
+                  "description": "How to fly, shown once it is in the air",
+                  "properties": { "keys": { "$ref": "#/definitions/text" }, "touch": { "$ref": "#/definitions/text" } }
+                }
+              }
             }
           }
         },
@@ -490,6 +512,9 @@
         "transform": { "$ref": "#/definitions/text", "description": "The button that turns the car into a robot, and back" },
         "transformWait": { "$ref": "#/definitions/text", "description": "Shown while the robot is still being built" },
         "backToRoad": { "$ref": "#/definitions/text", "description": "The button that leaves the battlefield" },
+        "wings": { "$ref": "#/definitions/text", "description": "The button that puts out the car's wings in the battlefield, and in the air brings it down" },
+        "land": { "$ref": "#/definitions/text" },
+        "roll": { "$ref": "#/definitions/text", "description": "In the air, on the robot's jump button" },
         "jump": { "$ref": "#/definitions/text", "description": "The robot's buttons on a touch screen" },
         "skate": { "$ref": "#/definitions/text" },
         "fire": { "$ref": "#/definitions/text" },

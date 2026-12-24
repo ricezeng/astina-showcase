@@ -88,7 +88,7 @@ export async function createGame(root, { onProgress }) {
   let fightSound = null; // the robot's and the battle's, made once there is sound and its file has come
   let createFightSound = null;
   const heard = (name) => (...args) => fightSound?.[name](...args);
-  const hearing = Object.fromEntries(['Step', 'Land', 'Jump', 'Shoot', 'Blast', 'Hurt', 'Down', 'FoeShot', 'FoeStep', 'Struck', 'Change', 'Cross', 'Lock', 'Switch', 'Shock'].map((name) => [`on${name}`, heard(name[0].toLowerCase() + name.slice(1))]));
+  const hearing = Object.fromEntries(['Step', 'Land', 'Jump', 'Shoot', 'Blast', 'Hurt', 'Down', 'FoeShot', 'FoeStep', 'Struck', 'Change', 'Cross', 'Lock', 'Switch', 'Shock', 'Wings'].map((name) => [`on${name}`, heard(name[0].toLowerCase() + name.slice(1))]));
   function listen() {
     if (sound && createFightSound) fightSound ??= createFightSound(sound, bank, camera);
   }
@@ -119,8 +119,9 @@ export async function createGame(root, { onProgress }) {
     onCamera: switchView,
     onMute: mute,
     onReset: reset,
-    onGarage: () => garage.open(),
+    onGarage: () => battle?.place !== 'battle' && garage.open(), // not among the machines
     onTransform: transform,
+    onWings: () => battle?.fly(),
     onShift: (way) => handling.shift(way),
     onSelect: (gear) => handling.select(gear),
     onUse,
@@ -130,6 +131,7 @@ export async function createGame(root, { onProgress }) {
   tools.reset?.addEventListener('click', reset);
   tools.robot?.addEventListener('click', transform);
   tools.road?.addEventListener('click', () => battle?.leave());
+  tools.wings?.addEventListener('click', () => battle?.fly());
 
   function reset() {
     handling.reset(state.s);
@@ -195,13 +197,14 @@ export async function createGame(root, { onProgress }) {
     build();
   }
 
-  /** Keys and thumbs move either the car or the robot. */
+  /** Keys and thumbs move either the car, or the robot and the car in the air. */
   function onShape(shape) {
-    controls.listen(Boolean(loop) && shape === 'car');
+    controls.listen(Boolean(loop) && shape === 'car' && !battle?.flying);
     root.classList.remove('is-touched'); // other hints
   }
-  function onPlace() {
+  function onPlace(place) {
     Object.assign(pace, { times: [], settled: false });
+    if (place === 'battle') garage.open(false); // the mods are for the coast; the wings take its place
   }
 
   // ---------------------------------------------------------------- once for each frame
@@ -228,11 +231,11 @@ export async function createGame(root, { onProgress }) {
       world.follow(rig.group.position);
       if (time > AHEAD && data.battle && !building && !navigator.connection?.saveData) build();
     }
-    const driving = battle?.shape !== 'robot';
+    const driving = battle?.shape !== 'robot' && !battle?.flying;
     dials.update(state, seconds);
     say(eager ? message.dataset.wait : driving && state.stalled ? message.dataset.stalled : '');
     needles.value.set(dials.needles.rpm, dials.needles.speed);
-    if (driving) rig.light(seconds, camera);
+    if (battle?.shape !== 'robot') rig.light(seconds, camera);
     effects.update(seconds);
     world.update(time);
     sound?.update(driving ? state : RESTING, { inside: view.inside, away: battle?.place === 'battle' });
@@ -315,7 +318,7 @@ export async function createGame(root, { onProgress }) {
     previous = 0;
     loop = requestAnimationFrame(frame);
     onShape(battle?.shape ?? 'car');
-    battle?.hands.listen(battle.shape === 'robot' && !battle.busy);
+    battle?.hands.listen((battle.shape === 'robot' || battle.flying) && !battle.busy);
     sound?.resume();
   }
 

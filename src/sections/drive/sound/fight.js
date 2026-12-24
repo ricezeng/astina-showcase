@@ -89,8 +89,32 @@ export function createFightSound(sound, bank, camera) {
     own('lock', { gain: 0.9, rate: up ? 1 : 1.1, delay: long * 0.94, echo: 0.4 });
   }
 
+  /**
+   * The car's wings. what: 'out' and 'in' as they slide, 'off' as it takes off, 'landing' and
+   * 'climbing' as it is told to land or not, 'down' as its wheels touch the street.
+   */
+  function wings(what) {
+    const side = () => 0.5 * (Math.random() - 0.5);
+    if (what === 'out' || what === 'in') {
+      const out = what === 'out';
+      const long = out ? 1.1 : 0.75; // as in battle/wings.js
+      own('latch', { gain: 0.6, rate: vary(0.1) });
+      own('whir', { gain: 0.55, rate: (out ? 1.15 : 1.3) * vary(0.08), delay: 0.04 });
+      for (let k = 0; k < 3; k++) own('slide', { gain: 0.45 + 0.25 * Math.random(), rate: 1.2 * vary(0.12), delay: long * (0.1 + 0.27 * k), pan: side() });
+      own('lock', { gain: 0.7, rate: out ? 1.2 : 1.3, delay: long * 0.95, echo: 0.35 });
+    } else if (what === 'off') {
+      own('whoosh', { gain: 0.9, rate: 0.8, echo: 0.4 });
+      own('jump', { gain: 0.8, rate: 0.85 });
+    } else if (what === 'landing' || what === 'climbing') own('beep', { gain: 0.4, rate: what === 'landing' ? 0.8 : 1.1, echo: 0.05 });
+    else if (what === 'down') {
+      own('land', { gain: 0.55, rate: 1.2 * vary(0.05), echo: 0.4 });
+      wings('in'); // and they fold away
+    }
+  }
+
   const on = {
     change,
+    wings,
     /** A foot of the robot comes down. strength: 3 and more for the stomp that ends the coast. */
     step(at, strength) {
       if (strength >= 3) own('wave', { gain: 1, echo: 0.5 });
@@ -156,9 +180,13 @@ export function createFightSound(sound, bank, camera) {
     ease(exhaust.gain, inCity ? 0.2 : 0, 1.2);
     sound.set('ruins', inCity ? 0.5 : 0, 1, 1.4);
     const robot = battle?.shape === 'robot' && battle.change >= 1 && !(battle.fight.down > 0);
+    const plane = Boolean(battle?.flying);
     const body = battle?.pilot.body;
     if (!robot || !body) {
-      for (const name of ['jets', 'wheels', 'motors', 'spin', 'charge']) sound.set(name, 0, 1, 0.1);
+      for (const name of ['wheels', 'motors']) sound.set(name, 0, 1, 0.1); // the gun's spin and the charge are below
+      // The car's jets, deeper than the robot's, and louder with the boost.
+      const thrust = plane ? battle.wings.thrust : 0;
+      sound.set('jets', Math.min(1.4, 0.55 * thrust + 0.15 * thrust * thrust), 0.62 + 0.22 * thrust, 0.08);
       heading = null;
     } else {
       const speed = Math.hypot(body.vx, body.vz);
@@ -174,7 +202,7 @@ export function createFightSound(sound, bank, camera) {
       sound.set('motors', 0.32 * effort, 0.8 + 0.5 * effort, 0.08);
     }
     // The gun's barrels as they turn, and the nuke as it charges.
-    const arms = robot && inCity ? battle.arsenal?.state : null;
+    const arms = (robot || plane) && inCity ? battle.arsenal?.state : null;
     const spin = arms?.weapon === 'gun' ? arms.spin : 0;
     sound.set('spin', 0.45 * Math.min(1, spin * 3), 0.6 + 0.7 * spin, 0.05);
     sound.set('charge', arms?.charge > 0.2 ? 0.35 + 0.25 * arms.charge : 0, 0.55 + 1.1 * (arms?.charge ?? 0), 0.04); // not for a tap

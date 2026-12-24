@@ -6,7 +6,8 @@ import { KINDS } from './foes.js';
 
 // The Astina's weapons in the battle: a rotary gun, missiles that find what they were locked on
 // to, and a grenade launcher whose charged shot is a nuke. The robot fires them from its forearms
-// and shoulders, the flying car from under its wings. The gun's bolts are shots (shots.js).
+// and shoulders; the flying car fires the gun and the missiles from its wings, and drops bombs
+// and the nuke from underneath. The gun's bolts are shots (shots.js).
 // Missiles, grenades and the nuke are rounds, which fly here and burst with blasts.js; the nuke's
 // own blast is nuke.js.
 
@@ -21,6 +22,8 @@ const MISSILE = { salvo: 4, apart: 0.09, reload: 2.1, damage: 65, splash: 7, sta
 /** What missiles lock on to: one more every so often, near enough the sight and close enough. Locks are kept a little further out. */
 const LOCK = { every: 0.18, cone: 0.16, keep: 0.5, range: 340, most: 4 };
 const GRENADE = { speed: 64, every: 0.36, damage: 85, splash: 10 };
+const DROP = 3; // m/s down, as a bomb leaves the flying car
+const DRAG = 0.3; // how much of a dropped bomb's speed forward the air takes, each second, so that it falls behind
 /**
  * The nuke: how ready it is at first, the seconds of fighting it takes to be ready, how much each
  * machine destroyed brings it on, and how long fire is held to launch it. It leaves slowly, climbs
@@ -35,13 +38,18 @@ const PAINT = { [FINISH.armour]: { color: '#cfcac0', wear: 0.25 }, [FINISH.accen
 const { clamp, lerp } = MathUtils;
 const any = (most) => (Math.random() - 0.5) * 2 * most;
 
-/** A missile, a metre and a bit long, its nose to +z. */
-function missileShape() {
-  const k = createKit({ tile: 0.6 });
+/** A missile in the kit k, along +z, its nose forward: 1.2 metres long. */
+export function missileInto(k) {
   const { armour, accent, dark, glow, chrome } = FINISH;
   k.turned([[0, -0.6], [0.04, -0.6], [0.058, -0.57], [0.068, -0.5], [0.068, 0.12], [0.068, 0.3], [0.062, 0.42], [0.045, 0.52], [0.022, 0.58], [0, 0.6]], { turn: [90, 0, 0], sides: 12, finishes: [glow, dark, dark, armour, accent, armour, armour, chrome, chrome] });
   for (let i = 0; i < 4; i++) k.within({ turn: [0, 0, 45 + i * 90] }, () => k.block([0.006, 0.12, 0.16], { at: [0, 0.11, -0.44], bevel: 0.002, taper: [1, 0.6], finish: dark }));
   for (let i = 0; i < 4; i++) k.within({ turn: [0, 0, 45 + i * 90] }, () => k.block([0.004, 0.05, 0.08], { at: [0, 0.085, 0.2], bevel: 0.0015, finish: dark }));
+}
+
+/** One on its own, for the rounds in flight. */
+function missileShape() {
+  const k = createKit({ tile: 0.6 });
+  missileInto(k);
   return k.build();
 }
 
@@ -78,7 +86,9 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
   };
   const rounds = Array.from({ length: MOST }, () => ({ live: false, kind: 'missile', at: new Vector3(), speed: new Vector3(), aim: new Vector3(), target: null, age: 0, smoke: 0, free: false, high: 0 }));
   let next = 0;
+  let carried = null; // how fast the flying car goes, which what it fires takes with it
   const [way, want, axis, centre, tail, still, drift] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+  const [past, ahead, along] = [new Vector3(), new Vector3(), new Vector3()];
   const [matrix, turn, size] = [new Matrix4(), new Quaternion(), new Vector3()];
   const hit = { nx: 0, ny: 1, nz: 0 };
 
@@ -98,9 +108,11 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
    * Once for each frame. trigger: whether fire is held down. ready: whether what fires from the
    * forearms can (the robot's arms are up). eye and look: the camera's place and direction (length
    * 1). target: where the sight falls. mounts: gun(side), pod(k, way) and launcher(), each the place
-   * it leaves from, as a Vector3 that may be reused. fighting: whether the battle is on.
+   * it leaves from, as a Vector3 that may be reused; and from the flying car carry, its speed in
+   * m/s, and drop: whether grenades and the nuke are dropped. fighting: whether the battle is on.
    */
   function update(seconds, { trigger, ready, eye, look, target, mounts, fighting }) {
+    carried = mounts.carry ?? null;
     const pressed = trigger && !state.held;
     const released = !trigger && state.held;
     state.held = trigger;
@@ -138,7 +150,7 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
       way.subVectors(target, from).normalize();
       const spread = GUN.spread * (0.5 + state.spin);
       way.set(way.x + any(spread), way.y + any(spread), way.z + any(spread)).normalize();
-      shots.fire({ from, way, side: 0, damage: GUN.damage, ...BOLT });
+      shots.fire({ from, way, side: 0, damage: GUN.damage, ...BOLT, speed: BOLT.speed + (carried ? Math.max(0, carried.dot(way)) : 0) });
       on.fired?.('gun', from, way, state.side);
     }
   }
@@ -151,7 +163,11 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
       const k = MISSILE.salvo - state.salvo;
       const foe = state.aimed.length ? state.aimed[k % state.aimed.length] : null;
       const from = mounts.pod(k, way);
-      launch('missile', from, way, MISSILE.start, foe, target);
+      const round = launch('missile', from, way, MISSILE.start, foe, target);
+      if (carried) {
+        round.speed.add(carried);
+        round.top += carried.length();
+      }
       on.fired?.('missile', from, way, k % 2);
       state.salvo--;
       state.salvoIn += MISSILE.apart;
@@ -227,7 +243,14 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
 
   function throwOne(kind, target, mounts) {
     const from = mounts.launcher(way);
-    if (kind === 'nuke') {
+    if (carried && mounts.drop) {
+      // From under the flying car: it falls from there, as fast as the car flies.
+      want.copy(carried).y -= DROP;
+      const fast = want.length() || 1;
+      const round = launch(kind, from, way.copy(want).divideScalar(fast), fast);
+      round.falling = true;
+      if (kind === 'nuke') round.aim.set(0, -1e5, 0); // it goes off where it lands
+    } else if (kind === 'nuke') {
       // Never into the wall in front: out to where it can be seen, and over the roofs on the way.
       want.set(target.x - from.x, 0, target.z - from.z);
       let far = want.length();
@@ -266,11 +289,31 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
   function launch(kind, from, out, speed, target = null, aim = null) {
     const round = rounds[next];
     next = (next + 1) % MOST;
-    Object.assign(round, { live: true, kind, age: 0, smoke: 0, target, free: false });
+    Object.assign(round, { live: true, kind, age: 0, smoke: 0, target, free: false, falling: false, top: MISSILE.top });
     round.at.copy(from);
     round.speed.copy(out).multiplyScalar(speed);
     if (aim) round.aim.copy(aim);
     return round;
+  }
+
+  /**
+   * Where a bomb dropped from here, by a car flying this fast (m/s), would come down: in out, or
+   * null if it would still be falling after a few seconds.
+   */
+  function predict(start, speed, out) {
+    past.copy(start);
+    for (let k = 1; k <= 40; k++) {
+      const t = k * 0.2; // 8 s: enough from the highest it flies
+      const on = (1 - Math.exp(-DRAG * t)) / DRAG; // how far forward, for each m/s it had
+      ahead.set(start.x + speed.x * on, start.y + (speed.y - DROP) * t - 0.5 * GRAVITY * t * t, start.z + speed.z * on);
+      along.subVectors(ahead, past);
+      const long = along.length();
+      along.divideScalar(long || 1);
+      const free = plan.flight(past.x, past.y, past.z, along.x, along.y, along.z, long);
+      if (free < long) return out.copy(past).addScaledVector(along, free);
+      past.copy(ahead);
+    }
+    return null;
   }
 
   /** A machine was destroyed: the nuke comes on. */
@@ -284,8 +327,15 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
       if (!round.live) continue;
       round.age += seconds;
       if (round.kind === 'missile') steer(round, seconds);
-      else if (round.kind === 'nuke') guide(round, seconds);
-      else round.speed.y -= GRAVITY * seconds;
+      else if (round.kind === 'nuke' && !round.falling) guide(round, seconds);
+      else {
+        round.speed.y -= GRAVITY * seconds;
+        if (round.falling) {
+          const keep = Math.exp(-DRAG * seconds);
+          round.speed.x *= keep;
+          round.speed.z *= keep;
+        }
+      }
       const fast = round.speed.length();
       const step = fast * seconds;
       way.copy(round.speed).divideScalar(fast || 1);
@@ -343,7 +393,7 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
       if (!round.target && way.angleTo(want) > 1.7 && round.age > 0.6) round.free = true;
       else turnTo(want, MISSILE.turn * Math.min(1, round.age * 3.3) * seconds);
     }
-    round.speed.copy(way).multiplyScalar(Math.min(MISSILE.top, fast + MISSILE.push * seconds));
+    round.speed.copy(way).multiplyScalar(Math.min(round.top, fast + MISSILE.push * seconds));
   }
 
   /** The nuke climbs to its height over the roofs, holds it, and once it is nearly over the place, it dives on it. */
@@ -427,5 +477,5 @@ export function createArsenal({ plan, foes, shots, blasts, pictures, phone = fal
     Object.assign(state, { weapon: state.weapon, nuke: NUKE.first });
   }
 
-  return { group, state, select, cycle, update, fly, credit, around, clear, reset, trails, missiles, grenades, GUN, NUKE };
+  return { group, state, select, cycle, update, fly, predict, credit, around, clear, reset, trails, missiles, grenades, GUN, NUKE };
 }

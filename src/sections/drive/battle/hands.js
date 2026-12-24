@@ -1,7 +1,8 @@
-// The robot in someone's hands. Keyboard and mouse: WASD to move, the mouse or the arrow keys to
-// look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and to
-// fly, and the wheel, Q and E or 1 to 3 for the weapons. Touch: a stick for the left thumb, and the
-// right one looks and has the buttons.
+// The robot in someone's hands, and the car when it flies. Keyboard and mouse: WASD to move, the
+// mouse or the arrow keys to look, the left button or F to fire, the right button to aim, Shift to
+// skate, Space to jump and to fly, and the wheel, Q and E or 1 to 3 for the weapons. Touch: a stick
+// for the left thumb, and the right one looks and has the buttons. What they mean in the air is up
+// to wings.js.
 
 const GO = { KeyW: [1, 0], KeyS: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] };
 const LOOK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
