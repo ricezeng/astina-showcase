@@ -43,6 +43,32 @@ node pack.mjs work/final.glb ../../public/models/astina-light.glb light
 
 It leaves triangles out only where that moves a surface by less than 0.4 mm and hardly changes the light on it. Paint, glass, wheels, seals, badges, polished trim and lamps stay whole, because the light on them shows every missing triangle. The limits are at the top of `pack.mjs`.
 
+## The engine
+
+`engine/` builds `public/models/engine.glb` and its lighter copy `engine-light.glb`: the 1.8-litre twin-cam four with its five-speed gearbox, on a stand. It was modelled by eye from the photos of the engine bay, with the real bore, stroke and firing order. It is built in Node: the castings are worked out as smooth solids with fillets where their parts meet, and the bolts, pulleys, hoses, belts and lettering are made as plain shapes.
+
+You need Node and Google Chrome. Python with fontTools is only needed for a new text on the engine, such as a change to DOHC 16-VALVE on the cam cover: `letters.py` reads the outlines from the site's own font into `letters.json`.
+
+```
+cd scripts/model/engine
+node build.mjs          # everything, under a minute on an M1
+node build.mjs shapes   # only the shapes, in work/raw.glb, to look at quickly
+PYTHON=path/to/python node build.mjs   # a Python other than ../.venv/bin/python, for the lettering
+```
+
+| File | Makes |
+|---|---|
+| `dims.mjs` | The main sizes: bore, stroke, cylinder spacing, where the head, cam cover and belts are |
+| `parts/block.mjs` | Block, sump, oil filter, dipstick |
+| `parts/top.mjs` | Head, cam cover with its lettering, oil cap, plug leads, distributor |
+| `parts/intake.mjs` | Intake runners and plenum, throttle body, fuel rail and injectors, hoses |
+| `parts/exhaust.mjs` | Exhaust manifold and its heat shield with the HOT sign |
+| `parts/front.mjs` | Timing covers, pulleys, alternator, air-conditioning compressor, power steering pump, belts |
+| `parts/gearbox.mjs` | Gearbox and differential case, gear change, clutch slave cylinder, starter motor |
+| `parts/stand.mjs` | The stand on castors |
+
+`sdf.mjs` and `kit.mjs` are the shared tools, `bake.js` works out the soft shadows in Chrome, as for the car, and `pack.mjs` makes the file small. Sizes are in metres. The crank turns along X, with the gearbox at +X, so the engine sits in the car as it does on the stand: the front of the car is +Z and the ground is at height 0. Each part is a node of its own (`head`, `cover`, `crankPulley` and so on), so it can be moved or turned apart from the rest. The materials have names such as `casting`, `iron` or `shield`, with their looks in `src/three/materials.js`.
+
 ## Names in the model
 
 Sizes are in metres. The front faces +Z, the car's right side is −X, and the road is at height 0.

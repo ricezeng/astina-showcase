@@ -1,25 +1,29 @@
 import { html } from '../../lib/html.js';
 import { photo } from '../../lib/photo.js';
 
-// On the page: stills of the 3D car, from outside and from the driver's seat, each with
-// its list of parts. The stage is a full-screen dialog with the live 3D car. Its code and
-// the model are only downloaded when someone opens it.
+// On the page: stills of the 3D car, from outside and from the driver's seat, and of the
+// engine on its stand, each with its list of parts. Each stage is a full-screen dialog with
+// the live 3D model. Its code and the model are only downloaded when someone opens it.
 
 export function viewer({ viewer, labels }, media) {
-  return section(viewer, { id: 'viewer', mode: 'outside', first: 0, button: labels.explore, labels, media });
+  return section(viewer, { id: 'viewer', mode: 'outside', stage: 'car', first: 0, button: labels.explore, labels, media });
 }
 
 export function interior({ viewer, interior, labels }, media) {
-  return section(interior, { id: 'inside', mode: 'inside', first: viewer.hotspots.length, button: labels.stepInside, labels, media });
+  return section(interior, { id: 'inside', mode: 'inside', stage: 'car', first: viewer.hotspots.length, button: labels.stepInside, labels, media });
 }
 
-function section(part, { id, mode, first, button, labels, media }) {
+export function engine({ engine, labels }, media) {
+  return section(engine, { id: 'engine', mode: 'outside', stage: 'engine', first: 0, button: labels.exploreEngine, labels, media });
+}
+
+function section(part, { id, mode, stage, first, button, labels, media }) {
   const hotspots = part.hotspots ?? [];
   return html`<section class="viewer viewer-${mode}" id="${id}">
     <h2>${part.title}</h2>
     ${part.text && html`<p class="viewer-text">${part.text}</p>`}
-    <div class="viewer-front">${still(part, media)}<button class="viewer-open" type="button" data-open="${mode}" hidden>${button}</button></div>
-    ${hotspots.length > 0 && html`<ol class="viewer-parts" style="--count:${hotspots.length}">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-part="${first + i}" ${planned(spot)}>
+    <div class="viewer-front">${still(part, media)}<button class="viewer-open" type="button" data-open="${mode}" data-stage="${stage}" hidden>${button}</button></div>
+    ${hotspots.length > 0 && html`<ol class="viewer-parts" style="--count:${hotspots.length}">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-stage="${stage}" data-part="${first + i}" ${planned(spot)}>
       <span class="part-number">${i + 1}</span><span class="part-title">${spot.title}</span>
       ${spot.status && html`<span class="part-status">${labels.comingSoon}</span>`}
       <span class="part-text">${spot.text}</span></button></li>`)}</ol>`}
@@ -28,21 +32,32 @@ function section(part, { id, mode, first, button, labels, media }) {
 
 /** The live 3D car. Its parts outside come first, then the ones in the cabin, numbered from 1 again. */
 export function stage({ viewer, interior, labels }, media) {
-  const { view, paint, plate, tyre, place } = viewer;
-  const outside = viewer.hotspots;
+  const { paint, plate, tyre } = viewer;
+  const look = html`data-paint="${paint.colour}" data-flecks="${paint.flecks}" data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}"`;
+  return dialog(viewer, { name: 'car', interior, look, labels, media });
+}
+
+/** The live 3D engine on its stand. The camera may come closer to it than to the car, and stays nearer. */
+export function engineStage({ engine, labels }, media) {
+  return dialog(engine, { name: 'engine', look: html`data-near="0.12" data-far="3.2" data-tall-lens="34"`, labels, media });
+}
+
+function dialog(thing, { name, interior = null, look, labels, media }) {
+  const { view, place } = thing;
+  const outside = thing.hotspots;
   const seat = interior?.hotspots ?? [];
   const pin = (spot, index, mode) => html`<button class="pin" type="button" tabindex="-1" data-part="${index}" data-for="${mode}" ${planned(spot)}
     data-position="${numbers(spot.position)}" data-facing="${numbers(spot.facing)}" data-camera="${numbers(spot.camera)}" data-target="${numbers(spot.target)}" data-via="${numbers(spot.via)}" data-lens="${spot.lens}"><span>${number(index)}</span></button>`;
   const number = (index) => (index < outside.length ? index + 1 : index - outside.length + 1);
   const parts = (spots, mode, first) => html`<ol class="stage-parts" data-for="${mode}">${spots.map((spot, i) => html`<li><button type="button" data-part="${first + i}" aria-pressed="false" ${planned(spot)}><span class="part-number">${i + 1}</span>${spot.title}</button></li>`)}</ol>`;
 
-  return html`<dialog class="viewer-stage" data-mode="outside" autofocus aria-label="${viewer.title}" data-model="./${viewer.model}" data-phone-model="${viewer.phoneModel && `./${viewer.phoneModel}`}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
-    data-paint="${paint.colour}" data-flecks="${paint.flecks}" data-plate="${plate?.text}" data-plate-side="${plate?.side}" data-tyre="${tyre && JSON.stringify(tyre)}" data-alt-outside="${viewer.alt}"
+  return html`<dialog class="viewer-stage" data-stage="${name}" data-mode="outside" autofocus aria-label="${thing.title}" data-model="./${thing.model}" data-phone-model="${thing.phoneModel && `./${thing.phoneModel}`}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
+    ${look} data-alt-outside="${thing.alt}"
     data-place="./media/${place.image}" data-place-turn="${place.turn}" data-brightness="${place.brightness}"
     ${interior && html`data-eye="${numbers(interior.eye)}" data-look="${numbers(interior.look)}" data-alt-inside="${interior.alt}" data-panorama="${panorama(interior.panorama, media)}" data-panorama-turn="${interior.panorama?.turn}"`}>
-    <div class="stage-poster" data-for="outside">${still(viewer, media)}</div>
+    <div class="stage-poster" data-for="outside">${still(thing, media)}</div>
     ${interior && html`<div class="stage-poster" data-for="inside">${still(interior, media)}</div>`}
-    <canvas class="stage-canvas" tabindex="0" role="img" aria-label="${viewer.alt}"></canvas>
+    <canvas class="stage-canvas" tabindex="0" role="img" aria-label="${thing.alt}"></canvas>
     <div class="stage-pins" aria-hidden="true">${outside.map((spot, i) => pin(spot, i, 'outside'))}${seat.map((spot, i) => pin(spot, outside.length + i, 'inside'))}</div>
     <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
     <p class="stage-hint" data-for="outside">${labels.hint}</p>

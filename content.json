@@ -159,6 +159,88 @@
     ]
   },
 
+  "engine": {
+    "nav": "Engine",
+    "title": "The engine in 3D",
+    "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Turn it around, zoom in close, or tap a part.",
+    "model": "models/engine.glb",
+    "phoneModel": "models/engine-light.glb",
+    "poster": "viewer/engine",
+    "alt": "3D model of the Astina's 1.8-litre engine and gearbox on a stand, seen from the front above the timing belt end",
+    "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
+    "view": { "camera": [-1.42, 1.25, 1.39], "target": [-0.05, 0.45, -0.06] },
+    "hotspots": [
+      {
+        "id": "cam-cover",
+        "title": "Twin cams",
+        "text": "Two overhead camshafts and four valves for each cylinder, under a cam cover of bare cast aluminium with DOHC 16-VALVE on top. The spark plugs sit down its middle.",
+        "specs": [["Layout", "Inline four, twin cam"], ["Capacity", "1,840 cc"], ["Bore × stroke", "83 × 85 mm"], ["Valves", "16"], ["Firing order", "1-3-4-2"]],
+        "position": [0.04, 0.796, -0.06],
+        "facing": [0, 1, 0],
+        "camera": [-0.52, 1.83, 1.16],
+        "target": [-0.04, 0.78, -0.02]
+      },
+      {
+        "id": "intake",
+        "title": "Intake",
+        "text": "Four long, curved runners loop over to the plenum behind the engine, with the throttle body at the gearbox end. An injector for each cylinder sits on the fuel rail below them.",
+        "specs": [["Fuel", "Injection, one injector a cylinder"], ["Throttle", "Cable"]],
+        "position": [-0.074, 0.807, -0.209],
+        "facing": [0.036, 0.999, -0.033],
+        "camera": [0.53, 1.59, -1.45],
+        "target": [0, 0.74, -0.2]
+      },
+      {
+        "id": "exhaust-manifold",
+        "title": "Exhaust",
+        "text": "A cast-iron four-into-one manifold under a stamped heat shield, rust spots and all, with the HOT warning on it.",
+        "note": "A deeper exhaust note is planned. See the exhaust on the car.",
+        "position": [-0.16, 0.722, 0.189],
+        "facing": [0, 0.679, 0.735],
+        "camera": [0.34, 1.03, 1.49],
+        "target": [-0.12, 0.62, 0.18]
+      },
+      {
+        "id": "ignition",
+        "title": "Ignition",
+        "text": "The distributor is turned by the end of the exhaust camshaft. Four leads run from its cap along the cam cover to the plugs.",
+        "position": [0.206, 0.767, 0.065],
+        "facing": [0.41, 0.902, 0.134],
+        "camera": [1.1, 1.25, 0.82],
+        "target": [0.2, 0.74, 0.04]
+      },
+      {
+        "id": "timing",
+        "title": "Timing belt",
+        "text": "A toothed belt behind the black covers turns both camshafts. Ribbed belts from the crank pulley drive the alternator, the air-conditioning compressor and the power steering pump.",
+        "position": [-0.392, 0.659, 0.008],
+        "facing": [-0.987, -0.14, 0.08],
+        "camera": [-1.52, 0.99, 0.79],
+        "target": [-0.38, 0.55, 0.02]
+      },
+      {
+        "id": "block",
+        "title": "Block and sump",
+        "text": "A cast-iron block with the aluminium head on top and a pressed steel sump below. The blue oil filter is at the back, by the starter motor.",
+        "specs": [["Block", "Cast iron"], ["Head", "Aluminium"], ["Power", "92 kW at 6,000 rpm"], ["Torque", "160 Nm at 4,000 rpm"]],
+        "position": [-0.037, 0.404, -0.228],
+        "facing": [0.02, -0.122, -0.992],
+        "camera": [-0.55, 0.8, -1.68],
+        "target": [-0.02, 0.46, -0.18]
+      },
+      {
+        "id": "gearbox",
+        "title": "Gearbox",
+        "text": "The manual gearbox and the differential share one aluminium case, bolted to the end of the engine. It drives the front wheels.",
+        "specs": [["Gears", "5 forward, 1 reverse"], ["Ratios", "3.307, 1.833, 1.310, 1.030, 0.795"], ["Final drive", "4.105"]],
+        "position": [0.3, 0.405, 0.074],
+        "facing": [-0.036, 0, 0.999],
+        "camera": [1.36, 0.99, 1.38],
+        "target": [0.33, 0.42, -0.02]
+      }
+    ]
+  },
+
   "drive": {
     "nav": "Drive",
     "title": "Take it for a drive",
@@ -311,12 +393,13 @@
     "playVideo": "Play video",
     "comingSoon": "Coming soon",
     "explore": "Explore in 3D",
+    "exploreEngine": "Explore the engine in 3D",
     "stepInside": "Step inside",
     "stepOut": "Step out",
     "loading": "Loading",
     "hint": "Drag to turn. Pinch or scroll to zoom.",
     "lookHint": "Drag to look around. Pinch or scroll to zoom.",
-    "no3d": "The 3D car didn't load. Close this and try again.",
+    "no3d": "The 3D view didn't load. Close this and try again.",
     "close": "Close",
     "previous": "Previous photo",
     "next": "Next photo",

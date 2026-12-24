@@ -7,7 +7,7 @@ import { createPanorama } from '../../three/panorama.js';
 import { createStage } from '../../three/stage.js';
 
 // The stills were taken with these lenses, so the live car lines up with them.
-// Outside: 26° on a wide 16:9 still, 43° on a tall 4:5 one. From the driver's seat: 62° and 56°.
+// Outside: 26° on a wide 16:9 still, 43° on a tall 4:5 one, or the stage's data-tall-lens. From the driver's seat: 62° and 56°.
 const WIDE = { shape: 16 / 9, angle: 26 };
 const TALL = { shape: 4 / 5, angle: 43 };
 const SEAT = { lens: 62, tall: 56, closest: 22, widest: 75 };
@@ -15,7 +15,6 @@ const SEAT = { lens: 62, tall: 56, closest: 22, widest: 75 };
 const tangent = (angle) => Math.tan(MathUtils.degToRad(angle / 2));
 const angleOf = (tan) => MathUtils.radToDeg(2 * Math.atan(tan));
 const point = (text) => (text ? new Vector3(...text.split(',').map(Number)) : null);
-const OUT_TALL = tangent(TALL.angle) / tangent(WIDE.angle);
 const SEAT_TALL = tangent(SEAT.tall) / tangent(SEAT.lens);
 // A phone gets the lighter copy of the model, if there is one: it downloads faster and draws with less heat.
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
@@ -24,6 +23,11 @@ export async function createScene(root, { onProgress }) {
   const canvas = root.querySelector('.stage-canvas');
   const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 700);
   const { paint, flecks, plate, plateSide, tyre, place: address, placeTurn, brightness } = root.dataset;
+  // How close the camera may come to the model, and how far it may go, in metres. The engine is smaller than the car.
+  const near = Number(root.dataset.near) || 0.45;
+  const far = Number(root.dataset.far) || 8;
+  // On a tall screen the lens is wider, to show as much across as a wide one. A smaller model can do with less.
+  const OUT_TALL = tangent(Number(root.dataset.tallLens) || TALL.angle) / tangent(WIDE.angle);
   const eye = point(root.dataset.eye); // the driver's
   const stage = createStage(canvas, camera, { place: address, turn: Number(placeTurn) || 0, phone: PHONE, eye });
   const { car } = await loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, {
@@ -100,7 +104,7 @@ export async function createScene(root, { onProgress }) {
       if (controls.update()) stage.redraw();
     }
     placePins();
-    takeAim(1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8));
+    takeAim(eye ? 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8) : 0); // only a car has a cabin to look into
     return Boolean(flight || turning?.isActive() || framing?.isActive());
   };
   controls.addEventListener('change', stage.redraw);
@@ -171,8 +175,8 @@ export async function createScene(root, { onProgress }) {
     controls.maxAzimuthAngle = close ? way.theta + 0.7 : Infinity;
     controls.minPolarAngle = close ? Math.max(0.2, way.phi - 0.4) : 0.15;
     controls.maxPolarAngle = close ? Math.min(1.54, way.phi + 0.3) : 1.54;
-    controls.minDistance = close ? way.radius * 0.6 : 1;
-    controls.maxDistance = close ? way.radius * 1.5 : 8; // further away, the camera would leave the ground it stands on
+    controls.minDistance = close ? way.radius * 0.6 : Math.min(1, near * 2);
+    controls.maxDistance = close ? way.radius * 1.5 : far; // further away from the car, the camera would leave the ground it stands on
     controls.enablePan = !close;
   }
 
@@ -213,7 +217,7 @@ export async function createScene(root, { onProgress }) {
     target.copy(kept);
     const out = camera.position.clone().sub(target).normalize();
     const edge = new Ray(target.clone().addScaledVector(out, 20), out.clone().negate()).intersectBox(box, new Vector3());
-    controls.minDistance = (edge ? edge.distanceTo(target) : 0) + 0.45;
+    controls.minDistance = (edge ? edge.distanceTo(target) : 0) + near;
   }
 
   function placePins() {

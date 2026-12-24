@@ -258,6 +258,8 @@ export const SURFACES = {
   felt: { size: 0.03, pixels: 256, depth: 0.00008, height: felt(13) },
   // Loop-pile carpet: tufts about 1.5 mm across, of uneven height and shade.
   carpet: { size: 0.03, pixels: 256, depth: 0.0004, height: tufts(20, 14) },
+  // Sand-cast metal, as the engine's castings come from the mould: grains of half a millimetre and a few pits.
+  cast: { size: 0.03, pixels: 256, depth: 0.00007, height: sand(15) },
 };
 
 /**
@@ -387,6 +389,17 @@ function weave(threads, seed) {
 function felt(seed) {
   const layers = [hills(16, seed), hills(48, seed + 1), hills(128, seed + 2)];
   return (u, v) => 0.25 * layers[0](u, v) + 0.45 * layers[1](u, v) + 0.3 * layers[2](u, v);
+}
+
+function sand(seed) {
+  const grains = hills(64, seed);
+  const fine = hills(128, seed + 1);
+  const pits = cellsOf(18, seed + 2);
+  return (u, v) => {
+    const { near, pick } = pits(u, v);
+    const pit = pick > 0.7 ? 1 - smooth(near, 0.05, 0.22) : 0;
+    return 0.6 * grains(u, v) + 0.4 * fine(u, v) - 0.8 * pit;
+  };
 }
 
 function tufts(cells, seed) {

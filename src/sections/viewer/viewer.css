@@ -409,7 +409,7 @@
 
 @media (min-width: 1100px) {
   .viewer-parts {
-    grid-template-columns: repeat(var(--count, 5), 1fr);
+    grid-template-columns: repeat(min(var(--count, 5), 4), 1fr); /* more parts than that go on in a second row */
   }
 
   .viewer-parts .part-status {

@@ -122,7 +122,7 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
     renderer.setClearColor(0x000000, 1);
     renderer.setRenderTarget(null);
     car.block.material = kept;
-    car.glass.visible = true;
+    car.glass.visible = car.glass.geometry.index.count > 0;
     material.dispose();
   }
 

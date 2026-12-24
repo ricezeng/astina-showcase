@@ -86,6 +86,32 @@ const FINISHES = {
   logored: { color: '#b4141c', roughness: 0.4 },
   carbon: { color: '#2c2e32', roughness: 0.38, clearcoat: 0.5 },
   white: { color: '#a9a9a5', roughness: 0.3, clearcoat: 0.8 },
+
+  // The engine. Cast aluminium as it comes from the mould, weathered, the iron block, the pressed and
+  // painted sump, the heat shield of aluminised steel with its rust spots, and what is bolted on.
+  casting: { color: '#a8a69f', roughness: 0.56, metalness: 0.7, surface: ['cast', 1] },
+  gearcase: { color: '#9d9b93', roughness: 0.6, metalness: 0.65, surface: ['cast', 1.2] },
+  iron: { color: '#34312e', roughness: 0.72, metalness: 0.45, surface: ['cast', 1.6] },
+  pan: { color: '#1c1d1f', roughness: 0.5, metalness: 0.3, clearcoat: 0.2 },
+  shield: { color: '#b4b2ab', roughness: 0.38, metalness: 0.85 },
+  gasket: { color: '#3c3833', roughness: 0.85 },
+  zinc: { color: '#b8bbbc', roughness: 0.32, metalness: 1 },
+  goldzinc: { color: '#c9b47c', roughness: 0.32, metalness: 1 },
+  copper: { color: '#c07a45', roughness: 0.35, metalness: 1 },
+  pulley: { color: '#47474a', roughness: 0.42, metalness: 0.9 },
+  plastic: { color: '#151517', roughness: 0.56, surface: ['grain', 0.4] },
+  cap: { color: '#121214', roughness: 0.45 },
+  boot: { color: '#121214', roughness: 0.72 },
+  lead: { color: '#0e0e10', roughness: 0.36, clearcoat: 0.3 },
+  wire: { color: '#19191b', roughness: 0.45 },
+  tape: { color: '#0f0f11', roughness: 0.5 },
+  hose: { color: '#151517', roughness: 0.74 },
+  vbelt: { color: '#111113', roughness: 0.86 },
+  green: { color: '#2e7a3a', roughness: 0.45 },
+  filter: { color: '#1c3d8c', roughness: 0.3, clearcoat: 0.6 },
+  label: { color: '#e9e7e0', roughness: 0.5 },
+  stand: { color: '#232528', roughness: 0.5, metalness: 0.3, clearcoat: 0.3 },
+  castor: { color: '#2b2c2e', roughness: 0.62 },
 };
 
 // Finishes that differ in the daylight of a real place. There, lamps show what is behind their glass.
@@ -127,6 +153,20 @@ const IN_PLACE = {
   carpet: { color: '#3a3a3a', roughness: 1, surface: ['carpet', 1.6, 0.5] },
   mat: { color: '#6a6762', roughness: 1, surface: ['carpet', 1.6, 0.6] },
   belt: { color: '#2c2c2e', roughness: 0.8, surface: ['weave', 0.9] },
+
+  // The engine, with the dirt of years where the air doesn't reach
+  casting: { color: '#a3a097', roughness: 0.58, metalness: 0.65, surface: ['cast', 1.1, 0.35], grime: 0.55 },
+  gearcase: { color: '#97948a', roughness: 0.62, metalness: 0.6, surface: ['cast', 1.3, 0.4], grime: 0.75 },
+  iron: { color: '#2e2b28', roughness: 0.74, metalness: 0.4, surface: ['cast', 1.6, 0.3], grime: 0.5 },
+  pan: { color: '#1b1c1e', roughness: 0.52, metalness: 0.3, clearcoat: 0.2, grime: 0.6 },
+  shield: { color: '#aeaca4', roughness: 0.4, metalness: 0.85, grime: 0.35, rust: 0.9 },
+  zinc: { color: '#aeb1b2', roughness: 0.34, metalness: 1, grime: 0.35 },
+  goldzinc: { color: '#bba774', roughness: 0.34, metalness: 1, grime: 0.35 },
+  pulley: { color: '#424245', roughness: 0.46, metalness: 0.9, grime: 0.5 },
+  plastic: { color: '#19191b', roughness: 0.58, surface: ['grain', 0.4], grime: 0.3 },
+  hose: { color: '#18181a', roughness: 0.76, grime: 0.3 },
+  vbelt: { color: '#141416', roughness: 0.86, grime: 0.3 },
+  stand: { color: '#232528', roughness: 0.5, metalness: 0.3, clearcoat: 0.3, grime: 0.3 },
 };
 const PAINT_IN_PLACE = 0.8; // daylight shows more of the paint's own colour than the lamps do
 
@@ -150,7 +190,7 @@ export function createFinishes({ paint, flecks, plate, tyre, place = null, liveG
     return made.get(key);
   }
 
-  function make(name, { map, ribs, surface, lamp, behindRibs, upright, wall, grime = 0, ...look }, inside) {
+  function make(name, { map, ribs, surface, lamp, behindRibs, upright, wall, grime = 0, rust = 0, ...look }, inside) {
     const material = new MeshPhysicalMaterial({ ...look, name, side: FrontSide });
     const relief = surface && {
       surfaceMap: { value: textures.surface(surface[0]) },
@@ -173,14 +213,14 @@ export function createFinishes({ paint, flecks, plate, tyre, place = null, liveG
     if (name === 'paint') material.color.set(paint).multiplyScalar(place ? PAINT_IN_PLACE : 1);
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { cabinLight, fleckColour, needles, ...relief, ...(wall && { tyreMap: { value: textures.tyre() } }), ...place?.uniforms, ...(mirror && material.userData) });
-      addShading(shader, { inside, speckled, relief: Boolean(relief), wall, grime, lamp, behindRibs, mirror, place });
+      addShading(shader, { inside, speckled, relief: Boolean(relief), wall, grime, rust, lamp, behindRibs, mirror, place });
       if (!glass) darkBehind(shader);
       if (live) addNeedles(shader);
       if (place) standIn(shader, place, glass);
       if (upright) shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vec2(abs(vWorld.x) * ${glsl(1 / (LAMP_RIBS.count * LAMP_RIBS.width))}, vMapUv.y));`);
       if (place && look.clearcoat && !glass) underCoat(shader);
     };
-    material.customProgramCacheKey = () => `${inside}${speckled}${live}${Boolean(relief)}${glass}${grime}${wall || lamp || behindRibs || upright || mirror ? name : ''}${Boolean(place)}${Boolean(place?.sun)}${Boolean(place && look.clearcoat)}`;
+    material.customProgramCacheKey = () => `${inside}${speckled}${live}${Boolean(relief)}${glass}${grime}${rust}${wall || lamp || behindRibs || upright || mirror ? name : ''}${Boolean(place)}${Boolean(place?.sun)}${Boolean(place && look.clearcoat)}`;
     return material;
   }
 
@@ -269,7 +309,7 @@ function addNeedles(shader) {
  * Uses the shading stored in the model (how much open space each point sees), draws the
  * flecks in the paint and lays the fine relief on the cabin's surfaces.
  */
-function addShading(shader, { inside, speckled, relief, wall, grime, lamp, behindRibs, mirror, place }) {
+function addShading(shader, { inside, speckled, relief, wall, grime, rust = 0, lamp, behindRibs, mirror, place }) {
   const insert = (stage, after, code) => {
     shader[stage] = shader[stage].replace(`#include <${after}>`, `#include <${after}>\n${code}`);
   };
@@ -289,7 +329,7 @@ function addShading(shader, { inside, speckled, relief, wall, grime, lamp, behin
   if (speckled) insert('fragmentShader', 'lights_physical_pars_fragment', flecksIn(place));
   if (speckled && place) insert('fragmentShader', 'clearcoat_normal_fragment_maps', PEEL);
   if (wall) addSidewall(insert);
-  if (grime) addGrime(insert, grime);
+  if (grime || rust) addGrime(insert, grime, rust);
   if (mirror) insert('fragmentShader', 'common', 'uniform sampler2D mirrorView; uniform mat4 mirrorAt;');
   if (behindRibs) {
     insert('fragmentShader', 'common', 'float ribEdge = 0.0;');
@@ -447,19 +487,38 @@ function addSidewall(insert) {
 }
 
 /** Brake dust and road dirt: they stay where nothing wipes them off, and thin out towards the open faces. */
-function addGrime(insert, strength) {
+// One spot of rust at most in each whole-numbered cell of at, in share of them, at a random place: up to largest
+// cells across, with a stain round it. 1 on the spot, less on the stain, 0 elsewhere.
+const RUST_SPOTS = `
+    float rustSpots(vec3 at, float share, float largest) {
+      vec3 cell = floor(at);
+      if (grimeHash(cell) >= share) return 0.0;
+      float size = largest * mix(0.35, 1.0, grimeHash(cell + 5.9));
+      float reach = size * 1.8;
+      vec3 centre = reach + (1.0 - 2.0 * reach) * vec3(grimeHash(cell + 17.1), grimeHash(cell + 31.7), grimeHash(cell + 47.3));
+      float away = length(fract(at) - centre);
+      return max(1.0 - smoothstep(size * 0.55, size, away), 0.3 * (1.0 - smoothstep(size, reach, away)));
+    }`;
+
+function addGrime(insert, strength, rust = 0) {
   insert('vertexShader', 'common', 'varying vec3 vSpot;');
   insert('vertexShader', 'begin_vertex', 'vSpot = transformed * length(modelMatrix[0].xyz);');
   insert('fragmentShader', 'common', `varying vec3 vSpot;
+    // A random number from 0 to 1 for each whole-numbered place, without sin(), which repeats in patterns far from the middle.
+    float grimeHash(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.zyx + 31.32);
+      return fract((p.x + p.y) * p.z);
+    }
     float speck(vec3 p) {
       vec3 i = floor(p), f = fract(p);
       f *= f * (3.0 - 2.0 * f);
-      vec4 n = i.x + i.y * 57.0 + i.z * 113.0 + vec4(0.0, 1.0, 57.0, 58.0);
-      vec4 low = fract(sin(n) * 43758.5453), high = fract(sin(n + 113.0) * 43758.5453);
+      vec4 low = vec4(grimeHash(i), grimeHash(i + vec3(1.0, 0.0, 0.0)), grimeHash(i + vec3(0.0, 1.0, 0.0)), grimeHash(i + vec3(1.0, 1.0, 0.0)));
+      vec4 high = vec4(grimeHash(i + vec3(0.0, 0.0, 1.0)), grimeHash(i + vec3(1.0, 0.0, 1.0)), grimeHash(i + vec3(0.0, 1.0, 1.0)), grimeHash(i + vec3(1.0, 1.0, 1.0)));
       vec4 mixed = mix(low, high, f.z);
       vec2 row = mix(mixed.xz, mixed.yw, f.x);
       return mix(row.x, row.y, f.y);
-    }`);
+    }${rust ? RUST_SPOTS : ''}`);
   insert('fragmentShader', 'metalnessmap_fragment', `
     float cloud = 0.6 * speck(vSpot * 45.0) + 0.4 * speck(vSpot * 190.0);
     float dust = speck(vSpot * 900.0); // single specks, in the thinner parts
@@ -467,7 +526,15 @@ function addGrime(insert, strength) {
     grime = ${strength.toFixed(2)} * max(mix(grime * smoothstep(0.25, 0.75, dust + 0.6 * grime), grime, 0.45), 0.16 * smoothstep(0.45, 0.8, cloud));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.050, 0.039), grime);
     metalnessFactor *= 1.0 - grime;
-    roughnessFactor = mix(roughnessFactor, 0.95, grime);`);
+    roughnessFactor = mix(roughnessFactor, 0.95, grime);${rust ? `
+    // Rust: round pinholes up to a millimetre or two across where the coating has gone, in clusters, each with a
+    // faint stain round it. Two scattered layers of spots, turned against each other so that they never line up.
+    float clusters = smoothstep(0.4, 0.7, speck(vSpot * 38.0 + 11.0));
+    float rust = max(rustSpots(vSpot * 300.0, 0.4 * clusters, 0.14), rustSpots(mat3(0.6, 0.64, 0.48, -0.8, 0.48, 0.36, 0.0, -0.6, 0.8) * vSpot * 170.0 + 5.0, 0.18 * clusters, 0.2));
+    rust *= ${rust.toFixed(2)};
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.075, 0.03, 0.011), vec3(0.17, 0.065, 0.022), speck(vSpot * 700.0)), rust);
+    metalnessFactor *= 1.0 - rust;
+    roughnessFactor = mix(roughnessFactor, 0.9, rust);` : ''}`);
 }
 
 // A sprayed clear coat is never quite flat: up close, the edges of what it mirrors waver a little.

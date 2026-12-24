@@ -1,15 +1,15 @@
 import { calm } from '../../lib/motion.js';
 
-// Opens the 3D stage, outside the car or in the driver's seat, and its info cards.
-// Three.js, the model and everything else in scene.js are downloaded the first time
-// someone opens the stage or is about to.
+// Opens a 3D stage, outside the car or in the driver's seat, or round the engine, and its
+// info cards. Three.js, the model and everything else in scene.js are downloaded the first
+// time someone opens the stage or is about to.
 
 export function startStage(stage) {
   const status = stage.querySelector('.stage-status');
   const canvas = stage.querySelector('.stage-canvas');
   const cards = [...stage.querySelectorAll('.stage-card')];
   const buttons = [...stage.querySelectorAll('.stage-parts button')];
-  const openers = [...document.querySelectorAll('[data-open]')];
+  const openers = [...document.querySelectorAll(`[data-open][data-stage="${stage.dataset.stage}"]`)];
   let loading = null;
   let scene = null;
   let current = null;

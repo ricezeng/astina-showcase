@@ -109,6 +109,9 @@ export function createPlace(renderer, { settings, view, gain, ground, grain, beh
   function shade(car) {
     drawShadow(renderer, shadow, car, settings.lights.slice(0, lights), angle);
     sun?.shade(car);
+    const cabin = [];
+    car.traverse((mesh) => mesh.isMesh && mesh.userData.cabin && cabin.push(mesh));
+    if (!cabin.length) return; // nothing has a cabin to light, such as an engine on its stand
     uniforms.placeDay.value?.renderTarget.dispose();
     const { all, ways } = settings.daylight;
     [uniforms.placeDay.value, uniforms.placeDayFrom.value] = lightCabin(renderer, car, { all, ways: ways.slice(0, lights) }, angle).textures;

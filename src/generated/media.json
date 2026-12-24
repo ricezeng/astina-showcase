@@ -294,6 +294,29 @@
     1600
    ],
    "placeholder": "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAAAwBQCdASoUABkAPtFUoU2oJKMiN+gBABoJYwC90DJQkI9ouj5Wm6+IC1DBEdMWy8ikAAD+rm99sX6N1IvI/c7zhuqam5JoTmFmK/yJMK5GI4iNSyaEk07UvHAy7Y5uJtkE9fOcYMmeE3xl5co0HKSKFQagAIA1GUfqYM6zOdIwZQqs41hogAAA"
+  },
+  "viewer/engine-wide": {
+   "width": 2400,
+   "height": 1350,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600,
+    2400
+   ],
+   "placeholder": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADQAwCdASoUAAsAPu1iqU2ppaQiMAgBMB2JaQAAV5lgZXwLDWK76oAA/R+yyqyYSVx54Y0lvfXA1FOgcSlrMp+1jdB5BmZAAAA="
+  },
+  "viewer/engine-tall": {
+   "width": 2400,
+   "height": 3000,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAADwBACdASoUABkAPu1qrlCppaQiqAqpMB2JaQDNhAoqq6gW1oHZuucSVEdatcOsgoAA/Rqj1w8rBgphixA3YB99uX6TkPZ49CU24GcoopRlqjjdPjYRIELMCIcx9s5rEZ5drVKGp7y6wVBSmDDpX4yaIP63ChLkqrwAAA=="
   }
  },
  "videos": {

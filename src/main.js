@@ -11,7 +11,7 @@ const start = (selector, section) => {
 };
 
 start('.hero', startHero);
-start('.viewer-stage', startStage);
+for (const stage of document.querySelectorAll('.viewer-stage')) startStage(stage);
 start('.drive-stage', startDrive);
 start('.story', startStory);
 start('.gallery', startGallery);

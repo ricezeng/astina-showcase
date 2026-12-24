@@ -133,6 +133,21 @@ The view from the driver's seat, under `interior` in `content.json`. It uses the
 
 The photo must be equirectangular, twice as wide as it is high, as 360° cameras save it. It fades in over the modelled cabin once it has loaded, and the pins stay on it. `?edit` can also save a 360° render of the modelled cabin (`seat-360.jpg`) to try this out.
 
+## The engine in 3D
+
+The 1.8-litre engine and its gearbox on a stand, under `engine` in `content.json`. It opens on a stage of its own, in the same place and light as the car, and works like the 3D car: drag to turn, pinch or scroll to zoom, tap a number or a part in the list.
+
+| Setting | Does |
+|---|---|
+| `model`, `phoneModel` | The engine, and its lighter copy for phones |
+| `place` | Where it stands, as for the car |
+| `view` | Where the camera starts and what it looks at |
+| `hotspots` | The parts, with the same settings as the car's |
+
+**Place a hotspot** and **renew the still** as for the car: open the engine with `?edit`, then move `poster-wide.jpg` and `poster-tall.jpg` to `scripts/model/engine/` and run `npm run media`.
+
+How the engine was built, and how to change it: the engine section of `scripts/model/README.md`. Leave out `engine` in `content.json` to drop the section.
+
 ## Drive
 
 The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The shapes of the road, land, bridge and trees, and all the sounds, are made in the browser. The sky and the surfaces of the rock, bush, sand, road and concrete are free photos in `public/media/coast/`, the folder named by `drive.coast`, made by `npm run media`: 2.9 MB on a computer and 0.7 MB on a phone, fetched with the car when Drive is opened. The sun shines from where it is in the photo, turned to stand over the sea. Leave `coast` out and the coast is drawn in plain colours under a plain sky.
@@ -195,7 +210,7 @@ The robot and the battle have their own sounds, in `machines.js`, made in the ba
 3. Put a 3D model of the car in `public/models/`.
 4. Run `npm run media`, then `npm run dev`.
 
-Leave out `viewer`, `interior`, `drive`, `story` or `gallery` in `content.json` to drop that section. `interior` and `drive` need `viewer`, as they use the same 3D car.
+Leave out `viewer`, `interior`, `engine`, `drive`, `story` or `gallery` in `content.json` to drop that section. `interior` and `drive` need `viewer`, as they use the same 3D car.
 
 ## Where things are
 
@@ -204,12 +219,13 @@ content.json            text, media, colours
 content.schema.json     the rules content.json is checked against
 scripts/                media processing and the content check
 scripts/model/          builds the 3D car
+scripts/model/engine/   builds the 3D engine
 public/media/           processed photos and videos (made by npm run media)
-public/models/          the 3D car, and its lighter copy for phones and Drive
+public/models/          the 3D car and engine, and their lighter copies for phones (the car's is also Drive's)
 scripts/downloads/      free 360° photos and surfaces, downloaded by npm run media, kept out of git
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
-src/three/              3D code, downloaded only when the 3D car or Drive is opened
+src/three/              3D code, downloaded only when the 3D car, the engine or Drive is opened
 src/three/world/        the coast road, land, bridge, sea and sky for Drive
 src/lib/                shared helpers
 references/             originals, kept out of git

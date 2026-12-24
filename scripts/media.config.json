@@ -19,6 +19,8 @@
     { "out": "viewer/exhaust", "from": "IMG_6637.HEIC", "crop": [0.33, 0.69, 0.66, 0.855] },
     { "out": "viewer/astina-wide", "from": "../scripts/model/poster-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
     { "out": "viewer/astina-tall", "from": "../scripts/model/poster-tall.jpg", "quality": 84, "maxKB": 340 },
+    { "out": "viewer/engine-wide", "from": "../scripts/model/engine/poster-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
+    { "out": "viewer/engine-tall", "from": "../scripts/model/engine/poster-tall.jpg", "quality": 84, "maxKB": 340 },
 
     { "out": "interior/cabin-wide", "from": "../scripts/model/poster-inside-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
     { "out": "interior/cabin-tall", "from": "../scripts/model/poster-inside-tall.jpg", "quality": 84, "maxKB": 340 },

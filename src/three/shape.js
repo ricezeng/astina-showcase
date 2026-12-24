@@ -26,9 +26,10 @@ export function shapeOf(meshes, extras, material) {
     }
   }
   const geometry = new BufferGeometry().setIndex(new BufferAttribute(index, 1));
-  for (const [name, list] of Object.entries(lists)) geometry.setAttribute(name, new BufferAttribute(list, list.length / total));
+  for (const [name, list] of Object.entries(lists)) geometry.setAttribute(name, new BufferAttribute(list, name === 'position' || name === 'normal' ? 3 : 1));
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
+  mesh.visible = total > 0; // such as the glass of something that has none, like an engine
   return mesh;
 }
 
