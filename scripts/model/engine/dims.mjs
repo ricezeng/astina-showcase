@@ -22,3 +22,17 @@ export const BELT_PLANES = [-0.272, -0.29, -0.306]; // the alternator's belt, th
 // Where the engine stands: the crankshaft this high above the ground, and the middle moved over so
 // that engine, gearbox and stand turn round their own middle.
 export const LIFT = [-0.12, 0.405, 0];
+// How far each part moves when the engine, cut open, is taken apart, in metres: a stack up the
+// middle, with the sump and crankshaft below the block and the timing belt out to the side. The
+// intake and the distributor go up with the head they are bolted to. The block, and what is bolted
+// to it, stays.
+export const APART = {
+  sump: [0, -0.09, 0],
+  crank: [0, -0.04, 0],
+  pistons: [0, 0.15, 0],
+  head: [0, 0.27, 0],
+  intake: [0, 0.27, -0.05],
+  cams: [0, 0.35, 0],
+  cover: [0, 0.44, 0],
+  belt: [-0.08, 0.12, 0],
+};

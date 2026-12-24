@@ -42,16 +42,18 @@ export function stage({ viewer, interior, labels }, media) {
  * The camera may come closer to it than to the car, and stays nearer.
  */
 export function engineStage({ engine, labels }, media) {
-  const { start, stop, rev, inside, outside } = engine.controls;
+  const { start, stop, rev, inside, outside, apart, together } = engine.controls;
   const cutaway = engine.inside;
   const controls = html`<div class="engine-controls">
     <button class="engine-button" type="button" data-engine="start" aria-pressed="false" data-off="${start}" data-on="${stop}">${start}</button>
     <button class="engine-button" type="button" data-engine="rev" disabled>${rev}</button>
     ${cutaway && html`<button class="engine-button" type="button" data-for="outside" data-go="inside">${inside}</button>
       <button class="engine-button" type="button" data-for="inside" data-go="outside">${outside}</button>
+      ${cutaway.apart && html`<button class="engine-button" type="button" data-for="inside" data-engine="apart" aria-pressed="false" data-off="${apart}" data-on="${together}">${apart}</button>`}
       <p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
   </div>`;
-  const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"`;
+  const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"
+    data-apart-camera="${numbers(cutaway.apart?.camera)}" data-apart-target="${numbers(cutaway.apart?.target)}"`;
   return dialog(engine, { name: 'engine', interior: cutaway, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened}`, controls, labels, media });
 }
 

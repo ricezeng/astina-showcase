@@ -3,13 +3,13 @@
 
 import { box, cylinder, rod, subtract, union, pipe } from '../sdf.mjs';
 import { aim, at, bolt, chain, clamp, cylinder as plainCylinder, hose, lathe, nut, roundBox, tube, turn } from '../kit.mjs';
-import { CYLINDERS, HEAD, PORTS } from '../dims.mjs';
+import { APART, CYLINDERS, HEAD, PORTS } from '../dims.mjs';
 
 const PLENUM = { y: 0.3, z: -0.258 };
 const THROTTLE = { x0: 0.236, x1: 0.29, y: 0.318, z: -0.246, r: 0.0265 };
 
 export function intake(model) {
-  const part = model.part('intake');
+  const part = model.part('intake', null, { extras: { apart: APART.intake } });
   const face = -HEAD.z;
   const runners = CYLINDERS.map((x) => pipe([
     [x, PORTS.y, face - 0.004],

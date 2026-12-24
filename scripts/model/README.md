@@ -79,6 +79,7 @@ How a part moves is in its extras, which three.js puts in `userData`, and `src/s
 - `fixed`: it stays still while the engine rocks on its pads (the stand).
 - `cutaway: "hide"`: it comes off when the engine is cut open (block, sump, head, cam cover, exhaust and timing covers).
 - In the cutaway, `piston` and `rod` give the crankpin's angle with number 1 at the top, the crank's throw and the rod's length; `valve` and `spring` when the cam opens them widest and the lobe's two circles; `flames` where each cylinder's flame shows and when it fires.
+- `apart`: how far it moves, in metres, when the engine cut open is taken apart. The offsets are in `APART` in `dims.mjs`: the head with its valves, plugs, intake and distributor goes up, the camshafts and cam cover above it, the pistons and rods out of the bores, the sump and crankshaft down, and the timing belt out to the side. The block, and the parts that are bolted to it, stay.
 
 Polished parts made as solids (`piston`, `forged`, `camshaft`, `bore`, `cut`, `soot`) get their normals worked out again after `pack.mjs` thins them, so that flat faces stay flat: see `RESHADED` there.
 

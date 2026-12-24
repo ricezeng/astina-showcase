@@ -141,14 +141,16 @@ The 1.8-litre engine and its gearbox on a stand, under `engine` in `content.json
 
 **Inside it.** See inside cuts it open down the middle. What is inside is a model of its own, downloaded only then, with numbered parts of its own. The pistons, rods, crankshaft, camshafts and valves move with the engine, slowed down 25 times, with a flame in each cylinder as it fires. When it isn't running a motor turns it slowly, as on a show stand, unless the visitor's device asks for less movement.
 
+**Taking it apart.** Cut open, Take it apart switches it off and moves its parts away from the block, and the camera goes back to see them all. Put it back, choosing a part, or closing it up puts them back. How far each part goes is in the model (`APART` in `scripts/model/engine/dims.mjs`). When the visitor's device asks for less movement, the parts move at once.
+
 | Setting | Does |
 |---|---|
 | `model`, `phoneModel` | The engine, and its lighter copy for phones |
-| `controls` | The words on its buttons: `start`, `stop` and `rev`, and `inside` and `outside` to cut it open and close it up |
+| `controls` | The words on its buttons: `start`, `stop` and `rev`, `inside` and `outside` to cut it open and close it up, and `apart` and `together` to take it apart and put it back |
 | `place` | Where it stands, as for the car |
 | `view` | Where the camera starts and what it looks at |
 | `hotspots` | The parts, with the same settings as the car's |
-| `inside` | The engine cut open: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, the `slow` note shown while it runs, its `view` and its own `hotspots`. Leave it out for an engine without a cutaway. |
+| `inside` | The engine cut open: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, the `slow` note shown while it runs, its `view` and its own `hotspots`, and the `apart` view the camera goes to when it is taken apart. Leave out `apart` for no button to take it apart, or all of `inside` for an engine without a cutaway. |
 
 **Place a hotspot** and **renew the still** as for the car: open the engine with `?edit`, then move `poster-wide.jpg` and `poster-tall.jpg` to `scripts/model/engine/` and run `npm run media`.
 

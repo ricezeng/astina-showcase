@@ -109,6 +109,8 @@ export function startStage(stage) {
     else if (target.closest('.card-close')) select(null);
     else if (target.closest('.stage-close')) morph(() => stage.close());
   });
+  // Taking the engine apart closes the card first, before the camera goes back to see all of it.
+  stage.addEventListener('click', ({ target }) => target.closest('[data-engine="apart"]') && select(null, { move: false }), true);
   // Escape closes the card first, then the stage.
   stage.addEventListener('cancel', (event) => {
     if (current === null) return;

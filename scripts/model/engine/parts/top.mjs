@@ -3,7 +3,7 @@
 
 import { box, cylinder, prism, roundRect, rod, subtract, union, torus } from '../sdf.mjs';
 import { aim, at, bolt, chain, creased, cylinder as tubeCylinder, hose, lathe, lettering, merge, roundBox, tube, turn } from '../kit.mjs';
-import { CAMS, COVER, CYLINDERS, DECK, HEAD } from '../dims.mjs';
+import { APART, CAMS, COVER, CYLINDERS, DECK, HEAD } from '../dims.mjs';
 
 const UP = [1, 0, 0]; // outline x along the engine
 const ACROSS = [0, 0, -1]; // outline y towards the intake, so that outlines face up
@@ -172,7 +172,7 @@ function tower(i) {
 }
 
 export function distributor(model) {
-  const part = model.part('distributor');
+  const part = model.part('distributor', null, { extras: { apart: APART.head } });
   const { x0, y, z } = DISTRIBUTOR;
   const along = [1, 0, 0];
   // Its body: cast aluminium, with a flange and two slotted ears to set the timing

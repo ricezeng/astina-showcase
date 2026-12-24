@@ -10,7 +10,7 @@
 import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Path, Shape, Vector3 } from 'three';
 import { below, box, cylinder, intersect, mesh as triangles, offset, pipe, prism, roundRect, subtract, union } from '../sdf.mjs';
 import { aim, at, bolt, chain, cylinder as plainCylinder, lathe, tube, turn } from '../kit.mjs';
-import { BLOCK, BORE, CAMS, COVER, CYLINDERS, DECK, HEAD, PAN, ROD, STROKE } from '../dims.mjs';
+import { APART, BLOCK, BORE, CAMS, COVER, CYLINDERS, DECK, HEAD, PAN, ROD, STROKE } from '../dims.mjs';
 import { blockPieces, blockShape, panBody, sumpPieces, sumpShape } from './block.mjs';
 import { convexHull } from './front.mjs';
 import { coverPieces, coverShape, headPieces, headShape } from './top.mjs';
@@ -67,23 +67,23 @@ export function insideParts(model, letters) {
 // ---- The castings, cut open
 
 function castings(model, letters) {
-  const block = model.part('blockCut', null, inside({ apart: [0, 0, 0] }));
+  const block = model.part('blockCut', null, inside());
   const honed = (p) => p.y > 0.072 && p.y < DECK - 0.0008 && CYLINDERS.some((x) => Math.abs(Math.hypot(p.x - x, p.z) - BORE / 2) < 0.0005);
   cast(block, 'iron', subtract(0.001, blockShape(), ...blockRooms()), FRONT, 0.0022, (p) => (honed(p) ? 'bore' : 'iron'));
   blockPieces(only(block, (c) => c.z < 0));
 
-  const sump = model.part('sumpCut', null, inside());
+  const sump = model.part('sumpCut', null, inside({ apart: APART.sump }));
   cast(sump, 'pan', subtract(0, sumpShape(), offset(panBody(), -0.0025), box([0, BLOCK.bottom - 0.01, 0], [0.19, 0.014, 0.0985], 0.01)), FRONT, 0.0018);
   sumpPieces(only(sump, (c) => c.z < 0));
   oilPickup(sump);
 
-  const head = model.part('headCut', null, inside());
+  const head = model.part('headCut', null, inside({ apart: APART.head }));
   const chamber = (p, n) => n.y < -0.2 && p.y > DECK + 0.0003 && p.y < DECK + 0.03 && CYLINDERS.some((x) => Math.hypot(p.x - x, p.z) < BORE / 2 - 0.0002);
   cast(head, 'casting', subtract(0.0008, headShape(), ...headRooms()), ALONG_VALVES, 0.0018, (p, n) => (chamber(p, n) ? 'soot' : 'casting'));
   headPieces(only(head, (c) => ALONG_VALVES.d(c.x, c.y, c.z) < 0), { gasket: false });
   head.add('gasket', gasketSheet());
 
-  const cover = model.part('coverCut', null, inside());
+  const cover = model.part('coverCut', null, inside({ apart: APART.cover }));
   cast(cover, 'casting', subtract(0.001, coverShape(), ...coverRooms()), FRONT, 0.0016);
   coverPieces(only(cover, (c, size, material) => c.z < 0.001 || material === 'lead' || material === 'boot'), letters); // the leads stay whole
 }
@@ -169,7 +169,7 @@ function oilPickup(part) {
 // ---- The crankshaft, pistons and rods
 
 function crankshaft(model) {
-  const part = model.part('crank', [0, 0, 0], inside({ turns: 1 }));
+  const part = model.part('crank', [0, 0, 0], inside({ turns: 1, apart: APART.crank }));
   const pin = (i) => [R * Math.cos(THROWS[i]), R * Math.sin(THROWS[i])]; // y, z
   const pieces = [
     ...MAINS.map((x) => cylinder([x - 0.012, 0, 0], [x + 0.012, 0, 0], 0.025, 0.0008)),
@@ -211,12 +211,12 @@ function pistonAndRod(model, x, i) {
   made ??= { piston: pistonShape(), rod: rodShape() };
   const pinAt = [x, pinHeight(THROWS[i]), 0];
   const motion = { throw: THROWS[i], stroke: R, rod: ROD };
-  const piston = model.part(`piston${i + 1}`, pinAt, inside({ piston: motion, apart: [0, 0.18, 0] }));
+  const piston = model.part(`piston${i + 1}`, pinAt, inside({ piston: motion, apart: APART.pistons }));
   for (const [material, g] of made.piston) piston.add(material, g, at(...pinAt));
   // Its rings, and the gudgeon pin through it
   for (const [y, h] of [[0.0245, 0.0011], [0.0205, 0.0011], [0.0158, 0.0024]]) piston.add('steeldark', lathe([[0.0391, y - h / 2], [0.04145, y - h / 2], [0.04145, y + h / 2], [0.0391, y + h / 2], [0.0391, y - h / 2]], 72), at(...pinAt));
   piston.add('steel', lathe([[0.006, -0.034], [0.0101, -0.034], [0.0101, 0.034], [0.006, 0.034], [0.006, -0.034]], 32), chain(at(...pinAt), turn('z', Math.PI / 2)));
-  const rod = model.part(`rod${i + 1}`, pinAt, inside({ rod: motion, apart: [0, 0.18, 0] }));
+  const rod = model.part(`rod${i + 1}`, pinAt, inside({ rod: motion, apart: APART.pistons }));
   rod.add('forged', made.rod, at(...pinAt));
   for (const s of [1, -1]) rod.add('steel', bolt(0.008), aim([x, pinAt[1] - ROD - 0.0185, s * 0.0262], [0, -1, 0]));
 }
@@ -255,7 +255,7 @@ function rodShape() {
 function camshafts(model) {
   for (const [name, side] of Object.entries(SIDES)) {
     const z = side.sign * CAMS.z;
-    const part = model.part(`${name}Cam`, [0, CAMS.y, z], inside({ turns: 0.5, apart: [0, 0.32, 0] }));
+    const part = model.part(`${name}Cam`, [0, CAMS.y, z], inside({ turns: 0.5, apart: APART.cams }));
     const towards = Math.atan2(-side.sign * Math.sin(TILT), -Math.cos(TILT)); // from the camshaft down to its tappets
     const end = name === 'exhaust' ? HEAD.x1 + 0.028 : HEAD.x1 - 0.02;
     const pieces = [
@@ -296,7 +296,7 @@ function valves(model) {
     CYLINDERS.forEach((x, i) => {
       const motion = { phase: (side.widest * Math.PI) / 180 + FIRES[i], ...LOBE };
       const face = faceOf(x, side);
-      const group = model.part(`${name}Valves${i + 1}`, face, { way, ...inside({ valve: motion, apart: [0, 0.32, 0] }) });
+      const group = model.part(`${name}Valves${i + 1}`, face, { way, ...inside({ valve: motion, apart: APART.head }) });
       for (const dx of [-side.apart, side.apart]) {
         const f = faceOf(x + dx, side);
         const v = side.r;
@@ -308,7 +308,7 @@ function valves(model) {
       // The exhaust springs show, cut through; the intake ones never do.
       if (name !== 'exhaust') return;
       const seat = along(face, way, SPRING.seat);
-      const springs = model.part(`exhaustSprings${i + 1}`, seat, { way, ...inside({ spring: { ...motion, length: SPRING.top - SPRING.seat }, apart: [0, 0.32, 0] }) });
+      const springs = model.part(`exhaustSprings${i + 1}`, seat, { way, ...inside({ spring: { ...motion, length: SPRING.top - SPRING.seat }, apart: APART.head }) });
       for (const dx of [-side.apart, side.apart]) springs.add('spring', coil(SPRING.top - SPRING.seat), aim(along(faceOf(x + dx, side), way, SPRING.seat), way));
     });
   }
@@ -333,7 +333,7 @@ function plugs(model) {
   const tip = DECK + 0.0105; // the electrodes, just into the top of the chamber
   // Where each cylinder's flame shows, a little in front of the plug, and when it fires
   const flames = CYLINDERS.map((x, i) => [x, DECK + 0.006, 0.009, FIRES[i]]);
-  const part = model.part('plugs', null, inside({ flames, apart: [0, 0.32, 0] }));
+  const part = model.part('plugs', null, inside({ flames, apart: APART.head }));
   for (const x of CYLINDERS) {
     part.add('steel', plainCylinder(0.0011, 0.004, 8), at(x, tip, 0)); // the centre electrode
     part.add('steel', lathe([[0, 0], [0.0072, 0], [0.0072, 0.019], [0, 0.019]], 24), at(x, tip + 0.004, 0)); // the thread
@@ -346,7 +346,7 @@ function plugs(model) {
 
 /** The toothed timing belt round the crankshaft's sprocket, the camshafts' pulleys and the tensioner. */
 function timingBelt(model) {
-  const part = model.part('timingBelt', null, inside({ apart: [-0.14, 0, 0] }));
+  const part = model.part('timingBelt', null, inside({ apart: APART.belt }));
   const tensioner = { z: -0.064, y: 0.15, r: 0.018 };
   const circles = [{ z: 0, y: 0, r: 0.0275 }, { z: CAMS.z, y: CAMS.y, r: 0.054 }, { z: -CAMS.z, y: CAMS.y, r: 0.054 }, tensioner];
   part.add('vbelt', toothedBelt(circles, BELT_X, 0.019));

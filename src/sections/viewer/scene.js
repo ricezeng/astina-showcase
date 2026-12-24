@@ -55,6 +55,8 @@ export async function createScene(root, { onProgress }) {
   const door = eye && eye.clone().add(new Vector3(eye.x > 0 ? 1.55 : -1.55, 0.07, 0.12)); // outside the driver's window
   const seat = eye && { mode: 'inside', inside: true, camera: eye, target: point(root.dataset.look), lens: SEAT.lens, via: door };
   const cutaway = insideModel && { mode: 'inside', camera: point(root.dataset.insideCamera), target: point(root.dataset.insideTarget), lens: WIDE.angle };
+  const apart = insideModel && root.dataset.apartCamera && { mode: 'inside', camera: point(root.dataset.apartCamera), target: point(root.dataset.apartTarget), lens: WIDE.angle }; // taken apart, further back
+  const roundAll = new Set([whole, cutaway, apart]); // views that turn all the way round, outside what is there
   const views = [...root.querySelectorAll('.pin')].map((pin) => {
     const at = point(pin.dataset.position);
     const mode = pin.dataset.for;
@@ -185,9 +187,9 @@ export async function createScene(root, { onProgress }) {
     controls.target.copy(ahead);
   }
 
-  /** Free to turn round the whole car, or the engine cut open. Close to a part, only a look from the sides. */
+  /** Free to turn round the whole car, or the engine cut open or apart. Close to a part, only a look from the sides. */
   function limit() {
-    const close = view !== whole && view !== cutaway;
+    const close = !roundAll.has(view);
     const way = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     controls.minAzimuthAngle = close ? way.theta - 0.7 : -Infinity;
     controls.maxAzimuthAngle = close ? way.theta + 0.7 : Infinity;
@@ -228,7 +230,7 @@ export async function createScene(root, { onProgress }) {
 
   /** Stops the camera from going through the bodywork, and keeps the car in reach. */
   function keepOutside() {
-    if (view !== whole && view !== cutaway) return;
+    if (!roundAll.has(view)) return;
     const { target } = controls;
     const kept = target.clone().clamp(box.min, box.max);
     camera.position.add(kept.clone().sub(target));
@@ -337,7 +339,7 @@ export async function createScene(root, { onProgress }) {
   }
 
   /** Where the camera goes back to from a part: round the whole car or engine, the driver's seat, or round the engine cut open. */
-  const home = () => (root.dataset.mode === 'inside' ? seat ?? cutaway : whole);
+  const home = () => (root.dataset.mode === 'inside' ? seat ?? (engine?.apart ? apart : cutaway) : whole);
 
   /** Cuts the engine open and goes round to look in, or closes it up and goes back. */
   async function openUp(open) {
@@ -365,7 +367,10 @@ export async function createScene(root, { onProgress }) {
   function loadInsides() {
     const progress = (share) => (status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`);
     insides ??= loadCar(insideModel, { place: stage.place, onProgress: progress })
-      .then(({ car: inner }) => inner)
+      .then(({ car: inner }) => {
+        for (const part of inner.children) part.userData.part = true; // each casts its own shadow, which follows it
+        return inner;
+      })
       .finally(() => (status.textContent = ''));
     insides.catch(() => (insides = null));
     return insides;
@@ -417,7 +422,20 @@ export async function createScene(root, { onProgress }) {
 
   stage.resize();
   await ready;
-  if (running) engine = createEngine(car, { place: await stage.place, root, still: calm });
+  if (running) {
+    const setting = await stage.place;
+    engine = createEngine(car, {
+      place: setting,
+      root,
+      still: calm,
+      onApart: (on) => fly(on ? apart : cutaway),
+      // Where the parts are now, the shadows are worked out again, as the sun sees them all, and the camera stays out of them.
+      onSettle: () => {
+        setting.shade(car);
+        measure();
+      },
+    });
+  }
   document.addEventListener('visibilitychange', () => document.hidden && engine?.halt());
 
   const scene = {
@@ -440,6 +458,7 @@ export async function createScene(root, { onProgress }) {
       stage.stop();
     },
     show(index) {
+      if (views[index] && engine?.apart) engine.takeApart(false, { quiet: true }); // a part is shown where it belongs
       const next = views[index] ?? home();
       if (next.inside && view.inside) {
         if (flight) after = next === seat ? null : next; // finish getting in first

@@ -165,7 +165,7 @@
     "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Start it up and rev it, turn it around, zoom in close, or tap a part.",
     "model": "models/engine.glb",
     "phoneModel": "models/engine-light.glb",
-    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up" },
+    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back" },
     "poster": "viewer/engine",
     "alt": "3D model of the Astina's 1.8-litre engine and gearbox on a stand, seen from the front above the timing belt end",
     "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
@@ -247,6 +247,7 @@
       "hint": "Drag to turn. Pinch or scroll to zoom. Start it to see it run.",
       "slow": "Slowed down 25 times inside",
       "view": { "camera": [-0.5, 0.92, 1.25], "target": [-0.08, 0.55, 0] },
+      "apart": { "camera": [-1.05, 1.2, 2.45], "target": [-0.08, 0.72, 0] },
       "hotspots": [
         {
           "id": "pistons",

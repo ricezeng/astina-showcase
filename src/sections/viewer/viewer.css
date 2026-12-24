@@ -200,6 +200,7 @@
 .pin.is-hidden,
 .has-card .pin,
 .is-switching .pin,
+[data-apart] .pin,
 .viewer-stage:not(.is-ready) .pin {
   opacity: 0;
   pointer-events: none;
@@ -226,7 +227,7 @@
   transition: opacity 0.4s;
 }
 
-.is-ready:not(.is-touched, .has-card) .stage-hint {
+.is-ready:not(.is-touched, .has-card, [data-apart]) .stage-hint {
   opacity: 1;
 }
 

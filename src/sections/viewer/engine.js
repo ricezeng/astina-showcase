@@ -7,7 +7,8 @@ import { CRANKING, ENGINE_FIRST, createSound } from '../drive/sound/player.js';
 // blipped. The sound is the one Drive makes for the car's own engine, in the open.
 // Cut open, its insides move too: the pistons and rods, the camshafts at half the crankshaft's
 // speed, and the valves and springs as the cams push them. That is shown slowed right down, and
-// when it isn't running a motor turns it slowly, as on a show stand.
+// when it isn't running a motor turns it slowly, as on a show stand. Cut open, it can also be
+// taken apart, each part moving away along its userData.apart, and put back together.
 
 const IDLE = 850; // revolutions a minute
 const LIMIT = 7000; // the fuel is cut here, and comes back below CUT_BACK
@@ -21,6 +22,7 @@ const SLOW = 25; // cut open, everything is shown this many times slower than it
 const MOTOR = 20; // rpm: cut open and not running, it is turned this slowly
 const FLAME = 0.7; // radians of the crankshaft that the flame in a cylinder lasts
 const CYCLE = 4 * Math.PI; // the four strokes take two turns
+const SPREAD = 0.32; // seconds: how quickly the parts come apart or go back, as they slow down at the end
 
 /** The torque at these revs with the throttle wide open, in newton metres. */
 function torque(rpm) {
@@ -34,10 +36,11 @@ const drag = (rpm) => (rpm > 1 ? 10 + 0.004 * rpm + 0.9e-6 * rpm * rpm : 0);
  * model: the engine from loadCar(). Parts with userData.turns spin that many times for each turn
  * of the crankshaft; the one with userData.fixed (the stand) stays put, and the ones with
  * userData.cutaway 'hide' come off when it is cut open. place: for the sun's shadows, which follow
- * the parts. root: the stage, with the engine's buttons. still: no motor, for visitors who asked
- * for less movement.
+ * the parts. root: the stage, with the engine's buttons. still: no motor, and parts that come apart
+ * at once, for visitors who asked for less movement. onApart(apart): it is being taken apart or put
+ * back together. onSettle(): the parts have got where they were going.
  */
-export function createEngine(model, { place, root, still = false }) {
+export function createEngine(model, { place, root, still = false, onApart = null, onSettle = null }) {
   const spinning = [];
   const covers = [];
   model.traverse((node) => node.userData.turns && spinning.push(node));
@@ -58,6 +61,7 @@ export function createEngine(model, { place, root, still = false }) {
 
   const start = root.querySelector('[data-engine="start"]');
   const rev = root.querySelector('[data-engine="rev"]');
+  const parts = root.querySelector('[data-engine="apart"]');
   const bank = createBank();
   let sound = null;
   let state = 'off'; // getting ready, cranking, running or off
@@ -66,6 +70,9 @@ export function createEngine(model, { place, root, still = false }) {
   let shown = 0; // the angle its parts are shown at: slower than the real one when it is cut open
   let insides = null; // the moving parts inside, once it has been cut open
   let cutOpen = false;
+  let apart = false; // taken apart, or on the way
+  let spread = 0; // how far apart the parts are, 0 to 1
+  let stopped = 0; // how far apart they were when they last stopped
   let throttle = 0; // 0 to 1, as the pedal would have it
   let open = 0; // how far the throttle really is open: it follows the pedal a little later
   let air = 0; // what the idle valve lets by
@@ -117,6 +124,24 @@ export function createEngine(model, { place, root, still = false }) {
     if (rev.disabled) wanted = false;
   }
 
+  /** Takes it apart, which stops it first, or puts it back together. quiet: without telling the stage, which is going somewhere else. */
+  function takeApart(on, { quiet = false } = {}) {
+    if (on === apart || (on && !cutOpen)) return;
+    apart = on;
+    if (apart) {
+      turnOff();
+      rpm = 0;
+    }
+    start.disabled = apart;
+    root.toggleAttribute('data-apart', apart);
+    if (parts) {
+      parts.setAttribute('aria-pressed', String(apart));
+      parts.textContent = apart ? parts.dataset.on : parts.dataset.off;
+    }
+    if (still) spread = apart ? 1 : 0;
+    if (!quiet) onApart?.(apart);
+  }
+
   /** Moves everything on by ms milliseconds. True while anything moves. */
   function update(ms) {
     const dt = Math.min(ms, 50) / 1000;
@@ -153,8 +178,16 @@ export function createEngine(model, { place, root, still = false }) {
     if (state === 'off' && was > 120 && rpm <= 120) swing += 0.09; // and it rocks back as it stops
     if (state === 'off' && rpm < 120) rpm = Math.max(0, rpm - 600 * dt);
     angle = (angle + rpm * PER_RPM * dt) % CYCLE;
-    const speed = cutOpen ? Math.max(still ? 0 : MOTOR, rpm / SLOW) : rpm;
+    const together = !apart && spread < 0.01; // apart, the motor waits
+    const speed = cutOpen ? Math.max(still || !together ? 0 : MOTOR, rpm / SLOW) : rpm;
     shown = (shown + speed * PER_RPM * dt) % CYCLE;
+    const goal = apart ? 1 : 0;
+    spread = Math.abs(goal - spread) < 0.0005 ? goal : spread + (goal - spread) * (1 - Math.exp(-dt / SPREAD));
+    const spreading = spread !== stopped;
+    if (spread === goal && stopped !== goal) {
+      stopped = goal;
+      onSettle?.();
+    }
 
     // It leans against its own torque, and shakes a little while it runs.
     const lean = -ROLL * (push / PEAK) - (state === 'cranking' ? 0.002 : 0);
@@ -168,22 +201,25 @@ export function createEngine(model, { place, root, still = false }) {
 
     sound?.update({ rpm, load: state === 'running' ? Math.max(open, air * 2) : 0, cut, stalled: state !== 'running', events, vx: 0, vy: 0, kind: -1, d: 0, slip: 0, ay: 0, scrape: 0, s: 0 }, { away: true });
     events = [];
-    const moving = rpm > 0.5 || Math.abs(swing) > 1e-4 || Math.abs(lean - roll) > 1e-4 || state !== 'off' || speed > 0;
+    const moving = rpm > 0.5 || Math.abs(swing) > 1e-4 || Math.abs(lean - roll) > 1e-4 || state !== 'off' || speed > 0 || spreading;
     return moving;
   }
 
-  /** Puts every moving part where it is at the angle shown. */
+  /** Puts every moving part where it is at the angle shown, and as far apart as it has been taken. */
   function pose() {
     for (const node of spinning) node.rotation.x = shown * node.userData.turns;
+    if (!insides) return;
+    const out = MathUtils.smootherstep(spread, 0, 1);
+    for (const node of insides.moving) node.position.copy(node.userData.rest).addScaledVector(node.userData.away, out); // closed up too, for the parts outside
     if (!cutOpen) return;
     const { pistons, rods, valves, springs, flames } = insides;
-    for (const node of pistons) node.position.y = node.userData.rest.y + rise(node.userData.piston);
+    for (const node of pistons) node.position.y += rise(node.userData.piston);
     for (const node of rods) {
       const { throw: start, stroke, rod } = node.userData.rod;
-      node.position.y = node.userData.rest.y + rise(node.userData.rod);
+      node.position.y += rise(node.userData.rod);
       node.rotation.x = Math.asin((-stroke * Math.sin(shown + start)) / rod);
     }
-    for (const node of valves) node.position.copy(node.userData.rest).addScaledVector(node.userData.axis, -lift(node.userData.valve));
+    for (const node of valves) node.position.addScaledVector(node.userData.axis, -lift(node.userData.valve));
     for (const node of springs) node.scale.y = 1 - lift(node.userData.spring) / node.userData.spring.length;
     const firing = state === 'running' && !cut;
     for (const flame of flames) {
@@ -204,9 +240,13 @@ export function createEngine(model, { place, root, still = false }) {
     return Math.max(0, reach * Math.cos((shown - phase) / 2) + nose - base);
   }
 
-  /** Cuts it open with the parts of inner, a model made like the engine's, or closes it up again with null. */
+  /** Cuts it open with the parts of inner, a model made like the engine's, or closes it up again with null, all its parts back in place. */
   function cutaway(inner) {
     if (inner && !insides) insides = adopt(inner);
+    if (!inner) {
+      takeApart(false, { quiet: true });
+      spread = stopped = 0; // the stage works out the shadows again itself
+    }
     cutOpen = Boolean(inner);
     for (const part of covers) part.visible = !cutOpen;
     for (const part of insides?.parts ?? []) part.visible = cutOpen;
@@ -214,15 +254,23 @@ export function createEngine(model, { place, root, still = false }) {
     mount.updateMatrixWorld(true);
   }
 
-  /** Puts the parts inside on the pads with the rest, and sorts them by how they move. */
+  /** Puts the parts inside on the pads with the rest, and sorts them by how they move. Outside parts with userData.apart move too when it is taken apart. */
   function adopt(inner) {
     const parts = [...inner.children];
-    const found = { parts, pistons: [], rods: [], valves: [], springs: [], flames: [] };
+    const found = { parts, moving: [], pistons: [], rods: [], valves: [], springs: [], flames: [] };
+    for (const part of mount.children) {
+      if (!part.userData.apart) continue;
+      part.userData.rest = part.position.clone();
+      part.userData.away = new Vector3(...part.userData.apart);
+      found.moving.push(part);
+    }
     for (const part of parts) {
       part.position.sub(mount.position);
       mount.add(part);
-      const { turns, piston, rod, valve, spring, flames } = part.userData;
+      const { turns, piston, rod, valve, spring, flames, apart: away } = part.userData;
       part.userData.rest = part.position.clone();
+      part.userData.away = new Vector3(...(away ?? [0, 0, 0]));
+      if (away || piston || rod || valve) found.moving.push(part);
       if (turns) spinning.push(part);
       if (piston) found.pistons.push(part);
       if (rod) found.rods.push(part);
@@ -271,9 +319,12 @@ export function createEngine(model, { place, root, still = false }) {
   rev.addEventListener('blur', () => press(false));
   setState('off');
 
+  if (parts) parts.addEventListener('click', () => takeApart(!apart));
+
   return {
     update,
     cutaway,
+    takeApart,
     /** The stage is closed or hidden: everything stops at once. */
     halt() {
       turnOff();
@@ -293,6 +344,12 @@ export function createEngine(model, { place, root, still = false }) {
     },
     get open() {
       return cutOpen;
+    },
+    get apart() {
+      return apart;
+    },
+    get spread() {
+      return spread;
     },
   };
 }

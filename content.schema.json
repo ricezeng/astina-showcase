@@ -212,7 +212,9 @@
             "stop": { "type": "string", "description": "Switches it off again" },
             "rev": { "type": "string", "description": "Held down, it opens the throttle" },
             "inside": { "type": "string", "description": "Cuts it open, if it has an inside" },
-            "outside": { "type": "string", "description": "Closes it up again" }
+            "outside": { "type": "string", "description": "Closes it up again" },
+            "apart": { "type": "string", "description": "Takes it apart, once it is cut open" },
+            "together": { "type": "string", "description": "Puts it back together" }
           }
         },
         "poster": {
@@ -235,6 +237,7 @@
             "hint": { "type": "string", "description": "How to move round it, shown until it is touched" },
             "slow": { "type": "string", "description": "Shown while it runs cut open: its insides move slower than they really would" },
             "view": { "$ref": "#/properties/viewer/properties/view" },
+            "apart": { "$ref": "#/properties/viewer/properties/view", "description": "Where the camera goes when it is taken apart. Leave it out for no button to take it apart." },
             "hotspots": { "$ref": "#/properties/viewer/properties/hotspots" }
           }
         }
