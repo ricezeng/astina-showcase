@@ -17,7 +17,7 @@ export const CAMS = { y: 0.304, z: 0.056, x: -0.252 }; // the camshafts: height,
 export const PORTS = { y: 0.262 }; // the middle of the intake and exhaust ports
 export const PAN = { bottom: -0.172, deep: [-0.205, 0.06] }; // the sump: its lowest point, and where its deep part is
 export const BELLHOUSING = 0.207; // where the gearbox meets the block
-export const BELT_PLANES = [-0.272, -0.29, -0.306]; // the alternator's belt, the air conditioner's, the power steering's // the alternator belt, and the one for power steering and air conditioning
+export const BELT_PLANES = [-0.272, -0.29, -0.306]; // the alternator's belt, the air conditioner's, the power steering's
 
 // Where the engine stands: the crankshaft this high above the ground, and the middle moved over so
 // that engine, gearbox and stand turn round their own middle.

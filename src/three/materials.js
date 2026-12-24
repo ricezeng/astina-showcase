@@ -112,6 +112,16 @@ const FINISHES = {
   label: { color: '#e9e7e0', roughness: 0.5 },
   stand: { color: '#232528', roughness: 0.5, metalness: 0.3, clearcoat: 0.3 },
   castor: { color: '#2b2c2e', roughness: 0.62 },
+  // Inside it, for the cutaway: the cut faces painted red as on a show engine, the honed bores, soot
+  // where it burns, and the parts that move, forged, ground or cast
+  cut: { color: '#a3201b', roughness: 0.42, clearcoat: 0.3 },
+  bore: { color: '#6b6863', roughness: 0.34, metalness: 0.8 },
+  soot: { color: '#1d1a18', roughness: 0.8, metalness: 0.2 },
+  forged: { color: '#55575a', roughness: 0.5, metalness: 0.85 },
+  piston: { color: '#bcbab3', roughness: 0.42, metalness: 0.8 },
+  camshaft: { color: '#8f9192', roughness: 0.28, metalness: 0.95 },
+  valve: { color: '#9b968f', roughness: 0.32, metalness: 0.9 },
+  ceramic: { color: '#ece9e1', roughness: 0.22, clearcoat: 0.4 },
 };
 
 // Finishes that differ in the daylight of a real place. There, lamps show what is behind their glass.

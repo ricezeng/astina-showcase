@@ -5,7 +5,14 @@ import { aim, at, bolt, chain, cylinder as plainCylinder, lathe, roundBox, tube,
 import { BLOCK, CYLINDERS, DECK, PAN } from '../dims.mjs';
 
 export function block(model) {
-  const part = model.part('block');
+  const part = model.part('block', null, { extras: { cutaway: 'hide' } });
+  part.cast('iron', blockShape(), 0.0026);
+  blockPieces(part);
+  return part;
+}
+
+/** The casting, solid: see inside.mjs for the one with its bores and crankcase. */
+export function blockShape() {
   const { x0, x1, z, bottom } = BLOCK;
   const mid = (x0 + x1) / 2, len = x1 - x0;
   const bulges = [];
@@ -32,8 +39,11 @@ export function block(model) {
     box([x0 + 0.02, 0.06, 0.112], [0.02, 0.03, 0.012], 0.004),
     box([x0 + 0.012, 0.15, -0.092], [0.014, 0.03, 0.016], 0.004),
   );
-  part.cast('iron', casting, 0.0026);
+  return casting;
+}
 
+/** What is fixed to the casting. part: anything with add(), such as a part that only keeps some pieces. */
+export function blockPieces(part) {
   // The oil filter, a blue can with a ribbed end
   const filter = lathe([[0, 0], [0.036, 0], [0.039, 0.004], [0.039, 0.07], [0.036, 0.083], [0.025, 0.088], [0, 0.088]], 64);
   const way = [0, -0.52, -0.85];
@@ -53,27 +63,40 @@ export function block(model) {
   part.add('steeldark', roundBox(0.018, 0.012, 0.012, 0.002), at(-0.165, 0.11, 0.125));
   part.add('yellow', lathe([[0, 0], [0.008, 0], [0.008, 0.012], [0, 0.012]], 16), aim(top, [-0.15, 1, 0.08]));
   part.add('yellow', tube([[top[0] - 0.002, top[1] + 0.012, top[2]], [top[0] - 0.018, top[1] + 0.028, top[2]], [top[0] - 0.006, top[1] + 0.05, top[2]], [top[0] + 0.012, top[1] + 0.032, top[2]], [top[0] + 0.002, top[1] + 0.012, top[2]]], 0.0042, { radial: 10, closed: true }));
-  return part;
 }
 
 export function sump(model) {
-  const part = model.part('sump');
+  const part = model.part('sump', null, { extras: { cutaway: 'hide' } });
+  part.cast('pan', sumpShape(), 0.0026);
+  sumpPieces(part);
+  return part;
+}
+
+/** The pressed steel pan without its ribs and flange, which inside.mjs hollows out. */
+export function panBody() {
   const { x0, x1, bottom } = BLOCK;
   const mid = (x0 + x1) / 2, len = x1 - x0;
   const [d0, d1] = PAN.deep;
+  return union(0.03,
+    box([mid, bottom - 0.03, 0], [len / 2 - 0.004, 0.028, 0.111], 0.012),
+    box([(d0 + d1) / 2, (PAN.bottom + bottom - 0.02) / 2, 0], [(d1 - d0) / 2, (bottom - 0.02 - PAN.bottom) / 2, 0.101], 0.022),
+  );
+}
+
+export function sumpShape() {
+  const { x0, x1, bottom } = BLOCK;
+  const mid = (x0 + x1) / 2, len = x1 - x0;
   const grooves = [];
   for (const side of [1, -1]) for (const x of [-0.15, -0.075, 0]) grooves.push(rod([x, -0.155, side * 0.103], [x, -0.095, side * 0.103], 0.004));
-  const pan = subtract(0.003,
-    union(0.03,
-      box([mid, bottom - 0.03, 0], [len / 2 - 0.004, 0.028, 0.111], 0.012),
-      box([(d0 + d1) / 2, (PAN.bottom + bottom - 0.02) / 2, 0], [(d1 - d0) / 2, (bottom - 0.02 - PAN.bottom) / 2, 0.101], 0.022),
-    ),
-    ...grooves,
-  );
-  part.cast('pan', union(0.002, pan, box([mid, bottom - 0.0125, 0], [len / 2 + 0.004, 0.0025, 0.119], 0.0012)), 0.0026);
+  const pan = subtract(0.003, panBody(), ...grooves);
+  return union(0.002, pan, box([mid, bottom - 0.0125, 0], [len / 2 + 0.004, 0.0025, 0.119], 0.0012));
+}
+
+export function sumpPieces(part) {
+  const { x0, x1, bottom } = BLOCK;
+  const len = x1 - x0;
   // Bolts round its flange
   for (let i = 0; i < 9; i++) for (const side of [1, -1]) part.add('zinc', bolt(0.006), aim([x0 + 0.012 + (i * (len - 0.024)) / 8, bottom - 0.015, side * 0.115], [0, -1, 0]));
   // The drain plug, low on the back of the deep part
   part.add('zinc', bolt(0.012), aim([-0.09, PAN.bottom + 0.022, -0.101], [0, 0, -1]));
-  return part;
 }

@@ -9,7 +9,7 @@ import { REVS } from './revs.js';
 //   sea, single sounds ┴─ echo ─────────────────────────────────┘
 
 const LOUD = 0.9;
-const CRANKING = 0.74; // seconds the starter turns before the engine catches
+export const CRANKING = 0.74; // seconds the starter turns before the engine catches
 const JOINTS = 22; // metres between two joints of the bridge
 const [CLIFF, BRIDGE] = [0, 1]; // as in the road's kinds
 
@@ -30,6 +30,8 @@ const WAYS = {
 const engineJob = (revs, exhaust) => ({ engine: revs, exhaust });
 /** What is heard first, for the bank to start on while the rest of Drive loads. */
 export const FIRST = [{ shot: 'starter' }, ...REVS.map((revs) => engineJob(revs, 'standard')), { loop: 'road' }, { loop: 'rumble' }, { loop: 'wind' }, { loop: 'sea' }];
+/** All that an engine on its own needs: see engineOnly. */
+export const ENGINE_FIRST = FIRST.slice(0, 1 + REVS.length);
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const smooth = (from, to, x) => {
@@ -48,9 +50,10 @@ export function resampled(track, from, to) {
 
 /**
  * bank: from createBank(). recording: a file with the real engine at steady revs, recordedRpm,
- * which plays instead of the made-up exhaust.
+ * which plays instead of the made-up exhaust. engineOnly: just the engine, for one on a stand,
+ * started and stopped by whoever drives it: with the starter event, and stalled while it is off.
  */
-export function createSound(context, bank, { recording, recordedRpm = 3000 } = {}) {
+export function createSound(context, bank, { recording, recordedRpm = 3000, engineOnly = false } = {}) {
   const output = new GainNode(context, { gain: 0 });
   const limiter = new DynamicsCompressorNode(context, { threshold: -7, knee: 7, ratio: 12, attack: 0.003, release: 0.16 });
   const mix = new GainNode(context, { gain: 1 });
@@ -99,7 +102,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
   let sample = null;
   let on = false;
   let muted = false;
-  let running = Infinity; // when the engine fires up, on the context's clock
+  let running = engineOnly ? -Infinity : Infinity; // when the engine fires up, on the context's clock
   let seated = 0;
   let joint = 0;
   let wander = 0; // no engine holds its revs exactly
@@ -213,7 +216,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000 } = {
         else made.stop(context.currentTime);
       })),
     ];
-    const rest = [
+    const rest = engineOnly ? [] : [
       addLoop('road', 'tyres'), addLoop('rumble', 'rumble'), addLoop('wind', 'air'), addShot('shift'), addLoop('squeal', 'tyres'), addLoop('scrub', 'tyres'),
       addShot('hit'), addLoop('scrape', 'tyres'), addShot('joint'), addLoop('sea', 'far'), addLoop('gravel', 'tyres'), addLoop('grind', 'cabin'),
       bank.make({ echo: true }).then(({ tracks, rate }) => (hall.buffer = bufferOf(tracks.map((track) => resampled(track, rate, context.sampleRate)), context.sampleRate))),

@@ -137,12 +137,18 @@ The photo must be equirectangular, twice as wide as it is high, as 360° cameras
 
 The 1.8-litre engine and its gearbox on a stand, under `engine` in `content.json`. It opens on a stage of its own, in the same place and light as the car, and works like the 3D car: drag to turn, pinch or scroll to zoom, tap a number or a part in the list.
 
+**Running it.** Start it turns it over on the starter until it runs, with the sound Drive makes for the car. Hold to rev opens the throttle while it is held, with a finger, the mouse, or Space or Enter on the button. The pulleys turn, and the engine rocks on its pads as it revs. The engine itself is worked out in `src/sections/viewer/engine.js`: its idle, the rev limiter, and how it slows down when switched off.
+
+**Inside it.** See inside cuts it open down the middle. What is inside is a model of its own, downloaded only then, with numbered parts of its own. The pistons, rods, crankshaft, camshafts and valves move with the engine, slowed down 25 times, with a flame in each cylinder as it fires. When it isn't running a motor turns it slowly, as on a show stand, unless the visitor's device asks for less movement.
+
 | Setting | Does |
 |---|---|
 | `model`, `phoneModel` | The engine, and its lighter copy for phones |
+| `controls` | The words on its buttons: `start`, `stop` and `rev`, and `inside` and `outside` to cut it open and close it up |
 | `place` | Where it stands, as for the car |
 | `view` | Where the camera starts and what it looks at |
 | `hotspots` | The parts, with the same settings as the car's |
+| `inside` | The engine cut open: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, the `slow` note shown while it runs, its `view` and its own `hotspots`. Leave it out for an engine without a cutaway. |
 
 **Place a hotspot** and **renew the still** as for the car: open the engine with `?edit`, then move `poster-wide.jpg` and `poster-tall.jpg` to `scripts/model/engine/` and run `npm run media`.
 

@@ -37,15 +37,30 @@ export function stage({ viewer, interior, labels }, media) {
   return dialog(viewer, { name: 'car', interior, look, labels, media });
 }
 
-/** The live 3D engine on its stand. The camera may come closer to it than to the car, and stays nearer. */
+/**
+ * The live 3D engine on its stand, with buttons to run it and to cut it open, if it has an inside.
+ * The camera may come closer to it than to the car, and stays nearer.
+ */
 export function engineStage({ engine, labels }, media) {
-  return dialog(engine, { name: 'engine', look: html`data-near="0.12" data-far="3.2" data-tall-lens="34"`, labels, media });
+  const { start, stop, rev, inside, outside } = engine.controls;
+  const cutaway = engine.inside;
+  const controls = html`<div class="engine-controls">
+    <button class="engine-button" type="button" data-engine="start" aria-pressed="false" data-off="${start}" data-on="${stop}">${start}</button>
+    <button class="engine-button" type="button" data-engine="rev" disabled>${rev}</button>
+    ${cutaway && html`<button class="engine-button" type="button" data-for="outside" data-go="inside">${inside}</button>
+      <button class="engine-button" type="button" data-for="inside" data-go="outside">${outside}</button>
+      <p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
+  </div>`;
+  const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"`;
+  return dialog(engine, { name: 'engine', interior: cutaway, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened}`, controls, labels, media });
 }
 
-function dialog(thing, { name, interior = null, look, labels, media }) {
+/** interior: the car's cabin, looked round from the driver's seat, or the engine cut open, which is turned round like the outside. */
+function dialog(thing, { name, interior = null, look, controls = '', labels, media }) {
   const { view, place } = thing;
   const outside = thing.hotspots;
   const seat = interior?.hotspots ?? [];
+  const seated = Boolean(interior?.eye);
   const pin = (spot, index, mode) => html`<button class="pin" type="button" tabindex="-1" data-part="${index}" data-for="${mode}" ${planned(spot)}
     data-position="${numbers(spot.position)}" data-facing="${numbers(spot.facing)}" data-camera="${numbers(spot.camera)}" data-target="${numbers(spot.target)}" data-via="${numbers(spot.via)}" data-lens="${spot.lens}"><span>${number(index)}</span></button>`;
   const number = (index) => (index < outside.length ? index + 1 : index - outside.length + 1);
@@ -54,19 +69,21 @@ function dialog(thing, { name, interior = null, look, labels, media }) {
   return html`<dialog class="viewer-stage" data-stage="${name}" data-mode="outside" autofocus aria-label="${thing.title}" data-model="./${thing.model}" data-phone-model="${thing.phoneModel && `./${thing.phoneModel}`}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
     ${look} data-alt-outside="${thing.alt}"
     data-place="./media/${place.image}" data-place-turn="${place.turn}" data-brightness="${place.brightness}"
-    ${interior && html`data-eye="${numbers(interior.eye)}" data-look="${numbers(interior.look)}" data-alt-inside="${interior.alt}" data-panorama="${panorama(interior.panorama, media)}" data-panorama-turn="${interior.panorama?.turn}"`}>
+    ${interior && html`data-alt-inside="${interior.alt}"`}
+    ${seated && html`data-eye="${numbers(interior.eye)}" data-look="${numbers(interior.look)}" data-panorama="${panorama(interior.panorama, media)}" data-panorama-turn="${interior.panorama?.turn}"`}>
     <div class="stage-poster" data-for="outside">${still(thing, media)}</div>
-    ${interior && html`<div class="stage-poster" data-for="inside">${still(interior, media)}</div>`}
+    ${interior?.poster && html`<div class="stage-poster" data-for="inside">${still(interior, media)}</div>`}
     <canvas class="stage-canvas" tabindex="0" role="img" aria-label="${thing.alt}"></canvas>
     <div class="stage-pins" aria-hidden="true">${outside.map((spot, i) => pin(spot, i, 'outside'))}${seat.map((spot, i) => pin(spot, outside.length + i, 'inside'))}</div>
     <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
     <p class="stage-hint" data-for="outside">${labels.hint}</p>
-    ${interior && html`<p class="stage-hint" data-for="inside">${labels.lookHint}</p>`}
+    ${interior && html`<p class="stage-hint" data-for="inside">${interior.hint ?? labels.lookHint}</p>`}
     <div class="stage-cards">${[...outside, ...seat].map((spot, i) => card(spot, i, labels, media))}</div>
     ${parts(outside, 'outside', 0)}
     ${interior && parts(seat, 'inside', outside.length)}
-    ${interior && html`<button class="stage-switch" type="button" data-for="outside" data-go="inside">${labels.stepInside}</button>
+    ${seated && html`<button class="stage-switch" type="button" data-for="outside" data-go="inside">${labels.stepInside}</button>
       <button class="stage-switch" type="button" data-for="inside" data-go="outside">${labels.stepOut}</button>`}
+    ${controls}
     <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
   </dialog>`;
 }

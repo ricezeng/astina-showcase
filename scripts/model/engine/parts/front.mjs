@@ -17,7 +17,7 @@ export const PULLEYS = {
 const COVER = { x0: -0.224, x1: -0.262 };
 
 export function timingCovers(model) {
-  const part = model.part('timing');
+  const part = model.part('timing', null, { extras: { cutaway: 'hide' } }); // off in the cutaway, to show the timing belt
   // Outlines in the end view: x is the engine's z, y its y. Pushed out from the engine towards -x.
   const plane = { origin: [COVER.x0, 0, 0], x: [0, 0, 1], y: [0, 1, 0] };
   const depth = COVER.x0 - COVER.x1;
@@ -51,16 +51,20 @@ function pulley(r, width, ribs, { hub = 0.02, depth = 0.002 } = {}) {
   return lathe(profile, 72);
 }
 
+// How fast each pulley turns for one turn of the crankshaft, kept in the file for the site: the
+// size of the crank pulley's groove for its belt over the pulley's own.
+const turns = (groove, r) => ({ extras: { turns: groove / r } });
+
 export function pulleys(model) {
   const { crank, alternator, compressor, steering } = PULLEYS;
-  const crankPart = model.part('crankPulley', [BELT_PLANES[0] + 0.012, crank.y, crank.z]);
+  const crankPart = model.part('crankPulley', [BELT_PLANES[0] + 0.012, crank.y, crank.z], turns(1, 1));
   crankPart.add('pulley', pulley(crank.r, 0.012, 3, { hub: 0.024 }), aim([BELT_PLANES[0] + 0.01, crank.y, crank.z], OUT));
   crankPart.add('pulley', pulley(crank.r - 0.004, 0.015, 4, { hub: 0.024 }), aim([BELT_PLANES[1] + 0.01, crank.y, crank.z], OUT));
   crankPart.add('pulley', pulley(crank.r - 0.012, 0.012, 3, { hub: 0.024 }), aim([BELT_PLANES[2] + 0.008, crank.y, crank.z], OUT));
   crankPart.add('steeldark', bolt(0.014), aim([BELT_PLANES[2] - 0.01, crank.y, crank.z], OUT));
   crankPart.add('label', roundBox(0.002, 0.012, 0.0025, 0.0006), at(BELT_PLANES[0] + 0.005, crank.y + crank.r - 0.004, crank.z)); // the timing mark
 
-  const alt = model.part('alternatorPulley', [BELT_PLANES[0], alternator.y, alternator.z]);
+  const alt = model.part('alternatorPulley', [BELT_PLANES[0], alternator.y, alternator.z], turns(crank.r, alternator.r));
   alt.add('pulley', pulley(alternator.r, 0.012, 3, { hub: 0.012 }), aim([BELT_PLANES[0] + 0.01, alternator.y, alternator.z], OUT));
   alt.add('steeldark', bolt(0.01), aim([BELT_PLANES[0] - 0.008, alternator.y, alternator.z], OUT));
   // The fan behind the pulley
@@ -69,7 +73,7 @@ export function pulleys(model) {
   }
   alt.add('pulley', lathe([[0.014, 0], [0.052, 0], [0.052, 0.002], [0.014, 0.002]], 48), aim([BELT_PLANES[0] + 0.024, alternator.y, alternator.z], OUT));
 
-  const comp = model.part('compressorPulley', [BELT_PLANES[1], compressor.y, compressor.z]);
+  const comp = model.part('compressorPulley', [BELT_PLANES[1], compressor.y, compressor.z], turns(crank.r - 0.004, compressor.r));
   comp.add('pulley', pulley(compressor.r, 0.015, 4, { hub: 0.03 }), aim([BELT_PLANES[1] + 0.01, compressor.y, compressor.z], OUT));
   comp.add('steeldark', lathe([[0, 0], [0.045, 0], [0.047, 0.004], [0.04, 0.006], [0, 0.007]], 48), aim([BELT_PLANES[1] - 0.012, compressor.y, compressor.z], OUT)); // the clutch plate
   for (let k = 0; k < 3; k++) {
@@ -78,7 +82,7 @@ export function pulleys(model) {
   }
   comp.add('steeldark', bolt(0.008), aim([BELT_PLANES[1] - 0.018, compressor.y, compressor.z], OUT));
 
-  const ps = model.part('steeringPulley', [BELT_PLANES[2], steering.y, steering.z]);
+  const ps = model.part('steeringPulley', [BELT_PLANES[2], steering.y, steering.z], turns(crank.r - 0.012, steering.r));
   ps.add('pulley', pulley(steering.r, 0.012, 3, { hub: 0.018 }), aim([BELT_PLANES[2] + 0.008, steering.y, steering.z], OUT));
   ps.add('steeldark', bolt(0.01), aim([BELT_PLANES[2] - 0.01, steering.y, steering.z], OUT));
 }
@@ -197,7 +201,7 @@ function belt(circles, x, width, lift) {
   return g;
 }
 
-function convexHull(points) {
+export function convexHull(points) {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lower = [];

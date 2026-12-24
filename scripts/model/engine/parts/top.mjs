@@ -9,8 +9,16 @@ const UP = [1, 0, 0]; // outline x along the engine
 const ACROSS = [0, 0, -1]; // outline y towards the intake, so that outlines face up
 
 export function head(model) {
-  const part = model.part('head');
-  const len = HEAD.x1 - HEAD.x0, mid = (HEAD.x0 + HEAD.x1) / 2, high = HEAD.top - DECK;
+  const part = model.part('head', null, { extras: { cutaway: 'hide' } });
+  part.cast('casting', headShape(), 0.0022);
+  headPieces(part);
+  return part;
+}
+
+/** The casting, solid: see inside.mjs for the one with its ports, valves and camshafts' room. */
+export function headShape() {
+  const high = HEAD.top - DECK;
+  const len = HEAD.x1 - HEAD.x0, mid = (HEAD.x0 + HEAD.x1) / 2;
   const ribs = [];
   for (const side of [1, -1]) {
     // Ribs between the ports, and bosses for the manifold studs
@@ -32,10 +40,14 @@ export function head(model) {
     cylinder([HEAD.x0 - 0.006, CAMS.y, CAMS.z], [HEAD.x0 + 0.01, CAMS.y, CAMS.z], 0.03, 0.004),
     cylinder([HEAD.x0 - 0.006, CAMS.y, -CAMS.z], [HEAD.x0 + 0.01, CAMS.y, -CAMS.z], 0.03, 0.004),
   );
-  part.cast('casting', casting, 0.0022);
+  return casting;
+}
 
+/** What is fixed to the casting. gasket: whether to add the head gasket, which inside.mjs cuts open itself. */
+export function headPieces(part, { gasket = true } = {}) {
+  const len = HEAD.x1 - HEAD.x0, mid = (HEAD.x0 + HEAD.x1) / 2;
   // The head gasket's edge, a dark line between head and block
-  part.add('gasket', roundBox(len + 0.004, 0.0014, HEAD.z * 2 + 0.002, 0.0006), at(mid, DECK, 0));
+  if (gasket) part.add('gasket', roundBox(len + 0.004, 0.0014, HEAD.z * 2 + 0.002, 0.0006), at(mid, DECK, 0));
 
   // Lifting eyes, bolted on at two corners
   const eye = creased(lathe([[0.004, -0.002], [0.022, -0.002], [0.022, 0.002], [0.004, 0.002]], 40).rotateX(Math.PI / 2), 40);
@@ -46,11 +58,17 @@ export function head(model) {
   for (const [x, z] of [[HEAD.x0 + 0.02, HEAD.z + 0.008], [HEAD.x1 - 0.03, -HEAD.z - 0.008]]) part.add('zinc', bolt(0.008), aim([x, HEAD.top - 0.02, z], [0, 0, Math.sign(z)]));
   // Bolts of the thermostat housing
   for (const [y, z] of [[0.276, 0.01], [0.228, 0.06]]) part.add('zinc', bolt(0.006), aim([HEAD.x1 + 0.042, y, z], [1, 0, 0]));
-  return part;
 }
 
 export function cover(model, letters) {
-  const part = model.part('cover');
+  const part = model.part('cover', null, { extras: { cutaway: 'hide' } });
+  part.cast('casting', coverShape(), 0.0016);
+  coverPieces(part, letters);
+  return part;
+}
+
+/** The cam cover's casting, solid: inside.mjs hollows it out. */
+export function coverShape() {
   const base = HEAD.top;
   const len = COVER.x1 - COVER.x0, mid = (COVER.x0 + COVER.x1) / 2, w = COVER.z * 2;
   const flat = { origin: [0, base, 0], x: UP, y: ACROSS };
@@ -74,8 +92,13 @@ export function cover(model, letters) {
     ...CYLINDERS.map((x) => cylinder([x, base + 0.026, 0], [x, base + 0.08, 0], 0.0128, 0.001)),
     cylinder([0.17, base + 0.031, -COVER.z + 0.01], [0.17, base + 0.031, -COVER.z - 0.03], 0.0035),
   );
-  part.cast('casting', casting, 0.0016);
+  return casting;
+}
 
+/** The cover's lettering, bolts, oil filler cap and plug leads. */
+export function coverPieces(part, letters) {
+  const base = HEAD.top;
+  const mid = (COVER.x0 + COVER.x1) / 2;
   // Cast lettering, raised on the two raised parts of the cover. Seen from the front of the car they read left to right.
   const flatOn = (x, y, z) => chain(at(x, y - 0.0003, z), turn('x', -Math.PI / 2));
   part.add('casting', lettering(letters, 'DOHC 16-VALVE', { height: 0.0155, depth: 0.0015, bevel: 0.00055 }), flatOn(mid - 0.012, COVER.top, -0.0615));
@@ -96,7 +119,6 @@ export function cover(model, letters) {
 
   // Plug lead boots in the four holes, and the leads along the middle of the cover to the distributor
   leads(part, base);
-  return part;
 }
 
 /** The oil-can sign on the filler cap: a small raised can with a spout and a drop. */

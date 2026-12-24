@@ -10,7 +10,7 @@ const TUBE = 0.04;
 const FRAME = { x0: -0.31, x1: 0.62, z0: -0.32, z1: 0.24, y: GROUND + 0.078 };
 
 export function stand(model) {
-  const part = model.part('stand');
+  const part = model.part('stand', null, { extras: { fixed: true } }); // it stays put while the engine rocks on its pads
   const { x0, x1, z0, z1, y } = FRAME;
   const beam = (a, b) => {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);

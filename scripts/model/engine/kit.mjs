@@ -39,18 +39,24 @@ export class Model {
     this.parts = [];
   }
 
-  /** A part of its own in the file. pivot: the point it turns round, if it moves. */
-  part(name, pivot = null) {
-    const part = new Part(name, pivot);
+  /**
+   * A part of its own in the file. pivot: the point it turns round, if it moves. way: where its own
+   * y axis points, if not up, so that it can be stretched along that. extras: kept in the file for
+   * the site, such as { inside: true } for the parts that only show when the engine is seen through.
+   */
+  part(name, pivot = null, { way = null, extras = null } = {}) {
+    const part = new Part(name, pivot, way, extras);
     this.parts.push(part);
     return part;
   }
 }
 
 export class Part {
-  constructor(name, pivot) {
+  constructor(name, pivot, way = null, extras = null) {
     this.name = name;
     this.pivot = pivot;
+    this.turned = way && new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...way).normalize());
+    this.extras = extras;
     this.pieces = new Map(); // material name -> geometries
   }
 
@@ -59,6 +65,7 @@ export class Part {
     const g = plain(geometry);
     if (m) g.applyMatrix4(m);
     if (this.pivot) g.translate(-this.pivot[0], -this.pivot[1], -this.pivot[2]);
+    if (this.turned) g.applyQuaternion(this.turned.clone().invert());
     if (!this.pieces.has(material)) this.pieces.set(material, []);
     this.pieces.get(material).push(g);
     return this;
@@ -371,6 +378,8 @@ export async function write(model, file, offset = [0, 0, 0]) {
   let count = 0;
   for (const part of model.parts) {
     const node = document.createNode(part.name).setTranslation((part.pivot ?? [0, 0, 0]).map((v, i) => v + offset[i]));
+    if (part.turned) node.setRotation(part.turned.toArray());
+    if (part.extras) node.setExtras(part.extras);
     const mesh = document.createMesh(part.name);
     for (const [name, g] of part.merged()) {
       const accessor = (array, type) => document.createAccessor().setArray(array).setType(type).setBuffer(buffer);

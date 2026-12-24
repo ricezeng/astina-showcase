@@ -5,6 +5,7 @@ import { loadCar } from '../../three/car.js';
 import { createLook } from '../../three/look.js';
 import { createPanorama } from '../../three/panorama.js';
 import { createStage } from '../../three/stage.js';
+import { createEngine } from './engine.js';
 
 // The stills were taken with these lenses, so the live car lines up with them.
 // Outside: 26° on a wide 16:9 still, 43° on a tall 4:5 one, or the stage's data-tall-lens. From the driver's seat: 62° and 56°.
@@ -29,26 +30,39 @@ export async function createScene(root, { onProgress }) {
   // On a tall screen the lens is wider, to show as much across as a wide one. A smaller model can do with less.
   const OUT_TALL = tangent(Number(root.dataset.tallLens) || TALL.angle) / tangent(WIDE.angle);
   const eye = point(root.dataset.eye); // the driver's
+  // The engine can be cut open. What is inside is a model of its own, downloaded the first time someone asks to see it.
+  const insideModel = (PHONE && root.dataset.insidePhoneModel) || root.dataset.insideModel;
+  const status = root.querySelector('.stage-status');
   const stage = createStage(canvas, camera, { place: address, turn: Number(placeTurn) || 0, phone: PHONE, eye });
   const { car } = await loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, {
     paint, flecks, plate: { text: plate, side: plateSide }, tyre: tyre && JSON.parse(tyre), place: stage.place, onProgress,
   });
+  const running = root.dataset.stage === 'engine'; // it can be started, and its parts move
+  if (running) {
+    car.userData.moves = true; // so the sun's shadows follow each part: see sun.js
+    for (const part of car.children) part.userData.part = true;
+  }
   const ready = stage.add(car);
 
   const box = new Box3();
   for (const part of car.children) if (part.name !== 'ground') box.expandByObject(part);
   const middle = box.getCenter(new Vector3());
+  const closed = box.clone();
 
-  // Outside, the camera circles the car. Inside, it stays at the driver's eye and turns.
-  const whole = { camera: point(root.dataset.camera), target: point(root.dataset.target), lens: WIDE.angle };
+  // Outside, the camera circles the car. Inside, it stays at the driver's eye and turns. The
+  // engine cut open is circled like its outside: each view says which of the two it belongs to.
+  const whole = { mode: 'outside', camera: point(root.dataset.camera), target: point(root.dataset.target), lens: WIDE.angle };
   const door = eye && eye.clone().add(new Vector3(eye.x > 0 ? 1.55 : -1.55, 0.07, 0.12)); // outside the driver's window
-  const seat = eye && { inside: true, camera: eye, target: point(root.dataset.look), lens: SEAT.lens, via: door };
+  const seat = eye && { mode: 'inside', inside: true, camera: eye, target: point(root.dataset.look), lens: SEAT.lens, via: door };
+  const cutaway = insideModel && { mode: 'inside', camera: point(root.dataset.insideCamera), target: point(root.dataset.insideTarget), lens: WIDE.angle };
   const views = [...root.querySelectorAll('.pin')].map((pin) => {
     const at = point(pin.dataset.position);
-    if (pin.dataset.for === 'inside') return { pin, at, inside: true, camera: eye, target: point(pin.dataset.target) ?? at, via: door, lens: Number(pin.dataset.lens) || 32 };
+    const mode = pin.dataset.for;
+    if (mode === 'inside' && seat) return { pin, at, mode, inside: true, camera: eye, target: point(pin.dataset.target) ?? at, via: door, lens: Number(pin.dataset.lens) || 32 };
     return {
       pin,
       at,
+      mode,
       facing: point(pin.dataset.facing)?.normalize(),
       camera: point(pin.dataset.camera),
       target: point(pin.dataset.target) ?? at,
@@ -69,7 +83,7 @@ export async function createScene(root, { onProgress }) {
     onZoom: zoom,
     onStart() {
       root.classList.add('is-touched');
-      turning?.kill();
+      head?.kill();
     },
   });
 
@@ -80,7 +94,10 @@ export async function createScene(root, { onProgress }) {
 
   let view = whole;
   let flight = null; // moving the camera from place to place
-  let turning = null; // turning the head in the driver's seat
+  let head = null; // turning the head in the driver's seat
+  let engine = null; // the engine running, if this is one
+  let opened = false; // the engine, cut open
+  let insides = null; // what is inside it, on its way or here
   let framing = null; // zooming and making room for a card in the driver's seat
   let after = null; // a part picked on the way into the car
   let lastFrame = 0;
@@ -94,6 +111,7 @@ export async function createScene(root, { onProgress }) {
   stage.onFrame = (now) => {
     const milliseconds = Math.min(100, now - (lastFrame || now));
     lastFrame = now;
+    const turning = engine?.update(milliseconds); // its pulleys, and later its insides
     if (!flight && view.inside) {
       if (look.update(milliseconds)) {
         faceLook();
@@ -105,7 +123,7 @@ export async function createScene(root, { onProgress }) {
     }
     placePins();
     takeAim(eye ? 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8) : 0); // only a car has a cabin to look into
-    return Boolean(flight || turning?.isActive() || framing?.isActive());
+    return Boolean(flight || head?.isActive() || framing?.isActive() || turning);
   };
   controls.addEventListener('change', stage.redraw);
   place(false);
@@ -167,9 +185,9 @@ export async function createScene(root, { onProgress }) {
     controls.target.copy(ahead);
   }
 
-  /** Free to turn round the whole car. Close to a part, only a look from the sides. */
+  /** Free to turn round the whole car, or the engine cut open. Close to a part, only a look from the sides. */
   function limit() {
-    const close = view !== whole;
+    const close = view !== whole && view !== cutaway;
     const way = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     controls.minAzimuthAngle = close ? way.theta - 0.7 : -Infinity;
     controls.maxAzimuthAngle = close ? way.theta + 0.7 : Infinity;
@@ -196,8 +214,8 @@ export async function createScene(root, { onProgress }) {
 
   /** Puts the camera straight in its starting place, outside or in the seat. */
   function place(inside) {
-    for (const tween of [flight, turning, framing]) tween?.kill();
-    flight = turning = framing = after = null;
+    for (const tween of [flight, head, framing]) tween?.kill();
+    flight = head = framing = after = null;
     view = inside && seat ? seat : whole;
     camera.position.copy(view.camera);
     controls.target.copy(view.target);
@@ -210,7 +228,7 @@ export async function createScene(root, { onProgress }) {
 
   /** Stops the camera from going through the bodywork, and keeps the car in reach. */
   function keepOutside() {
-    if (view !== whole) return;
+    if (view !== whole && view !== cutaway) return;
     const { target } = controls;
     const kept = target.clone().clamp(box.min, box.max);
     camera.position.add(kept.clone().sub(target));
@@ -223,8 +241,8 @@ export async function createScene(root, { onProgress }) {
   function placePins() {
     const { clientWidth: width, clientHeight: height } = canvas;
     const spot = new Vector3();
-    for (const { pin, at, facing, inside } of views) {
-      if (Boolean(inside) !== Boolean(view.inside)) continue; // the other set is hidden
+    for (const { pin, at, facing, mode } of views) {
+      if (mode !== root.dataset.mode) continue; // the other set is hidden
       const seen = !facing || facing.dot(spot.copy(camera.position).sub(at).normalize()) > 0.12;
       spot.copy(at).project(camera);
       pin.classList.toggle('is-hidden', !seen || spot.z > 1 || Math.abs(spot.x) > 1.1 || Math.abs(spot.y) > 1.1);
@@ -253,8 +271,8 @@ export async function createScene(root, { onProgress }) {
     const path = new CatmullRomCurve3([...(view.via ? [start] : []), ...way, ...(next.via ? [next.camera.clone()] : [])].filter((place, i, all) => !i || place.distanceTo(all[i - 1]) > 0.02), false, 'centripetal');
     const from = controls.target.clone();
     const away = { ...room(), lens: next.lens, tall: next.inside ? SEAT_TALL : OUT_TALL };
-    for (const tween of [flight, turning, framing]) tween?.kill();
-    turning = framing = null;
+    for (const tween of [flight, head, framing]) tween?.kill();
+    head = framing = null;
     if (view.inside && !next.inside) panorama?.show(false);
     view = next;
     controls.enabled = false;
@@ -302,10 +320,10 @@ export async function createScene(root, { onProgress }) {
   /** In the seat: turns the head towards a part and zooms in on it. */
   function turn(next) {
     view = next;
-    turning?.kill();
+    head?.kill();
     framing?.kill();
     look.stop();
-    turning = animate(look, look.angles(next.target.clone().sub(eye)), faceLook);
+    head = animate(look, look.angles(next.target.clone().sub(eye)), faceLook);
     framing = animate(frame, { ...room(), lens: next.lens }, aim);
     stage.redraw();
   }
@@ -317,6 +335,51 @@ export async function createScene(root, { onProgress }) {
     framing = animate(frame, { x: 0, y: 0, lens: SEAT.lens }, aim);
     stage.redraw();
   }
+
+  /** Where the camera goes back to from a part: round the whole car or engine, the driver's seat, or round the engine cut open. */
+  const home = () => (root.dataset.mode === 'inside' ? seat ?? cutaway : whole);
+
+  /** Cuts the engine open and goes round to look in, or closes it up and goes back. */
+  async function openUp(open) {
+    if (open === opened || !engine) return;
+    opened = open;
+    root.classList.add('is-switching');
+    try {
+      const inner = open ? await loadInsides() : null;
+      if (opened !== open) return; // changed back while it was on its way
+      engine.cutaway(inner);
+      (await stage.place).shade(car);
+      measure();
+      await stage.film.prepare(stage.scene, camera);
+      if (opened !== open) return;
+      fly(open ? cutaway : whole);
+    } catch (error) {
+      opened = false;
+      engine.cutaway(null);
+      root.classList.remove('is-switching');
+      throw error;
+    }
+  }
+
+  /** The engine's insides, downloaded once. If that fails, the next try starts again. */
+  function loadInsides() {
+    const progress = (share) => (status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`);
+    insides ??= loadCar(insideModel, { place: stage.place, onProgress: progress })
+      .then(({ car: inner }) => inner)
+      .finally(() => (status.textContent = ''));
+    insides.catch(() => (insides = null));
+    return insides;
+  }
+
+  /** What the camera stays out of: the engine cut open has no front, and the stand doesn't count, so the camera can come up to the cut. */
+  function measure() {
+    if (opened) {
+      box.makeEmpty();
+      car.traverseVisible((node) => node.isMesh && !onStand(node) && box.expandByObject(node));
+    } else box.copy(closed);
+    box.getCenter(middle);
+  }
+  const onStand = (node) => Boolean(node && (node.userData.fixed || onStand(node.parent)));
 
   // A drag that starts on a pin turns the car too. Without a drag it stays a click on the pin.
   for (const { pin } of views) {
@@ -336,7 +399,7 @@ export async function createScene(root, { onProgress }) {
     const zoomKey = { '+': 0.85, '=': 0.85, '-': 1.18 }[key];
     if (flight || (!turnKey && !zoomKey) || (turnKey?.[1] && target.closest('.stage-card'))) return;
     if (view.inside) {
-      turning?.kill();
+      head?.kill();
       if (turnKey) look.turnBy(-turnKey[0] * 0.2, -turnKey[1] * 0.1);
       else zoom(zoomKey);
       stage.redraw();
@@ -354,6 +417,8 @@ export async function createScene(root, { onProgress }) {
 
   stage.resize();
   await ready;
+  if (running) engine = createEngine(car, { place: await stage.place, root, still: calm });
+  document.addEventListener('visibilitychange', () => document.hidden && engine?.halt());
 
   const scene = {
     /** inside: start in the driver's seat. index: a part to go to straight away. */
@@ -364,11 +429,18 @@ export async function createScene(root, { onProgress }) {
       if (index !== null) scene.show(index);
     },
     stop() {
+      engine?.halt();
+      if (opened) {
+        opened = false;
+        engine.cutaway(null);
+        stage.place.then((setting) => setting.shade(car));
+        measure();
+      }
       place(false);
       stage.stop();
     },
     show(index) {
-      const next = views[index] ?? (view.inside ? seat : whole);
+      const next = views[index] ?? home();
       if (next.inside && view.inside) {
         if (flight) after = next === seat ? null : next; // finish getting in first
         else if (next === seat) relax();
@@ -377,8 +449,9 @@ export async function createScene(root, { onProgress }) {
       }
       if (next !== view || flight) fly(next);
     },
-    /** Gets into the driver's seat, or back out to the whole car. */
+    /** Gets into the driver's seat, or back out to the whole car. The engine: cuts it open, or closes it up. */
     go(inside) {
+      if (cutaway) return openUp(inside);
       if (!seat || inside === Boolean(view.inside)) return;
       root.classList.add('is-switching');
       fly(inside ? seat : whole);
@@ -387,7 +460,7 @@ export async function createScene(root, { onProgress }) {
   if (new URLSearchParams(location.search).has('edit')) {
     const { startEditing } = await import('./edit.js');
     const lens = (shape) => (shape === 'wide' ? frame.lens : angleOf(tangent(frame.lens) * frame.tall));
-    startEditing({ root, canvas, camera, controls, car, stage, scene, eye, look, lens, inside: () => Boolean(view.inside) });
+    startEditing({ root, canvas, camera, controls, car, stage, scene, eye, look, lens, inside: () => Boolean(view.inside), engine });
   }
   return scene;
 }

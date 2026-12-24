@@ -7,7 +7,7 @@ import { aim, at, bolt, nut, outline, sheet } from '../kit.mjs';
 import { CYLINDERS, HEAD, PORTS } from '../dims.mjs';
 
 export function exhaust(model, letters) {
-  const part = model.part('exhaust');
+  const part = model.part('exhaust', null, { extras: { cutaway: 'hide' } }); // in front of the cut, so left out when the engine is cut open
   const face = HEAD.z;
   const collector = [0.03, 0.108, 0.152];
   const runners = CYLINDERS.map((x) => pipe([

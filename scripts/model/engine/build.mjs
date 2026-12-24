@@ -1,12 +1,14 @@
-// Builds the 3D engine: public/models/engine.glb, and engine-light.glb for phones.
+// Builds the 3D engine: public/models/engine.glb, and engine-light.glb for phones, and its inside
+// for the cutaway: engine-inside.glb and engine-inside-light.glb.
 //   node build.mjs           everything: the shapes, their soft shading and the packing
-//   node build.mjs shapes    only the shapes, into work/raw.glb
+//   node build.mjs shapes    only the shapes, into work/raw.glb and work/raw-inside.glb
+//   node build.mjs inside    only the inside, all the way
 // The lettering needs the same Python as the car (see ../README.md), and the shading needs Google Chrome.
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,6 +19,7 @@ import { block, sump } from './parts/block.mjs';
 import { exhaust } from './parts/exhaust.mjs';
 import { accessories, belts, pulleys, timingCovers } from './parts/front.mjs';
 import { gearbox, starter } from './parts/gearbox.mjs';
+import { insideParts } from './parts/inside.mjs';
 import { intake } from './parts/intake.mjs';
 import { stand } from './parts/stand.mjs';
 import { cover, distributor, head } from './parts/top.mjs';
@@ -35,33 +38,65 @@ const known = fs.existsSync(lettersFile) && JSON.parse(fs.readFileSync(lettersFi
 if (!known || TEXTS.some((text) => !known.texts[text])) execFileSync(python, ['-I', path.join(here, 'letters.py'), lettersFile, ...TEXTS], { stdio: 'inherit' });
 const letters = JSON.parse(fs.readFileSync(lettersFile, 'utf8'));
 
-const model = new Model();
-block(model);
-sump(model);
-head(model);
-cover(model, letters);
-distributor(model);
-intake(model);
-exhaust(model, letters);
-timingCovers(model);
-pulleys(model);
-accessories(model);
-belts(model);
-gearbox(model);
-starter(model);
-stand(model);
+/** The parts that stay on when the engine is cut open, and with covering: the castings and covers that hide the inside. */
+function outside(model, covering = true) {
+  if (covering) {
+    block(model);
+    sump(model);
+    head(model);
+    cover(model, letters);
+  }
+  distributor(model);
+  intake(model);
+  if (covering) {
+    exhaust(model, letters);
+    timingCovers(model);
+  }
+  pulleys(model);
+  accessories(model);
+  belts(model);
+  gearbox(model);
+  starter(model);
+  stand(model);
+}
 
-const raw = path.join(work, 'raw.glb');
-const triangles = await write(model, raw, LIFT);
-console.log(`shapes: ${model.parts.length} parts, ${Math.round(triangles / 1000)} thousand triangles, ${time()}`);
-if (process.argv[2] === 'shapes') process.exit();
+const only = process.argv[2];
+const jobs = [];
+// The inside is shaded among the outside parts that stay on, but only its own parts are kept.
+const cutOpen = new Model();
+outside(cutOpen, false);
+const theirs = new Set(cutOpen.parts.map((part) => part.name));
+insideParts(cutOpen, letters);
+jobs.push({ model: cutOpen, raw: 'raw-inside.glb', shading: 'ao-inside.json', files: [['full', 'engine-inside.glb'], ['light', 'engine-inside-light.glb']], keep: (name) => !theirs.has(name) });
+if (only !== 'inside') {
+  // The gearbox and starter are bolted to the block, and cut open, their faces against it show. So
+  // their shading comes from the engine cut open; closed up, those faces are out of sight anyway.
+  const model = new Model();
+  outside(model);
+  jobs.push({ model, raw: 'raw.glb', shading: 'ao.json', files: [['full', 'engine.glb'], ['light', 'engine-light.glb']], borrow: { from: 'ao-inside.json', parts: /^(gearbox|starter)\|/ } });
+}
 
-const shading = path.join(work, 'ao.json');
-await bake(raw, shading);
-console.log(`shading: ${time()}`);
-for (const [copy, file] of [['full', 'engine.glb'], ['light', 'engine-light.glb']]) {
-  const { size, triangles: kept } = await pack(raw, shading, path.join(models, file), copy);
-  console.log(`${file}: ${Math.round(size / 1024)} KB, ${Math.round(kept / 1000)} thousand triangles, ${time()}`);
+for (const job of jobs) {
+  job.raw = path.join(work, job.raw);
+  const triangles = await write(job.model, job.raw, LIFT);
+  console.log(`${path.basename(job.raw)}: ${job.model.parts.length} parts, ${Math.round(triangles / 1000)} thousand triangles, ${time()}`);
+}
+if (only === 'shapes') process.exit();
+
+for (const { raw, shading, files, keep, borrow } of jobs) {
+  const shades = path.join(work, shading);
+  await bake(raw, shades);
+  console.log(`shading: ${time()}`);
+  if (borrow) {
+    const own = JSON.parse(await readFile(shades, 'utf8'));
+    const lent = JSON.parse(await readFile(path.join(work, borrow.from), 'utf8'));
+    for (const key of Object.keys(own)) if (borrow.parts.test(key)) own[key] = lent[key];
+    await writeFile(shades, JSON.stringify(own));
+  }
+  for (const [copy, file] of files) {
+    const { size, triangles: kept } = await pack(raw, shades, path.join(models, file), copy, keep);
+    console.log(`${file}: ${Math.round(size / 1024)} KB, ${Math.round(kept / 1000)} thousand triangles, ${time()}`);
+  }
 }
 process.exit();
 

@@ -35,7 +35,7 @@ export function shapeOf(meshes, extras, material) {
 
 /** Draws only how much light gets through. */
 export const FLAT = {
-  vertexShader: 'attribute float pass; varying float vPass; void main() { vPass = pass; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+  vertexShader: 'attribute float pass; varying float vPass; void main() { vPass = pass; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', // a copy that follows a part has the part's moves
   fragmentShader: 'varying float vPass; void main() { gl_FragColor = vec4(vPass); }',
   toneMapped: false,
 };

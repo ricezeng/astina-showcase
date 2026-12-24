@@ -80,12 +80,17 @@ export function startStage(stage) {
     if (move) scene?.show(index);
   }
 
-  /** Gets in or out of the car without leaving the stage. */
+  /** Gets in or out of the car, or cuts the engine open or closes it up, without leaving the stage. */
   function go(mode) {
     select(null, { move: false });
     setMode(mode);
-    scene?.go(mode === 'inside');
-    stage.querySelector(`.stage-switch[data-for="${mode}"]`)?.focus({ preventScroll: true });
+    Promise.resolve(scene?.go(mode === 'inside')).catch((error) => {
+      console.error(error); // the engine's inside didn't load: back outside, and say so for a while
+      setMode('outside');
+      status.textContent = status.dataset.failed;
+      setTimeout(() => status.textContent === status.dataset.failed && (status.textContent = ''), 5000);
+    });
+    stage.querySelector(`[data-go][data-for="${mode}"]`)?.focus({ preventScroll: true });
   }
 
   for (const button of openers) {

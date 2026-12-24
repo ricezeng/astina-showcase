@@ -162,9 +162,10 @@
   "engine": {
     "nav": "Engine",
     "title": "The engine in 3D",
-    "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Turn it around, zoom in close, or tap a part.",
+    "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Start it up and rev it, turn it around, zoom in close, or tap a part.",
     "model": "models/engine.glb",
     "phoneModel": "models/engine-light.glb",
+    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up" },
     "poster": "viewer/engine",
     "alt": "3D model of the Astina's 1.8-litre engine and gearbox on a stand, seen from the front above the timing belt end",
     "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
@@ -238,7 +239,63 @@
         "camera": [1.36, 0.99, 1.38],
         "target": [0.33, 0.42, -0.02]
       }
-    ]
+    ],
+    "inside": {
+      "model": "models/engine-inside.glb",
+      "phoneModel": "models/engine-inside-light.glb",
+      "alt": "3D model of the Astina's engine cut open down the middle, with its pistons, connecting rods, crankshaft, camshafts and valves",
+      "hint": "Drag to turn. Pinch or scroll to zoom. Start it to see it run.",
+      "slow": "Slowed down 25 times inside",
+      "view": { "camera": [-0.5, 0.92, 1.25], "target": [-0.08, 0.55, 0] },
+      "hotspots": [
+        {
+          "id": "pistons",
+          "title": "Pistons and rods",
+          "text": "Four aluminium pistons slide up and down 85 mm in the iron block. Each connecting rod turns its piston's push into the crankshaft's turn. Pistons 1 and 4 move together, and so do 2 and 3.",
+          "specs": [["Bore × stroke", "83 × 85 mm"], ["Firing order", "1-3-4-2"]],
+          "position": [-0.166, 0.555, 0.042],
+          "facing": [0, 0, 1],
+          "camera": [-0.12, 0.66, 0.62],
+          "target": [-0.12, 0.53, 0]
+        },
+        {
+          "id": "crankshaft",
+          "title": "Crankshaft",
+          "text": "Turns twice for each time a cylinder fires: the four strokes, in, squeeze, bang and out, take two turns. It runs in five main bearings, and counterweights on its webs balance the pistons.",
+          "position": [-0.12, 0.405, 0.03],
+          "facing": [0, 0, 1],
+          "camera": [-0.17, 0.5, 0.7],
+          "target": [-0.15, 0.41, 0]
+        },
+        {
+          "id": "camshafts",
+          "title": "Camshafts and valves",
+          "text": "The two camshafts turn at half the crankshaft's speed. Each cam pushes a pair of valves open through a tappet, and a spring closes them again: four valves a cylinder, two to let air and fuel in and two to let the exhaust out.",
+          "position": [-0.166, 0.709, 0.07],
+          "facing": [0, 0.5, 0.866],
+          "camera": [-0.1, 0.82, 0.55],
+          "target": [-0.13, 0.68, 0.02]
+        },
+        {
+          "id": "spark-plugs",
+          "title": "Spark plugs",
+          "text": "One in the top of each combustion chamber. Each fires as its piston squeezes the air and fuel, in the order 1-3-4-2. Start it and watch for the flames.",
+          "position": [-0.074, 0.655, 0.008],
+          "facing": [0, 0.7, 0.714],
+          "camera": [-0.074, 0.95, 0.16],
+          "target": [-0.074, 0.655, 0]
+        },
+        {
+          "id": "timing-belt",
+          "title": "Timing belt",
+          "text": "A toothed belt keeps the valves in step with the pistons. The camshafts' pulleys have twice as many teeth as the crankshaft's, so they turn once for every two of its turns.",
+          "position": [-0.363, 0.645, 0.093],
+          "facing": [-0.898, 0, 0.44],
+          "camera": [-0.88, 0.95, 0.3],
+          "target": [-0.36, 0.63, 0]
+        }
+      ]
+    }
   },
 
   "drive": {

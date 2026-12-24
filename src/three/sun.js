@@ -1,12 +1,13 @@
 import {
-  AddEquation, CustomBlending, DepthTexture, DirectionalLight, DoubleSide, HalfFloatType, LessDepth, LinearMipmapLinearFilter,
+  AddEquation, Box3, CustomBlending, DepthTexture, DirectionalLight, DoubleSide, HalfFloatType, LessDepth, LinearMipmapLinearFilter,
   Matrix4, NearestFilter, OneFactor, OrthographicCamera, RedFormat, Scene, ShaderMaterial, Sphere, SrcColorFactor, Vector3, Vector4, WebGLRenderTarget, ZeroFactor,
 } from 'three';
 import { FLAT, shapeOf } from './shape.js';
 
 // The sun as a light of its own, taken out of the photo of the place by scripts/place.mjs. What it
 // reaches is looked up in a picture of the car as the sun sees it: how far its light gets, and how
-// much the glass on the way lets through. Its shadow on the ground is worked out once.
+// much the glass on the way lets through. Its shadow on the ground is worked out once. A model with
+// parts that move, such as the engine, keeps a copy of each part that follows it: see follow().
 
 /**
  * sun: from the place's settings. angle: how far the place is turned. sharp: pixels across the
@@ -68,7 +69,7 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
     renderer.setRenderTarget(kept);
   }
 
-  /** Puts a car in the sun. */
+  /** Puts a car in the sun, or the model again once its parts have moved a long way. */
   function shade(model) {
     car?.dispose();
     car = plainCar(model);
@@ -81,9 +82,16 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
     aim();
   }
 
+  /** The parts have moved, a little: their copies follow them, and the sun looks again. */
+  function follow() {
+    if (!car?.parts) return;
+    for (const { node, copy, rest } of car.parts) copy.matrix.multiplyMatrices(node.matrixWorld, rest);
+    spot = NaN;
+  }
+
   /** The car flattened onto the ground along many ways from the sun's disc. The covered places add up. */
   function castShadow() {
-    const { min, max } = car.block.geometry.boundingBox;
+    const { min, max } = car.box;
     const lean = [middle.x / middle.y, middle.z / middle.y];
     const [x, z] = ['x', 'z'].map((axis, i) => [Math.min(min[axis], min[axis] - lean[i] * max.y, min[axis] - lean[i] * min.y), Math.max(max[axis], max[axis] - lean[i] * max.y)]);
     const width = Math.max(x[1] - x[0], z[1] - z[0]) + 0.6;
@@ -92,7 +100,8 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
       uniforms: { toLight: { value: towards }, share: { value: 1 / shadows }, area: { value: uniforms.sunArea.value } },
       vertexShader: `uniform vec3 toLight; uniform vec4 area;
         void main() {
-          vec2 at = position.xz - toLight.xz * max(0.0, position.y) / toLight.y;
+          vec3 world = (modelMatrix * vec4(position, 1.0)).xyz;
+          vec2 at = world.xz - toLight.xz * max(0.0, world.y) / toLight.y;
           gl_Position = vec4((at - area.xy) / area.z * 2.0, 0.0, 1.0);
         }`,
       fragmentShader: 'uniform float share; void main() { gl_FragColor = vec4(share); }',
@@ -105,7 +114,7 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
       toneMapped: false,
     });
     const kept = car.block.material;
-    car.block.material = material;
+    for (const solid of car.solids) solid.material = material;
     car.glass.visible = false;
     const { autoClear } = renderer;
     renderer.setRenderTarget(ground);
@@ -121,35 +130,58 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
     renderer.autoClear = autoClear;
     renderer.setClearColor(0x000000, 1);
     renderer.setRenderTarget(null);
-    car.block.material = kept;
+    for (const solid of car.solids) solid.material = kept;
     car.glass.visible = car.glass.geometry.index.count > 0;
     material.dispose();
   }
 
-  return { lamp, uniforms, shade, aim };
+  return { lamp, uniforms, shade, aim, follow };
 }
 
-/** A car as one shape for everything that blocks light and one for its glass. */
+/**
+ * A car as one shape for everything that blocks light and one for its glass. A model whose parts
+ * move (userData.moves) gets a shape for each part instead: each node marked userData.part.
+ */
 function plainCar(car) {
   car.updateMatrixWorld(true);
+  const seen = (mesh) => mesh.isMesh && mesh.visible && mesh.parent.visible;
   const solid = [];
   const panes = [];
-  car.traverse((mesh) => mesh.isMesh && mesh.visible && (mesh.material.transparent ? panes : solid).push(mesh));
-  const block = shapeOf(solid, ['pass'], new ShaderMaterial({ ...FLAT, side: DoubleSide }));
+  car.traverse((mesh) => seen(mesh) && (mesh.material.transparent ? panes : solid).push(mesh));
+  const flat = new ShaderMaterial({ ...FLAT, side: DoubleSide });
   const glass = shapeOf(panes, ['pass'], new ShaderMaterial({ ...FLAT, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor }));
-  block.geometry.computeBoundingBox();
-  const ball = block.geometry.boundingBox.getBoundingSphere(new Sphere());
-  const scene = new Scene().add(block, glass);
+  const parts = [];
+  if (car.userData.moves) {
+    car.traverse((node) => {
+      if (!node.userData.part || !node.visible) return;
+      const meshes = [];
+      node.traverse((mesh) => seen(mesh) && !mesh.material.transparent && meshes.push(mesh));
+      if (!meshes.length) return;
+      const copy = shapeOf(meshes, ['pass'], flat);
+      copy.matrixAutoUpdate = false;
+      parts.push({ node, copy, rest: node.matrixWorld.clone().invert() });
+    });
+  }
+  const solids = parts.length ? parts.map(({ copy }) => copy) : [shapeOf(solid, ['pass'], flat)];
+  const box = new Box3();
+  for (const mesh of solids) {
+    mesh.geometry.computeBoundingBox();
+    box.union(mesh.geometry.boundingBox);
+  }
+  const ball = box.getBoundingSphere(new Sphere());
+  const scene = new Scene().add(...solids, glass);
   return {
     scene,
-    block,
+    block: solids[0],
+    solids,
+    parts: parts.length ? parts : null,
+    box,
     glass,
     ball,
     dispose() {
-      for (const mesh of [block, glass]) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      for (const mesh of [...solids, glass]) mesh.geometry.dispose();
+      flat.dispose();
+      glass.material.dispose();
     },
   };
 }

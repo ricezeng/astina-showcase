@@ -7,7 +7,7 @@ import {
 // content.json, and save the stills that show before the 3D car has loaded. In the
 // driver's seat it also saves a 360° picture of the modelled cabin.
 
-export function startEditing({ root, canvas, camera, controls, car, stage, scene, eye, look, lens, inside }) {
+export function startEditing({ root, canvas, camera, controls, car, stage, scene, eye, look, lens, inside, engine }) {
   const panel = document.createElement('form');
   panel.className = 'stage-edit';
   panel.innerHTML = `<p>Click the car, then copy the lines into content.json.</p><textarea rows="5" readonly></textarea>
@@ -117,5 +117,5 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
     if ('round' in target.dataset) save('seat-360.jpg', seat360());
     if ('copy' in target.dataset) navigator.clipboard.writeText(output.value);
   });
-  window.editing = { still, seat360, scene, stage, camera, controls, car, look, Vector3, MathUtils };
+  window.editing = { still, seat360, scene, stage, camera, controls, car, look, engine, Vector3, MathUtils };
 }

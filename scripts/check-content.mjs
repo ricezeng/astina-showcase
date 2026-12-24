@@ -62,7 +62,7 @@ function check(content, media, schema) {
     viewer.hotspots.forEach((part, i) => part.image && needImage(part.image, `viewer.hotspots[${i}]`));
   }
   if (engine) {
-    for (const file of [engine.model, engine.phoneModel].filter(Boolean)) {
+    for (const file of [engine.model, engine.phoneModel, engine.inside?.model, engine.inside?.phoneModel].filter(Boolean)) {
       if (!existsSync(path.join(root, 'public', file))) problems.push(`engine: public/${file} doesn't exist. See scripts/model/README.md.`);
     }
     for (const shape of ['wide', 'tall']) needImage(`${engine.poster}-${shape}`, 'engine.poster');

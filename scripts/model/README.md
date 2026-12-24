@@ -47,12 +47,15 @@ It leaves triangles out only where that moves a surface by less than 0.4 mm and 
 
 `engine/` builds `public/models/engine.glb` and its lighter copy `engine-light.glb`: the 1.8-litre twin-cam four with its five-speed gearbox, on a stand. It was modelled by eye from the photos of the engine bay, with the real bore, stroke and firing order. It is built in Node: the castings are worked out as smooth solids with fillets where their parts meet, and the bolts, pulleys, hoses, belts and lettering are made as plain shapes.
 
+It also builds the engine cut open, `engine-inside.glb` and `engine-inside-light.glb`, which the site loads only when someone asks to see inside: the block, sump, head and cam cover cut through, with the bores, water jacket, ports, combustion chambers and camshafts' room in them and the cut faces painted red, and the parts that move: crankshaft, pistons, rods, camshafts, valves with their tappets and springs, spark plugs and the timing belt. The cutaway's soft shading is worked out among the outside parts that stay on, but only its own parts go in the file. The gearbox and starter take their shading from the engine cut open too, because their faces against the block only show then.
+
 You need Node and Google Chrome. Python with fontTools is only needed for a new text on the engine, such as a change to DOHC 16-VALVE on the cam cover: `letters.py` reads the outlines from the site's own font into `letters.json`.
 
 ```
 cd scripts/model/engine
-node build.mjs          # everything, under a minute on an M1
-node build.mjs shapes   # only the shapes, in work/raw.glb, to look at quickly
+node build.mjs          # everything, about a minute and a half on an M1
+node build.mjs inside   # only the cutaway
+node build.mjs shapes   # only the shapes, in work/raw.glb and work/raw-inside.glb, to look at quickly
 PYTHON=path/to/python node build.mjs   # a Python other than ../.venv/bin/python, for the lettering
 ```
 
@@ -66,8 +69,18 @@ PYTHON=path/to/python node build.mjs   # a Python other than ../.venv/bin/python
 | `parts/front.mjs` | Timing covers, pulleys, alternator, air-conditioning compressor, power steering pump, belts |
 | `parts/gearbox.mjs` | Gearbox and differential case, gear change, clutch slave cylinder, starter motor |
 | `parts/stand.mjs` | The stand on castors |
+| `parts/inside.mjs` | The cutaway: the castings cut open, and the parts that move |
 
 `sdf.mjs` and `kit.mjs` are the shared tools, `bake.js` works out the soft shadows in Chrome, as for the car, and `pack.mjs` makes the file small. Sizes are in metres. The crank turns along X, with the gearbox at +X, so the engine sits in the car as it does on the stand: the front of the car is +Z and the ground is at height 0. Each part is a node of its own (`head`, `cover`, `crankPulley` and so on), so it can be moved or turned apart from the rest. The materials have names such as `casting`, `iron` or `shield`, with their looks in `src/three/materials.js`.
+
+How a part moves is in its extras, which three.js puts in `userData`, and `src/sections/viewer/engine.js` reads:
+
+- `turns`: how many times it turns round X for each turn of the crankshaft, such as 2.33 for the alternator's pulley or 0.5 for a camshaft.
+- `fixed`: it stays still while the engine rocks on its pads (the stand).
+- `cutaway: "hide"`: it comes off when the engine is cut open (block, sump, head, cam cover, exhaust and timing covers).
+- In the cutaway, `piston` and `rod` give the crankpin's angle with number 1 at the top, the crank's throw and the rod's length; `valve` and `spring` when the cam opens them widest and the lobe's two circles; `flames` where each cylinder's flame shows and when it fires.
+
+Polished parts made as solids (`piston`, `forged`, `camshaft`, `bore`, `cut`, `soot`) get their normals worked out again after `pack.mjs` thins them, so that flat faces stay flat: see `RESHADED` there.
 
 ## Names in the model
 
