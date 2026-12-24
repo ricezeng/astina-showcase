@@ -3,6 +3,7 @@ import {
   InstancedMesh, LinearFilter, Matrix4, Mesh, Quaternion, RedFormat, RGBAFormat, Sphere, Vector3, Vector4,
 } from 'three';
 import { fetched, picture } from '../../../three/pictures.js';
+import { SUN_ONLY } from '../../../three/layers.js';
 import { randomFrom } from '../../../three/random.js';
 import { AIR } from './air.js';
 import { drawHull } from './hull.js';
@@ -98,6 +99,7 @@ export async function createCity(renderer, plan, pictures, { phone = false, rest
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 160 });
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.05;
+  sun.shadow.camera.layers.enable(SUN_ONLY); // the car's shadow is cast by copies only the sun sees
   group.add(sun, sun.target);
   const environment = sky.light(renderer);
   const strength = 1.55; // how much of the sky's light counts: more than is true, as eyes get used to the dark

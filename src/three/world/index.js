@@ -1,4 +1,5 @@
 import { DirectionalLight, FogExp2, Group, HemisphereLight } from 'three';
+import { SUN_ONLY } from '../layers.js';
 import { AIR } from './air.js';
 import { createLand } from './land.js';
 import { createPlants } from './plants.js';
@@ -32,6 +33,7 @@ export function createWorld(renderer, { phone = false } = {}) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = phone ? 1 : 1.6; // the edges of a shadow, softened a little
+  sun.shadow.camera.layers.enable(SUN_ONLY); // the car's shadow is cast by copies only the sun sees
   const fill = new HemisphereLight('#bcd2ea', '#5e5040', 0.35); // the plain sky's light from all round
   group.add(sun, sun.target, fill);
   const fog = new FogExp2(LIGHT.horizon, LIGHT.haze);

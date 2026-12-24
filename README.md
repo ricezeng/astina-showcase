@@ -174,6 +174,8 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 
 **The lighter car.** Drive uses the same lighter copy as phones: 258,000 triangles in 2.2 MB instead of 403,000 in 3 MB. To make it again after changing the model, see `scripts/model/README.md`.
 
+**The car's shadow.** It is cast by plain copies of the car's shapes, one for the body and one for each part that turns (the wheels, the front brakes, the steering wheel), which only the sun sees (`SUN_ONLY` in `src/three/layers.js`): 9 draws instead of one for each of 170 parts, for the same shadow. Nothing has to be set for another model. A part whose material is cut out by its texture, or that is hidden at times (the stock exhaust, when the twin muffler is on), casts its own shadow. The copies are made by `castShadows` in `src/sections/drive/rig.js`.
+
 **Lamps.** At the back of the car, glass with the material name `red` lights up when you brake, and `revlens` when you reverse, each with a glow round it. Nothing has to be set for another model that uses these names.
 
 **Renew the stills.** Run `npm run dev`, open Drive, and type `driving.saveStills()` in the browser's console. It saves `poster-drive-wide.png` and `poster-drive-tall.png`. Move them to `scripts/model/` and run `npm run media`.

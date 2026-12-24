@@ -195,7 +195,7 @@ export async function takeApart(group, { rest = async () => {} } = {}) {
     const [geometry, matrix] = list.length > 1 ? joined(list) : [list[0].geometry, list[0].matrix];
     const copy = posed(geometry, mesh.material, poses, matrix);
     copy.renderOrder = mesh.renderOrder;
-    copy.castShadow = mesh.castShadow && OUTLINE.test(mesh.material.name);
+    copy.castShadow = (mesh.castShadow || mesh.userData.shadowCopied) && OUTLINE.test(mesh.material.name); // the car's own shadow may be a copy's (rig.js)
     meshes.push(copy);
     await rest();
   }

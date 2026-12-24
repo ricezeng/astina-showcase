@@ -1,5 +1,6 @@
-import { Group, MathUtils, Quaternion, Vector3 } from 'three';
+import { BackSide, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { createGlow } from '../../three/glow.js';
+import { SUN_ONLY } from '../../three/layers.js';
 
 // The car model on the road: its place, a body on top that leans, wheels that turn, and the
 // lamps at the back.
@@ -10,8 +11,75 @@ const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
 
+const SHADOW_SIDE = { [FrontSide]: BackSide, [BackSide]: FrontSide, [DoubleSide]: DoubleSide }; // the side three.js casts from, unless a material says
+
 export const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 export const ease = (seconds, rate) => 1 - Math.exp(-seconds * rate);
+
+/**
+ * The car's shadow, from plain copies of its shapes: one for each thing that moves on its own (the
+ * body as it leans, each wheel, the steering wheel) and each side that casts, seen only by the sun.
+ * A few draws instead of one for each part of the model, for the same shadow. What can't be
+ * copied plainly, or is hidden at times (the stock exhaust, when the twin muffler is on), casts
+ * its own. moving: the parts that turn.
+ */
+function castShadows(group, body, moving) {
+  group.updateWorldMatrix(true, true);
+  const sets = new Map();
+  group.traverse((mesh) => {
+    const { material } = mesh;
+    if (!mesh.isMesh || !mesh.castShadow || mesh.isSkinnedMesh || mesh.isInstancedMesh || mesh.morphTargetInfluences || Array.isArray(material)) return;
+    if (material.alphaTest > 0 || material.alphaMap || material.displacementMap || /^(exhaust|soot)$/.test(material.name)) return;
+    const { drawRange } = mesh.geometry;
+    if (drawRange.start !== 0 || drawRange.count !== Infinity) return;
+    let owner = mesh.parent;
+    while (owner !== group && owner !== body && !moving.includes(owner)) owner = owner.parent;
+    const side = material.shadowSide ?? SHADOW_SIDE[material.side];
+    const key = `${owner.uuid} ${side}`;
+    if (!sets.has(key)) sets.set(key, { owner, side, meshes: [] });
+    sets.get(key).meshes.push(mesh);
+  });
+  const [inverse, relative, point] = [new Matrix4(), new Matrix4(), new Vector3()];
+  for (const { owner, side, meshes } of sets.values()) {
+    let [vertices, corners] = [0, 0];
+    for (const { geometry } of meshes) {
+      vertices += geometry.attributes.position.count;
+      corners += geometry.index ? geometry.index.count : geometry.attributes.position.count;
+    }
+    const positions = new Float32Array(vertices * 3);
+    const indices = vertices > 65535 ? new Uint32Array(corners) : new Uint16Array(corners);
+    inverse.copy(owner.matrixWorld).invert();
+    let [v, c] = [0, 0];
+    for (const mesh of meshes) {
+      const { geometry } = mesh;
+      const { position } = geometry.attributes;
+      relative.multiplyMatrices(inverse, mesh.matrixWorld);
+      for (let i = 0; i < position.count; i++) point.fromBufferAttribute(position, i).applyMatrix4(relative).toArray(positions, (v + i) * 3);
+      // A mirrored half's triangles turn the other way once copied: turned back, they cast from the same side.
+      const [second, third] = relative.determinant() < 0 ? [2, 1] : [1, 2];
+      const corner = geometry.index ? (i) => geometry.index.getX(i) : (i) => i;
+      const count = geometry.index ? geometry.index.count : position.count;
+      for (let i = 0; i < count; i += 3) {
+        indices[c++] = v + corner(i);
+        indices[c++] = v + corner(i + second);
+        indices[c++] = v + corner(i + third);
+      }
+      v += position.count;
+      mesh.castShadow = false;
+      mesh.userData.shadowCopied = true; // its shadow is the copy's
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(positions, 3));
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    geometry.computeBoundingSphere();
+    const copy = new Mesh(geometry, new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: side }));
+    copy.name = 'shadow';
+    copy.castShadow = true;
+    copy.layers.set(SUN_ONLY); // never drawn for the camera
+    copy.userData.apart = false; // and no part of the robot
+    owner.add(copy);
+  }
+}
 
 /** car: the loaded model. state: the handling's. */
 export function createRig(car, state) {
@@ -43,6 +111,7 @@ export function createRig(car, state) {
   ].filter(Boolean);
   const steering = body.getObjectByName('steering');
   const steeringBase = steering?.quaternion.clone();
+  castShadows(group, body, [...wheels.map(({ part }) => part), steering].filter(Boolean));
   const glows = new Group(); // belongs in the scene, not on the car
   const lamps = [
     lamp(lenses.red, '#ff2014', 2.2, () => state.brake > 0.05),
