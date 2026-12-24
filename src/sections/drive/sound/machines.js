@@ -185,6 +185,65 @@ const SHOTS = {
     [modes(n, random, { low: 2000, high: 6000, count: 4, long: 0.006, start: 0.01 }), 0.2],
   ), { tail: 0.05, wet: 0.06, peak: 0.75 }) },
 
+  // The Astina's rotary gun: a bolt each time a barrel comes round, lighter and quicker than the
+  // robot's old guns: the crack, a short push of air, and a buzz as the coils let go.
+  rotary: { versions: 4, make: (random) => {
+    const high = 2600 + 900 * random();
+    return once(0.32, random, (n) => blend(
+      [shaped(n, random, (f) => highpass(f, 1600) * band(f, 5200, 1.3), hit(0.002, 0.0015)), 0.9],
+      [shaped(n, random, (f) => band(f, 700, 1.4) * highpass(f, 80), hit(0.002, 0.01)), 1],
+      [tone(n, (t) => 110 * (1 + 2 * Math.exp(-t / 0.005)), 0.025, 0.002), 0.7],
+      [glide(n, (t) => 500 + high * Math.exp(-t / 0.012), hit(0.002, 0.018), [1, 0.5, 0.3]), 0.15],
+    ), { tail: 0.06, wet: 0.08 });
+  } },
+  // A missile leaves its tube: the charge that pushes it out, its motor catching, and the roar as it goes.
+  missile: { versions: 3, make: (random) => once(1.8, random, (n) => {
+    const roar = shaped(n, random, (f) => (band(f, 420, 1.2) + 0.7 * band(f, 1500, 1.1) + 0.3 * band(f, 4200, 0.9)) * highpass(f, 60), (t) => smooth(0.05, 0.12, t) * Math.exp(-Math.max(0, t - 0.15) / 0.55));
+    const flutter = swell(n, 30, 0.4, random);
+    return blend(
+      [shaped(n, random, (f) => band(f, 260, 1.2) + 0.4 * band(f, 1200, 1), hit(0.003, 0.03)), 1],
+      [tone(n, (t) => 70 * (1 + 1.5 * Math.exp(-t / 0.02)), 0.07, 0.003), 0.8],
+      [roar.map((x, i) => x * flutter[i]), 1.3],
+      [scatter(n, random, { count: 60, from: 0.05, to: 0.9, low: 1500, high: 7000, long: 0.0012, fade: 0.5 }), 0.25],
+    );
+  }, { tail: 0.2, wet: 0.16 }) },
+  // The grenade launcher: a deep, hollow thump as the round leaves, then the next one going in.
+  thump: { versions: 3, make: (random) => {
+    const clack = 0.16 + 0.04 * random();
+    return once(0.7, random, (n) => blend(
+      [tone(n, (t) => 62 * (1 + 0.9 * Math.exp(-t / 0.03)), 0.09, 0.003), 1.3],
+      [shaped(n, random, (f) => band(f, 180, 1.1) + 0.5 * band(f, 650, 1.2), hit(0.003, 0.045)), 1],
+      [glide(n, (t) => 260 - 120 * Math.min(1, t / 0.08), hit(0.004, 0.05), [1, 0.4]), 0.35],
+      [modes(n, random, { low: 700, high: 4200, count: 6, long: 0.05, start: clack }), 0.35],
+      [modes(n, random, { low: 400, high: 2600, count: 5, long: 0.06, start: clack + 0.07 }), 0.3],
+    ), { tail: 0.1, wet: 0.12 });
+  } },
+  // A nuke: the crack of it, a blow that is felt more than heard, the roar of the fireball, the
+  // shock rolling on and coming back off the hills, and a rumble that goes on and on.
+  nuke: { versions: 1, make: (random) => once(7.5, random, (n) => {
+    const flicker = swell(n, 6, 0.35, random);
+    const fire = shaped(n, random, (f) => band(f, 120, 1.2) + 0.4 * band(f, 600, 1.1), (t) => smooth(0.02, 0.4, t) * Math.exp(-t / 2.2));
+    const rolls = swell(n, 1.6, 0.5, random);
+    const rumble = shaped(n, random, (f) => lowpass(f, 90, 2) * highpass(f, 18), (t) => smooth(0.05, 0.8, t) * Math.exp(-t / 3.2));
+    return blend(
+      [shaped(n, random, (f) => highpass(f, 200) * lowpass(f, 8000), hit(0.004, 0.012)), 0.9],
+      [shaped(n, random, (f) => lowpass(f, 1200) * highpass(f, 25), hit(0.004, 0.5)), 1.3],
+      [tone(n, (t) => 24 * (1 + 2 * Math.exp(-t / 0.08)), 0.9, 0.004), 1.6],
+      [fire.map((x, i) => x * flicker[i]), 0.9],
+      [rumble.map((x, i) => x * rolls[i]), 1.2],
+      [scatter(n, random, { count: 40, from: 0.5, to: 6, low: 60, high: 240, long: 0.06, fade: 0.7 }), 0.25],
+      [scatter(n, random, { count: 30, from: 1, to: 6, low: 1200, high: 5000, long: 0.03, fade: 0.6 }), 0.1],
+    );
+  }, { tail: 0.4, wet: 0.25, peak: 0.98 }) },
+  // The shock wave going by: a hard gust, and the grit and rubbish it throws about.
+  whoosh: { versions: 1, make: (random) => once(3, random, (n) => blend(
+    [shaped(n, random, (f) => (band(f, 300, 0.9) + 0.6 * band(f, 1200, 1) + 0.25 * band(f, 4000, 0.9)) * highpass(f, 40), (t) => smooth(0, 0.08, t) * Math.exp(-t / 0.9)), 1.2],
+    [shaped(n, random, (f) => lowpass(f, 120) * highpass(f, 20), (t) => smooth(0, 0.05, t) * Math.exp(-t / 0.6)), 1],
+    [scatter(n, random, { count: 80, from: 0.05, to: 2.2, low: 900, high: 6000, long: 0.004, fade: 0.5 }), 0.3],
+  ), { tail: 0.2, wet: 0.2 }) },
+  // The sight has found something for a missile: two quick high notes.
+  beep: { versions: 1, make: (random) => once(0.2, random, (n) => glide(n, (t) => (t < 0.055 ? 1760 : 2350), (t) => smooth(0, 0.004, t) * smooth(0.11, 0.1, t) * (1 - smooth(0.042, 0.046, t) * smooth(0.06, 0.056, t)) * Math.exp(-t / 0.25), [1, 0.25]), { tail: 0.02, wet: 0.03, peak: 0.6 }) },
+
   // The pieces of a change of shape, which fight.js spreads over as long as the change takes.
   // A catch lets go or snaps shut: from a click to a heavy clunk.
   latch: { versions: 6, make: (random) => {
@@ -320,6 +379,27 @@ const LOOPS = {
     const whine = through(noise(n, random), (f) => band(f, base, 0.012) + 0.55 * band(f, 2 * base, 0.012) + 0.3 * band(f, 3 * base, 0.014) + 0.16 * band(f, 7.3 * base, 0.02) + 0.04 * band(f, 1700, 0.9));
     const unsteady = swell(n, 7, 0.3, random);
     return level(whine.map((x, i) => x * unsteady[i]));
+  },
+  // The rotary gun's barrels turning: the motor's whine, higher as they speed up, and their rattle.
+  spin: (random) => {
+    const n = 32768;
+    const base = 520 + 40 * random();
+    const whine = through(noise(n, random), (f) => band(f, base, 0.01) + 0.5 * band(f, 2 * base, 0.012) + 0.25 * band(f, 3 * base, 0.014));
+    const rattle = even(grains(n, 120, random, (r) => {
+      const step = (TAU * (1800 + 2400 * r())) / RATE;
+      const loud = 0.3 + r();
+      const ring = 0.003 * RATE;
+      return { length: Math.ceil(ring * 6), value: (i) => loud * Math.sin(step * i) * Math.exp(-i / ring) };
+    }));
+    return level(blend([whine, 1], [rattle, 0.4]));
+  },
+  // The nuke charging: a whine that climbs as it is played faster, and a hum under it.
+  charge: (random) => {
+    const n = 32768;
+    const whine = through(noise(n, random), (f) => band(f, 880, 0.008) + 0.4 * band(f, 1760, 0.01) + 0.2 * band(f, 2640, 0.012));
+    const hum = through(noise(n, random), (f) => band(f, 110, 0.02) + 0.5 * band(f, 220, 0.02));
+    const pulse = swell(n, 12, 0.3, random);
+    return level(blend([whine, 1], [hum, 0.7]).map((x, i) => x * pulse[i]));
   },
   // A drone's fans: the blades beat, the air rushes, the motor whines.
   fans: (random) => {

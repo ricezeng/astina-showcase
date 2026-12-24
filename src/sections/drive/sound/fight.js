@@ -9,11 +9,14 @@ import { resampled } from './player.js';
 
 const AIR = 343; // metres a second
 const FIRST = ['latch', 'whir', 'hiss', 'slide', 'lock', 'stomp', 'wave']; // the change of shape, and the stomp after it
-const THEN = ['gun', 'land', 'jump', 'clang', 'boom', 'dart', 'cannon', 'alarm', 'power'];
-const LOOPS = { ruins: 'far', jets: 'robot', wheels: 'robot', motors: 'robot', fans: 'battle' };
+const THEN = ['rotary', 'missile', 'thump', 'beep', 'land', 'jump', 'clang', 'boom', 'dart', 'cannon', 'alarm', 'power', 'nuke', 'whoosh', 'gun'];
+const LOOPS = { ruins: 'far', jets: 'robot', wheels: 'robot', motors: 'robot', fans: 'battle', spin: 'robot', charge: 'robot' };
 // How loud each kind of blast is, the metres within which it is at full strength, and how fast it plays.
-const BLASTS = { hornet: [0.9, 22, 1.25], strider: [1.25, 40, 0.8], shell: [0.75, 16, 1.35], down: [0.9, 14, 1.1] };
-const REPAIR = 3; // seconds the robot is down for: see battle/index.js
+const BLASTS = {
+  hornet: [0.9, 22, 1.25], strider: [1.25, 40, 0.8], shell: [0.75, 16, 1.35], down: [0.9, 14, 1.1], crawler: [0.85, 18, 1.3],
+  gunship: [1.15, 40, 0.95], titan: [1.5, 70, 0.62], missile: [0.95, 20, 1.15], grenade: [1.05, 24, 1.02],
+};
+const REPAIR = 2.2; // seconds the robot is down for: see battle/index.js
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const smooth = (from, to, x) => {
@@ -95,14 +98,36 @@ export function createFightSound(sound, bank, camera) {
     },
     land: (fast) => own('land', { gain: Math.min(1.2, 0.35 + fast / 18), rate: vary(0.05), echo: 0.45 }),
     jump: () => own('jump', { gain: 0.85, rate: vary(0.05) }),
-    /** side: 'L' or 'R', the arm that fired. */
-    shoot: (side) => own('gun', { gain: 0.8, rate: vary(0.04), pan: side === 'L' ? -0.22 : 0.22, echo: 0.5 }),
-    /** kind: 'hornet', 'strider', 'shell' or 'down' (the robot itself). */
+    /** kind: 'gun', 'missile', 'grenade' or 'nuke'. side: 0 the left, 1 the right. spin: how fast the gun's barrels turn, 0 to 1. */
+    shoot(kind, side, spin = 1) {
+      const pan = side ? 0.22 : -0.22;
+      if (kind === 'gun') own('rotary', { gain: 0.55 + 0.2 * spin, rate: (0.94 + 0.08 * spin) * vary(0.04), pan, echo: 0.45 });
+      else if (kind === 'missile') own('missile', { gain: 0.8, rate: vary(0.06), pan: pan * 1.4, echo: 0.5 });
+      else if (kind === 'grenade') own('thump', { gain: 0.9, rate: vary(0.05), pan, echo: 0.5 });
+      else {
+        own('thump', { gain: 1.1, rate: 0.72, pan, echo: 0.6 });
+        own('missile', { gain: 0.9, rate: 0.68, pan, echo: 0.6, delay: 0.05 });
+      }
+    },
+    /** kind: what blew up: a machine, 'shell', 'down' (the Astina itself), 'missile', 'grenade' or 'nuke'. */
     blast(kind, at) {
+      if (kind === 'nuke') {
+        hear('nuke', at, 700, { gain: 1.5 });
+        return;
+      }
       const [gain, near, rate] = BLASTS[kind] ?? BLASTS.shell;
       hear('boom', at, near, { gain, rate: rate * vary(0.05) });
-      if (kind === 'strider') hear('boom', at, near, { gain: gain * 0.8, rate: rate * 0.95, later: 0.4 }); // its second blast
+      if (kind === 'strider' || kind === 'titan') hear('boom', at, near, { gain: gain * 0.8, rate: rate * 0.95, later: 0.4 }); // its second blast
     },
+    /** A missile has locked on to something. */
+    lock: () => own('beep', { gain: 0.45, rate: vary(0.01), echo: 0.05 }),
+    /** Another weapon in hand. */
+    switch() {
+      own('latch', { gain: 0.6, rate: vary(0.1), echo: 0.2 });
+      own('whir', { gain: 0.35, rate: 1.4 * vary(0.1), delay: 0.03, echo: 0.2 });
+    },
+    /** The nuke's shock wave gets here. strength: 0 to 1. */
+    shock: (strength) => own('whoosh', { gain: 0.5 + 0.6 * strength, echo: 0.3 }),
     hurt: (damage) => own('clang', { gain: Math.min(1, 0.35 + damage / 12), rate: vary(0.08), echo: 0.2 }),
     down() {
       own('alarm', { gain: 0.75, echo: 0.15 });
@@ -110,9 +135,11 @@ export function createFightSound(sound, bank, camera) {
     },
     foeShot(kind, at) {
       if (kind === 'strider') hear('cannon', at, 30, { gain: 1, rate: vary(0.05) });
+      else if (kind === 'titan') hear('cannon', at, 50, { gain: 1.2, rate: 0.72 * vary(0.05) });
+      else if (kind === 'gunship') hear('dart', at, 22, { gain: 0.9, rate: 0.78 * vary(0.06) });
       else hear('dart', at, 14, { gain: 0.8, rate: vary(0.08) });
     },
-    foeStep: (at) => hear('stomp', at, 14, { gain: 0.9, rate: 0.72 * vary(0.05) }),
+    foeStep: (at, kind) => (kind === 'titan' ? hear('stomp', at, 45, { gain: 1.2, rate: 0.48 * vary(0.05) }) : hear('stomp', at, 14, { gain: 0.9, rate: 0.72 * vary(0.05) })),
     /** One of the robot's bolts hits a machine. */
     struck: (at) => hear('clang', at, 6, { gain: 0.55, rate: 1.5 * vary(0.1) }),
     /** The wave that takes the world back to the coast. (The one out to the city starts with the stomp.) */
@@ -131,7 +158,7 @@ export function createFightSound(sound, bank, camera) {
     const robot = battle?.shape === 'robot' && battle.change >= 1 && !(battle.fight.down > 0);
     const body = battle?.pilot.body;
     if (!robot || !body) {
-      for (const name of ['jets', 'wheels', 'motors']) sound.set(name, 0, 1, 0.1);
+      for (const name of ['jets', 'wheels', 'motors', 'spin', 'charge']) sound.set(name, 0, 1, 0.1);
       heading = null;
     } else {
       const speed = Math.hypot(body.vx, body.vz);
@@ -146,19 +173,25 @@ export function createFightSound(sound, bank, camera) {
       const effort = clamp(0.5 * Math.min(1, speed / 9) * (body.grounded && !body.skating ? 1 : 0.3) + 0.25 * Math.min(1, turning / 3) + 0.5 * Math.min(1, raising / 3));
       sound.set('motors', 0.32 * effort, 0.8 + 0.5 * effort, 0.08);
     }
+    // The gun's barrels as they turn, and the nuke as it charges.
+    const arms = robot && inCity ? battle.arsenal?.state : null;
+    const spin = arms?.weapon === 'gun' ? arms.spin : 0;
+    sound.set('spin', 0.45 * Math.min(1, spin * 3), 0.6 + 0.7 * spin, 0.05);
+    sound.set('charge', arms?.charge > 0.2 ? 0.35 + 0.25 * arms.charge : 0, 0.55 + 1.1 * (arms?.charge ?? 0), 0.04); // not for a tap
     hum(battle);
   }
 
-  /** The drones' fans: louder the nearer they are, from the side most of them are on. */
+  /** The fans of the drones and gunships: louder the nearer they are, from the side most of them are on. */
   function hum(battle) {
     let power = 0;
     let side = 0;
     let fast = 0;
     if (inCity && battle.fight.live) {
       for (const foe of battle.foes.all) {
-        if (foe.kind !== 'hornet' || !foe.live || foe.dead) continue;
-        const heard = from(foe, 12);
-        const share = heard.gain * heard.gain;
+        const big = foe.kind === 'gunship';
+        if ((foe.kind !== 'hornet' && !big) || !foe.live || foe.dead) continue;
+        const heard = from(foe, big ? 32 : 12);
+        const share = heard.gain * heard.gain * (big ? 1.6 : 1);
         power += share;
         side += share * heard.pan;
         fast += share * Math.hypot(foe.vx, foe.vy, foe.vz);

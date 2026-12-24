@@ -5,11 +5,13 @@ import { openGround } from '../ground.js';
 import { createPuffs } from '../puffs.js';
 import { createHero, smooth } from '../robot/hero.js';
 import { takeApart } from '../robot/pieces.js';
+import { createArsenal } from './arsenal.js';
 import { createBlasts } from './blasts.js';
 import { createCity, loadSurfaces } from './city.js';
 import { createFoes } from './foes.js';
 import { createHands } from './hands.js';
 import { createHud } from './hud.js';
+import { createNuke } from './nuke.js';
 import { createPilot } from './pilot.js';
 import { planning } from './plan.js';
 import { createShots } from './shots.js';
@@ -32,9 +34,13 @@ const { lerp, clamp } = MathUtils;
 const NOBODY = { x: 0, z: 0, fast: false, jump: false, aiming: false, aimYaw: 0, aimPitch: 0 };
 const STILL = { ahead: 0, right: 0, fast: false, jump: false }; // hands that do nothing
 const STOP = { throttle: 0, brake: 1, steer: 0, handbrake: false, clutch: false, boost: false };
-const RATE = 8; // shots a second, from the two guns in turn
-const MUZZLE = new Vector3(0, -1.02, 0.29); // where they leave the guns under the forearms, in a forearm's space
-const BOLT = { speed: 240, damage: 9, range: 420, long: 8, wide: 0.1, colour: [1.5, 3.4, 1.25] };
+const MUZZLE = new Vector3(0, -1.02, 0.29); // where bolts leave the guns under the forearms, in a forearm's space
+const LAUNCHER = new Vector3(-0.27, -1.02, 0.05); // the grenade launcher's muzzle, on the right forearm
+const TUBES = [new Vector3(0.12, 0.43, -0.1), new Vector3(-0.02, 0.43, -0.24)]; // the missile pods' tubes, on the left shoulder
+const RANGE = 420; // metres the sight looks for something to aim at
+/** How much the robot's armour and the car's take: points, of which hits take their damage. */
+const ARMOUR = { robot: 240, car: 170 };
+const REPAIR = 2.2; // seconds it is out of action for, when its armour is gone
 const SCALE = new Vector3(1, 1, 1);
 
 /**
@@ -65,8 +71,12 @@ export async function createBattle(game, { files, rest }) {
   const fumes = createPuffs(phone ? 320 : 720);
   const shots = createShots(phone ? 90 : 160, plan);
   const blasts = createBlasts(fumes, plan, { metal: pictures.metal, phone });
-  const foes = await createFoes({ plan, pictures, phone, shots, blasts, rest, on: { destroyed, fired, stomp: stomped } });
+  const foes = await createFoes({ plan, pictures, phone, shots, blasts, rest, on: { destroyed, fired, stomp: stomped, blew, crashed } });
   battle.add(fumes.mesh, shots.mesh, blasts.pieces, foes.group);
+  // The Astina's own weapons, and the biggest of them.
+  const arsenal = createArsenal({ plan, foes, shots, blasts, pictures, phone, on: { fired: armed, locked: () => game.onLock?.(), hit: scored, burst: landed, nuke: (at) => nuke.detonate(at, player), switched } });
+  const nuke = createNuke({ plan, foes, phone, on: { boom, reach: felt, hit: scored } });
+  battle.add(arsenal.group, nuke.group);
   const hud = createHud(root);
   // The city, with the striders in it, which the robot can't walk through.
   const field = { ...plan, keepOut: (spot, radius, tall) => plan.keepOut(spot, radius, tall) ?? foes.push(spot, radius) };
@@ -84,7 +94,11 @@ export async function createBattle(game, { files, rest }) {
   const pilot = createPilot(hero, coastal, { step, land, jump: () => blast(0.7) });
   const { body } = pilot;
   const shoulder = createShoulder(camera, lens);
-  const hands = createHands(root, { onTurn: shoulder.turn, onUse: game.onUse, once: { KeyT: () => toggle(), KeyM: game.onMute } });
+  const choose = (name) => () => arsenal.select(name);
+  const hands = createHands(root, {
+    onTurn: shoulder.turn, onUse: game.onUse, onWheel: (step) => arsenal.cycle(step),
+    once: { KeyT: () => toggle(), KeyM: game.onMute, Digit1: choose('gun'), Digit2: choose('missiles'), Digit3: choose('launcher'), KeyQ: () => arsenal.cycle(-1), KeyE: () => arsenal.cycle(1), weapon: () => arsenal.cycle(1) },
+  });
 
   const daylight = Object.fromEntries(Object.keys(FILM).map((name) => [name, film.look[name].value]));
 
@@ -97,11 +111,13 @@ export async function createBattle(game, { files, rest }) {
   let kept = 0; // where on the road the car was
   let leaving = false; // back to the road once the robot has landed
   let clock = 0;
-  const fight = { live: false, gone: false, armour: 1, calm: 0, down: 0, reload: 0, arm: 0, ready: 0, flash: 0, smoke: 0, yaw: 0, pitch: 0, target: new Vector3() };
-  const player = { x: 0, y: 0, z: 0, vx: 0, vz: 0, alive: true }; // for the machines
+  const fight = { live: false, gone: false, armour: 1, calm: 0, down: 0, ready: 0, flash: 0, smoke: 0, yaw: 0, pitch: 0, flare: 0, target: new Vector3() };
+  const player = { x: 0, y: 0, z: 0, vx: 0, vz: 0, alive: true, ram: false }; // for the machines
   const own = [0, 1].map(() => ({ x: 0, y: 0, z: 0, r: 1, side: 0, what: 'player' })); // what of it their shots can hit
   const targets = [];
-  const [ray, muzzle, chest, groupMatrix] = [new Vector3(), new Vector3(), new Vector3(), new Matrix4()];
+  const [marks, marked] = [[null, null, null, null], [new Vector3(), new Vector3(), new Vector3(), new Vector3()]]; // what the missiles are locked on to, for the HUD
+  const NONE = [];
+  const [ray, muzzle, chest, looking, groupMatrix] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Matrix4()];
   const [spot, way, speed, middle] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   const [shift, back, was] = [new Matrix4(), new Matrix4(), new Matrix4()];
   const turned = new Quaternion();
@@ -141,7 +157,8 @@ export async function createBattle(game, { files, rest }) {
     const want = hands.update(seconds);
     const down = fight.down > 0;
     const firing = want.fire && !down && fight.live;
-    fight.ready = firing ? 0.7 : Math.max(0, fight.ready - seconds); // it keeps its arms up for a moment
+    const queued = arsenal.state.queued && fight.live && !down; // a grenade waits for the arms to be up
+    fight.ready = firing || queued ? 0.7 : Math.max(0, fight.ready - seconds); // it keeps its arms up for a moment
     const aiming = !down && (firing || want.aim || fight.ready > 0);
     if (aiming) sight();
     const { ahead, right, fast, jump } = down ? STILL : want;
@@ -151,8 +168,8 @@ export async function createBattle(game, { files, rest }) {
       aimYaw: aiming ? fight.yaw : shoulder.look.yaw, aimPitch: aiming ? fight.pitch : shoulder.look.pitch,
     });
     shoulder.update(seconds, body, plan, { aiming: !down && (want.aim || firing) });
-    if (firing) shoot(seconds);
-    else fight.reload = 0;
+    if (!aiming && arsenal.state.weapon === 'missiles') sight(); // its locks go by where the camera looks
+    arsenal.update(seconds, { trigger: firing, ready: pilot.gait.aim >= 0.6, eye: camera.position, look: camera.getWorldDirection(looking), target: fight.target, mounts: robotMounts, fighting: fight.live });
     ease(seconds, 0.8);
     if (leaving && body.grounded) leave();
   }
@@ -165,7 +182,7 @@ export async function createBattle(game, { files, rest }) {
     // What is between the camera and the robot can't be aimed at: the sight starts level with it.
     const past = Math.max(0, (chest.x - o.x) * d.x + (chest.y - o.y) * d.y + (chest.z - o.z) * d.z);
     spot.copy(o).addScaledVector(d, past);
-    let best = past + plan.flight(spot.x, spot.y, spot.z, d.x, d.y, d.z, BOLT.range);
+    let best = past + plan.flight(spot.x, spot.y, spot.z, d.x, d.y, d.z, RANGE);
     let aimed = null;
     for (const s of foes.spheres) {
       const t = meets(o, d, s);
@@ -198,26 +215,74 @@ export async function createBattle(game, { files, rest }) {
     return t > 0 ? t : Infinity;
   }
 
-  /** The guns under its forearms fire in turn, once its arms are up. */
-  function shoot(seconds) {
-    fight.reload -= seconds;
-    if (fight.reload > 0) return;
-    if (pilot.gait.aim < 0.6) {
-      fight.reload = 0;
-      return;
+  /** Where the robot's weapons fire from: the guns under its forearms, the pods on its shoulders, the launcher on its right forearm. */
+  const robotMounts = {
+    gun(side) {
+      const arm = hero.arms[side];
+      groupMatrix.compose(rig.group.position, rig.group.quaternion, SCALE);
+      return muzzle.copy(MUZZLE).applyMatrix4(arm.lower.matrix).applyMatrix4(groupMatrix);
+    },
+    /** k: which missile of a salvo, from the left and the right in turn. out: the way it leaves, up and a little forward. */
+    pod(k, out) {
+      const arm = hero.arms[k % 2];
+      const tube = TUBES[(k >> 1) % TUBES.length];
+      groupMatrix.compose(rig.group.position, rig.group.quaternion, SCALE);
+      out.set(0, 1, 0.8).normalize().transformDirection(arm.shoulder.matrix).transformDirection(groupMatrix);
+      return muzzle.set(tube.x * arm.way, tube.y, tube.z).applyMatrix4(arm.shoulder.matrix).applyMatrix4(groupMatrix);
+    },
+    launcher() {
+      groupMatrix.compose(rig.group.position, rig.group.quaternion, SCALE);
+      return muzzle.copy(LAUNCHER).applyMatrix4(hero.arms[1].lower.matrix).applyMatrix4(groupMatrix);
+    },
+  };
+
+  /** Something of the Astina's has been fired: kick, flash, smoke and sound. side: 0 the left, 1 the right. */
+  function armed(kind, from, out, side) {
+    if (kind === 'gun') {
+      hero.arms[side].kick = 1;
+      fumes.add({ at: from, speed: ray.copy(out).multiplyScalar(5), life: 0.06, size: 0.42, grow: 2.5, colour: [2.2, 3.8, 1.9], solid: 1, glow: 1, drag: 0, lift: 0 });
+      shoulder.knock(0.05);
+    } else if (kind === 'missile') {
+      for (let i = 0; i < 3; i++) fumes.add({ at: from, speed: ray.set(any(1.5), 1 + Math.random(), any(1.5)), life: 0.7 + Math.random() * 0.4, size: 0.5, grow: 2, colour: [0.36, 0.34, 0.32], solid: 0.4, drag: 2, lift: 0.5 });
+      fumes.add({ at: from, speed: ray.set(0, 0, 0), life: 0.08, size: 0.8, grow: 2, colour: [4, 2, 0.7], solid: 1, glow: 1, drag: 0, lift: 0 });
+      shoulder.knock(0.08);
+    } else {
+      const nuclear = kind === 'nuke';
+      if (shape === 'robot') hero.arms[1].kick = 1;
+      fumes.add({ at: from, speed: ray.copy(out).multiplyScalar(4), life: nuclear ? 0.16 : 0.09, size: nuclear ? 1.4 : 0.7, grow: 2.5, colour: nuclear ? [6, 4, 2] : [3.6, 2.2, 1], solid: 1, glow: 1, drag: 0, lift: 0 });
+      for (let i = 0; i < (nuclear ? 8 : 3); i++) fumes.add({ at: from, speed: ray.copy(out).multiplyScalar(2 + Math.random() * 3).add(spot.set(any(0.8), any(0.8), any(0.8))), life: 0.8 + Math.random() * 0.6, size: 0.5, grow: 2, colour: [0.3, 0.29, 0.27], solid: 0.35, drag: 2.4, lift: 0.4 });
+      shoulder.knock(nuclear ? 0.5 : 0.14);
     }
-    fight.reload = Math.max(0, fight.reload + 1 / RATE);
-    fight.arm = 1 - fight.arm;
-    const arm = hero.arms[fight.arm];
-    groupMatrix.compose(rig.group.position, rig.group.quaternion, SCALE);
-    muzzle.copy(MUZZLE).applyMatrix4(arm.lower.matrix).applyMatrix4(groupMatrix);
-    ray.subVectors(fight.target, muzzle).normalize();
-    ray.set(ray.x + any(0.004), ray.y + any(0.004), ray.z + any(0.004)).normalize();
-    shots.fire({ from: muzzle, way: ray, side: 0, ...BOLT });
-    arm.kick = 1;
-    fumes.add({ at: muzzle, speed: ray.multiplyScalar(5), life: 0.07, size: 0.5, grow: 2.5, colour: [2.2, 3.8, 1.9], solid: 1, glow: 1, drag: 0, lift: 0 });
-    shoulder.knock(0.07);
-    game.onShoot?.(arm.side);
+    game.onShoot?.(kind, side, arsenal.state.spin);
+  }
+
+  /** A hit of the Astina's, or a machine destroyed by it. */
+  function scored(result, at) {
+    if (result) hud.hit(result === 'destroyed');
+  }
+
+  /** A missile or a grenade has gone off. */
+  function landed(kind, at) {
+    const far = Math.hypot(at.x - player.x, at.y - player.y, at.z - player.z);
+    if (shape === 'robot') shoulder.knock(Math.max(0, (kind === 'grenade' ? 0.45 : 0.35) * (1 - far / 45)));
+    game.onBlast?.(kind, at);
+  }
+
+  function switched(name) {
+    hud.weapon(name);
+    game.onSwitch?.(name);
+  }
+
+  /** The nuke goes off: a flash that lights up everything, and its sound on the way. */
+  function boom(at) {
+    game.onBlast?.('nuke', at);
+  }
+  /** Its shock wave gets to the player. */
+  function felt(strength) {
+    if (shape === 'robot') shoulder.knock(strength);
+    else cameras.knock(strength);
+    hud.hurt(strength * 0.3);
+    game.onShock?.(strength);
   }
 
   // ---------------------------------------------------------------- one shape becomes the other
@@ -450,8 +515,9 @@ export async function createBattle(game, { files, rest }) {
   // ---------------------------------------------------------------- the fight
   /** The machines come, once the city is there. */
   function begin() {
-    Object.assign(fight, { live: true, gone: false, armour: 1, calm: 0, down: 0, reload: 0, ready: 0, flash: 0 });
-    hud.reset();
+    Object.assign(fight, { live: true, gone: false, armour: 1, calm: 0, down: 0, ready: 0, flash: 0 });
+    arsenal.reset();
+    hud.reset(arsenal.state.weapon);
     foes.begin(whereAmI(), shape === 'robot' ? shoulder.look.yaw : state.heading);
   }
   function end() {
@@ -461,6 +527,10 @@ export async function createBattle(game, { files, rest }) {
     shots.clear();
     blasts.clear();
     fumes.clear();
+    arsenal.clear();
+    nuke.clear();
+    fight.flare = 0; // the film is the coast's again already
+    battle.environmentIntensity = city.strength;
     hero.material.uniforms.flash.value = 0;
     for (const arm of hero.arms) arm.kick = 0;
   }
@@ -474,6 +544,7 @@ export async function createBattle(game, { files, rest }) {
       Object.assign(player, { x: position.x, y: position.y + 0.8, z: position.z, vx: sin * state.vx + cos * state.vy, vz: cos * state.vx - sin * state.vy });
     }
     player.alive = fight.down <= 0 && !fight.gone;
+    player.ram = shape === 'car' && Math.hypot(state.vx, state.vy) > 9; // the car runs crawlers down
     return player;
   }
 
@@ -497,7 +568,11 @@ export async function createBattle(game, { files, rest }) {
 
   function fightOn(seconds) {
     foes.update(seconds, whereAmI());
-    shots.update(seconds, exposed(), struck);
+    const targets = exposed();
+    shots.update(seconds, targets, struck);
+    arsenal.fly(seconds, targets);
+    nuke.update(seconds);
+    flare(nuke.flash());
     blasts.update(seconds);
     for (const arm of hero.arms) arm.kick = Math.max(0, (arm.kick ?? 0) - seconds * 7);
     fight.flash *= Math.exp(-seconds * 10);
@@ -513,8 +588,11 @@ export async function createBattle(game, { files, rest }) {
         if (Math.random() < 0.35) blasts.spark(spot, 5);
       }
       if (fight.down <= 0) Object.assign(fight, { armour: 1, calm: 0 });
-    } else if (fight.calm > 3.5) fight.armour = Math.min(1, fight.armour + seconds * 0.12);
-    hud.update(seconds, { armour: fight.armour, destroyed: foes.destroyed, aiming: shape === 'robot' && pilot.gait.aim > 0.5, down: fight.down > 0 });
+    } else if (fight.calm > 2.5) fight.armour = Math.min(1, fight.armour + seconds * 0.2);
+    const armed = shape === 'robot' && !fight.gone;
+    const locks = armed && arsenal.state.weapon === 'missiles' ? arsenal.state.locks : NONE;
+    for (let i = 0; i < marks.length; i++) marks[i] = locks[i] ? foes.middle(locks[i], marked[i]) : null;
+    hud.update(seconds, { armour: fight.armour, destroyed: foes.destroyed, aiming: shape === 'robot' && pilot.gait.aim > 0.5, down: fight.down > 0, arms: armed ? arsenal.state : null, marks, camera, flash: fight.flare });
   }
 
   /** A shot hit something: what, or null for a wall or the ground. */
@@ -547,35 +625,63 @@ export async function createBattle(game, { files, rest }) {
 
   function hurt(damage) {
     if (fight.down > 0 || fight.gone || damage <= 0) return;
-    fight.armour = Math.max(0, fight.armour - damage / 100);
+    fight.armour = Math.max(0, fight.armour - damage / ARMOUR[shape]);
     fight.calm = 0;
     fight.flash = Math.min(0.2, fight.flash + 0.1); // a glint, not a glow: the red at the edges says the rest
     hud.hurt(Math.min(1, 0.2 + damage / 20));
     if (shape === 'robot') shoulder.knock(Math.min(0.4, damage / 30));
     game.onHurt?.(damage);
     if (fight.armour > 0) return;
-    fight.down = 3;
+    fight.down = REPAIR;
     blasts.explode(spot.set(player.x, player.y, player.z), 0.3);
     game.onBlast?.('down', spot);
     game.onDown?.();
   }
 
+  const HEAVY = { titan: 1, strider: 0.9, gunship: 0.7, hornet: 0.45, crawler: 0.35 }; // how hard the camera shakes when one is destroyed close by
   function destroyed(kind, foe) {
+    if (!nuke.spreading) arsenal.credit(); // the nuke's own don't bring on the next
     if (fight.gone) return;
     const far = Math.hypot(foe.x - player.x, foe.z - player.z);
-    if (shape === 'robot') shoulder.knock(Math.max(0, (kind === 'strider' ? 0.9 : 0.45) * (1 - far / 90)));
+    if (shape === 'robot') shoulder.knock(Math.max(0, HEAVY[kind] * (1 - far / (kind === 'titan' ? 160 : 90))));
     game.onBlast?.(kind, foe);
   }
   function fired(foe, from) {
-    fumes.add({ at: from, speed: way.set(0, 0, 0), life: 0.08, size: foe.kind === 'strider' ? 0.9 : 0.5, grow: 2, colour: [3.6, 1.1, 0.45], solid: 1, glow: 1, drag: 0, lift: 0 });
+    const big = { strider: 0.9, titan: 1.6, gunship: 0.8 }[foe.kind] ?? 0.5;
+    fumes.add({ at: from, speed: way.set(0, 0, 0), life: 0.08, size: big, grow: 2, colour: [3.6, 1.1, 0.45], solid: 1, glow: 1, drag: 0, lift: 0 });
     if (!fight.gone) game.onFoeShot?.(foe.kind, from);
   }
   function stomped(foe, at) {
+    const titan = foe.kind === 'titan';
     const far = Math.hypot(at.x - player.x, at.z - player.z);
-    puff(at, 0.45, fumes);
+    puff(at, titan ? 1.1 : 0.45, fumes);
     if (fight.gone) return;
-    if (shape === 'robot' && far < 30) shoulder.knock(0.12 * (1 - far / 30));
-    game.onFoeStep?.(at);
+    const reach = titan ? 70 : 30;
+    if (shape === 'robot' && far < reach) shoulder.knock((titan ? 0.4 : 0.12) * (1 - far / reach));
+    game.onFoeStep?.(at, foe.kind);
+  }
+  /** A crawler got close enough and went off. */
+  function blew(foe, at, damage, splash) {
+    game.onBlast?.('shell', at);
+    if (fight.gone) return;
+    const far = Math.hypot(player.x - at.x, player.y - at.y, player.z - at.z);
+    if (far < splash) hurt(damage * (1 - far / splash));
+    if (shape === 'robot') shoulder.knock(Math.max(0, 0.6 * (1 - far / 25)));
+  }
+  /** A gunship came down. */
+  function crashed(foe) {
+    game.onBlast?.('strider', foe);
+    const far = Math.hypot(foe.x - player.x, foe.z - player.z);
+    if (shape === 'robot' && !fight.gone) shoulder.knock(Math.max(0, 0.8 * (1 - far / 100)));
+  }
+
+  /** The nuke's flash, 0 to 1: the film opens up and the sky lights everything, for a moment. */
+  function flare(strength) {
+    if (strength === fight.flare) return;
+    fight.flare = strength;
+    film.look.exposure.value = FILM.exposure * (1 + 5 * strength);
+    film.look.glow.value = FILM.glow + 0.6 * strength;
+    battle.environmentIntensity = city.strength * (1 + 4 * strength);
   }
 
   // ---------------------------------------------------------------- dust and sparks
@@ -761,7 +867,7 @@ export async function createBattle(game, { files, rest }) {
   await warm();
 
   return {
-    update, draw, toggle, leave, hands, plan, city, hero, pilot, shoulder, battle, dust, look, foes, shots, blasts, fight,
+    update, draw, toggle, leave, hands, plan, city, hero, pilot, shoulder, battle, dust, look, foes, shots, blasts, fight, arsenal, nuke,
     get place() { return place; },
     get shape() { return shape; },
     get change() { return change; },

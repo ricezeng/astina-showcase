@@ -46,13 +46,20 @@ export function driveStage({ drive, viewer, labels }, media) {
       <div class="robot-stick"><span class="robot-ring"><span class="robot-knob"></span></span></div>
       <button class="robot-button" type="button" tabindex="-1" data-robot="jump">${labels.jump}</button>
       <button class="robot-button" type="button" tabindex="-1" data-robot="fast">${labels.skate}</button>
+      <button class="robot-button robot-weapon" type="button" tabindex="-1" data-robot="weapon">${labels.gun}</button>
       <button class="robot-button robot-fire" type="button" tabindex="-1" data-robot="fire">${labels.fire}</button>
     </div>
-    <div class="battle-hud" aria-hidden="true">
+    <div class="battle-hud" aria-hidden="true" data-weapon="gun">
       <span class="battle-hurt"></span>
+      <span class="battle-flash"></span>
       <span class="battle-sight"><span class="battle-mark"></span></span>
+      ${[0, 1, 2, 3].map(() => html`<span class="battle-lock" hidden></span>`)}
       <div class="battle-armour"><span>${labels.armour}</span><span class="battle-bar"><span></span></span></div>
       <p class="battle-count">${labels.destroyed} <b>0</b></p>
+      <div class="battle-arms">
+        ${[['gun', labels.gun], ['missiles', labels.missiles], ['launcher', labels.launcher]].map(([name, label], i) => html`<span class="battle-arm" data-arm="${name}" data-name="${label}"><b>${i + 1}</b>${label}</span>`)}
+        <span class="battle-nuke"><span class="battle-nuke-word" data-ready="${labels.nukeReady}">${labels.nuke}</span><span class="battle-nuke-bar"><span></span></span></span>
+      </div>
     </div>
     <p class="battle-message" role="status" data-down="${labels.repairing}"></p>`}
     ${hint('drive-hint', drive.hint ?? drive)}

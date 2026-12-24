@@ -605,6 +605,151 @@
   display: none;
 }
 
+/* White over everything when the nuke goes off. */
+.battle-flash {
+  position: absolute;
+  inset: 0;
+  opacity: var(--flash, 0);
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #ffe2b8 70%, #ffc890);
+}
+
+/* The nuke charging, round the sight. */
+.battle-sight::before {
+  content: '';
+  position: absolute;
+  inset: -0.7rem;
+  border-radius: 50%;
+  opacity: calc(var(--charge, 0) * 100);
+  background: conic-gradient(#ff8a3a calc(var(--charge, 0) * 360deg), color-mix(in srgb, #fff 16%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60% 74%, transparent 76%);
+  mask: radial-gradient(circle, transparent 58%, #000 60% 74%, transparent 76%);
+}
+
+/* Round what the missiles are locked on to: corners only. */
+.battle-lock {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -1.25rem 0 0 -1.25rem;
+  border: 2px solid #ff6a3d;
+  border-radius: 3px;
+  filter: drop-shadow(0 0 2px #000);
+  --corner: 0.7rem;
+  -webkit-mask: conic-gradient(at var(--corner) var(--corner), transparent 75%, #000 0) 0 0 / calc(100% - var(--corner)) calc(100% - var(--corner));
+  mask: conic-gradient(at var(--corner) var(--corner), transparent 75%, #000 0) 0 0 / calc(100% - var(--corner)) calc(100% - var(--corner));
+  animation: battle-lock 0.2s ease-out;
+}
+
+.battle-lock[hidden] {
+  display: none;
+}
+
+@keyframes battle-lock {
+  from {
+    width: 5rem;
+    height: 5rem;
+    margin: -2.5rem 0 0 -2.5rem;
+    opacity: 0;
+  }
+}
+
+/* Which weapon is in hand, and how ready the nuke is. */
+.battle-arms {
+  position: absolute;
+  right: calc(1.25rem + env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.25rem;
+  justify-items: end;
+  color: color-mix(in srgb, #fff 62%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+}
+
+.battle-arm {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.battle-arm b {
+  margin-right: 0.375rem;
+  opacity: 0.6;
+}
+
+:is([data-weapon='gun'] [data-arm='gun'], [data-weapon='missiles'] [data-arm='missiles'], [data-weapon='launcher'] [data-arm='launcher']) {
+  background: color-mix(in srgb, #ff5a2a 34%, transparent);
+  color: #fff;
+}
+
+.battle-nuke {
+  display: grid;
+  gap: 0.25rem;
+  width: 8.5rem;
+  margin-top: 0.375rem;
+  text-align: right;
+}
+
+.battle-nuke-bar {
+  height: 0.3125rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, #000 50%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 18%, transparent);
+  overflow: hidden;
+}
+
+.battle-nuke-bar span {
+  display: block;
+  width: calc(var(--nuke, 0) * 100%);
+  height: 100%;
+  background: #ffb347;
+}
+
+.battle-nuke.is-ready {
+  color: #ffc46b;
+}
+
+.battle-nuke.is-ready .battle-nuke-word {
+  font-size: 0;
+}
+
+.battle-nuke.is-ready .battle-nuke-word::after {
+  content: attr(data-ready);
+  font-size: 0.6875rem;
+}
+
+.battle-nuke.is-ready .battle-nuke-bar span {
+  background: #ff7a2a;
+  animation: battle-ready 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes battle-ready {
+  to {
+    background: #ffd27a;
+  }
+}
+
+[data-shape='car'] :is(.battle-arms, .battle-lock) {
+  display: none;
+}
+
+/* On a touch screen: a smaller button beside Fire, which changes weapons. */
+.robot-button.robot-weapon {
+  right: calc(8.5rem + env(safe-area-inset-right));
+  bottom: calc(7.5rem + env(safe-area-inset-bottom));
+  width: 4rem;
+  height: 4rem;
+  font-size: 0.6875rem;
+}
+
+[data-place='road'] .robot-weapon {
+  display: none;
+}
+
 /* ---------------------------------------------------------------- hints */
 
 .drive-message {
@@ -845,6 +990,25 @@
   .drive-dial .dial-reading {
     font-size: 26px;
   }
+
+  /* The weapons under the buttons on the left, out of the thumbs' way. */
+  .battle-arms {
+    top: calc(4.25rem + env(safe-area-inset-top));
+    right: auto;
+    bottom: auto;
+    left: calc(0.75rem + env(safe-area-inset-left));
+    justify-items: start;
+  }
+
+  .battle-arm:not(:is([data-weapon='gun'] [data-arm='gun'], [data-weapon='missiles'] [data-arm='missiles'], [data-weapon='launcher'] [data-arm='launcher'])) {
+    display: none;
+  }
+
+  .battle-nuke {
+    width: 6.5rem;
+    margin-top: 0;
+    text-align: left;
+  }
 }
 
 /* A phone held upright: the dials go below the buttons at the top. */
@@ -886,5 +1050,21 @@
   [data-gearbox='manual'] .drive-boost,
   [data-gearbox='clutch'] .drive-boost {
     bottom: calc(15.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A phone held sideways: the hint goes across the top, so the weapon goes above it, in the middle. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .battle-arms {
+    top: calc(1.25rem + env(safe-area-inset-top));
+    left: 50%;
+    translate: -50% 0;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .battle-nuke {
+    width: 11rem;
   }
 }

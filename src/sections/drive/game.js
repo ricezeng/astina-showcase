@@ -88,7 +88,7 @@ export async function createGame(root, { onProgress }) {
   let fightSound = null; // the robot's and the battle's, made once there is sound and its file has come
   let createFightSound = null;
   const heard = (name) => (...args) => fightSound?.[name](...args);
-  const hearing = Object.fromEntries(['Step', 'Land', 'Jump', 'Shoot', 'Blast', 'Hurt', 'Down', 'FoeShot', 'FoeStep', 'Struck', 'Change', 'Cross'].map((name) => [`on${name}`, heard(name[0].toLowerCase() + name.slice(1))]));
+  const hearing = Object.fromEntries(['Step', 'Land', 'Jump', 'Shoot', 'Blast', 'Hurt', 'Down', 'FoeShot', 'FoeStep', 'Struck', 'Change', 'Cross', 'Lock', 'Switch', 'Shock'].map((name) => [`on${name}`, heard(name[0].toLowerCase() + name.slice(1))]));
   function listen() {
     if (sound && createFightSound) fightSound ??= createFightSound(sound, bank, camera);
   }

@@ -98,6 +98,14 @@ export function* buildFrame(joints, rods, backs, random) {
     k.pipe([[0.02, 0.1, 0.13], [0.2, 0.2, 0.18], [0.4, 0.22, 0.1]], 0.024, { rings: 16, steps: 22 });
     k.block([0.24, 0.1, 0.16], { at: [0.56, 0.1, 0], finish: frame }); // holds the wheel
     k.drum(0.07, 0.3, { at: [0.62, 0.06, 0], turn: [0, 0, 90], finish: dark });
+    // A pod of four missiles on top, its tubes open to the sky: see battle/index.js.
+    k.block([0.27, 0.2, 0.34], { at: [0.05, 0.3, -0.17], bevel: 0.03, taper: [0.92, 0.92], finish: armour });
+    k.block([0.29, 0.05, 0.36], { at: [0.05, 0.22, -0.17], bevel: 0.012, finish: accent });
+    for (const [x, z] of [[0.12, -0.1], [-0.02, -0.1], [0.12, -0.24], [-0.02, -0.24]]) {
+      k.drum(0.048, 0.05, { at: [x, 0.41, z], finish: dark, sides: 12, bevel: 0.006 });
+      k.drum(0.03, 0.052, { at: [x, 0.412, z], finish: glow, sides: 10, bevel: 0.004 });
+    }
+    k.pipe([[0.0, 0.2, -0.32], [-0.06, 0.1, -0.34], [-0.04, -0.02, -0.2]], 0.016, { rings: 8, steps: 12 });
   });
   pair('arm', () => {
     k.turned([[0.13, -0.88], [0.13, -0.1], [0.17, -0.04]], { finish: dark, sides: 16 });
@@ -106,7 +114,7 @@ export function* buildFrame(joints, rods, backs, random) {
     k.turned([[0.158, -0.86], [0.17, -0.85], [0.17, -0.8], [0.158, -0.79]], { finish: brass, sides: 20 });
     k.block([0.05, 0.3, 0.08], { at: [-0.17, -0.46, 0], finish: frame });
   });
-  pair('fore', () => {
+  pair('fore', (side) => {
     k.hinge(0.165, 0.32, {});
     k.loft([[-0.82, 0.28, 0.3, 0.05], [-0.68, 0.38, 0.4, 0.07], [-0.3, 0.36, 0.4, 0.07], [-0.08, 0.2, 0.22, 0.04]], { finish: frame, bevel: 0.025 });
     k.plate([[-0.13, 0.26], [-0.16, -0.22], [-0.06, -0.32], [0.1, -0.32], [0.14, -0.2], [0.11, 0.26]], 0.05, { at: [0, -0.46, 0.19], bend: 0.04, finish: armour });
@@ -116,6 +124,12 @@ export function* buildFrame(joints, rods, backs, random) {
     for (const x of [-0.045, 0.045]) k.turned([[0.0, -0.86], [0.02, -0.86], [0.022, -1.0], [0.036, -1.0], [0.038, -0.99], [0.038, -0.9], [0.03, -0.88], [0.03, -0.7]], { at: [x, 0, 0.29], sides: 12, finishes: [glow, dark, chrome, chrome, chrome, frame, frame] });
     k.block([0.02, 0.26, 0.02], { at: [0, -0.46, 0.345], bevel: 0.004, finish: glow });
     k.pipe([[-0.1, -0.12, 0.12], [-0.17, -0.3, 0.2], [-0.08, -0.5, 0.26]], 0.018, { rings: 12, steps: 18 });
+    if (side !== 'R') return;
+    // The grenade launcher, along the outside of the right forearm, with its magazine.
+    k.turned([[0, -0.84], [0.045, -0.84], [0.045, -0.97], [0.07, -0.97], [0.08, -0.94], [0.08, -0.36], [0.06, -0.32], [0, -0.3]], { at: [0.27, 0, 0.05], sides: 16, finishes: [glow, dark, chrome, chrome, frame, frame, frame] });
+    for (const y of [-0.5, -0.78]) k.turned([[0.083, y - 0.03], [0.086, y - 0.02], [0.086, y + 0.02], [0.083, y + 0.03]], { at: [0.27, 0, 0.05], sides: 16, finish: brass });
+    k.block([0.12, 0.22, 0.14], { at: [0.27, -0.58, 0.17], bevel: 0.02, finish: armour });
+    k.block([0.1, 0.36, 0.06], { at: [0.2, -0.62, 0.05], bevel: 0.015, finish: frame });
   });
   pair('hand', () => {
     k.turned([[0.09, 0.14], [0.1, 0.1], [0.1, 0], [0.08, -0.02]].reverse(), { finish: dark, sides: 14 });

@@ -177,8 +177,8 @@
     "robot": {
       "pictures": "battle",
       "hint": {
-        "keys": "WASD to run, the mouse or arrow keys to look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and hold it to fly. T turns it back into the car.",
-        "touch": "Run with your left thumb, look with your right, and hold Fire to shoot."
+        "keys": "WASD to run, the mouse or arrow keys to look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and hold it to fly. The wheel, Q and E or 1 to 3 change weapons: gun, missiles that lock on, and a grenade launcher. When the nuke is ready, hold fire with the launcher. T turns it back into the car.",
+        "touch": "Run with your left thumb, look with your right, and hold Fire to shoot. The weapon button changes weapons; when the nuke is ready, hold Fire with the launcher."
       }
     },
     "car": {
@@ -333,6 +333,11 @@
     "armour": "Armour",
     "destroyed": "Destroyed",
     "repairing": "Too much damage. Repairing…",
+    "gun": "Gun",
+    "missiles": "Missiles",
+    "launcher": "Launcher",
+    "nuke": "Nuke",
+    "nukeReady": "Nuke ready: hold fire",
     "gearbox": "Gearbox",
     "mods": "Mods",
     "automatic": "Automatic",

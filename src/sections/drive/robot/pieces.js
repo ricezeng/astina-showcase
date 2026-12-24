@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, RGBAFormat, SkinnedMesh, Sphere, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix3, Matrix4, RGBAFormat, SkinnedMesh, Sphere, Vector3 } from 'three';
 
 // Takes the car apart. Its model is one mesh for each material, but bonnet, doors, guards and
 // bumpers don't touch each other in it, so they can be told apart. Each panel is cut once more
@@ -8,6 +8,9 @@ import { BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, RGBAF
 const WELD = 4000; // points per metre: corners closer than that are one
 const CELL = [0.42, 0.3, 0.38]; // size of the fragments, metres
 const SMALL = 0.5; // something smaller than this stays in one fragment
+// What is big enough to be seen in the robot's shadow. Lamps, badges, brakes and the like aren't,
+// nor are the wheels' rims inside their tyres, and drawing them into it again only costs time.
+const OUTLINE = /^(paint|paintdark|tyre|rubber|black|blackgloss|spoiler)$/;
 
 /**
  * The panel that something belongs to. part: of the model, made of: the name of its material.
@@ -60,6 +63,63 @@ function sort(part, made, x, y, z) {
 
 /** Which single middle to use for the rules, for things that hang together: the big body side is cut up, the rest isn't. */
 const whole = (box) => box[3] - box[0] < 0.95 && box[5] - box[2] < 1.9 && !(box[5] - box[2] > 1.25 && box[4] - box[1] > 0.3);
+
+/**
+ * Parts of the same material as one geometry, with the matrix that takes it into the car. list:
+ * [{ geometry, matrix }], each geometry in its own space, which its matrix takes into the car's.
+ * Places and normals stay 16 bits, as in the model, in a space round all of them; the rest is copied.
+ * A part whose matrix mirrors it (one side of the car made from the other) has its triangles turned
+ * round, which the renderer did by itself while it was a mesh of its own.
+ */
+function joined(list) {
+  const v = new Vector3();
+  const box = new Box3();
+  for (const { geometry, matrix } of list) {
+    const { position } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) box.expandByPoint(v.fromBufferAttribute(position, i).applyMatrix4(matrix));
+  }
+  const middle = box.getCenter(new Vector3());
+  const half = Math.max(...box.getSize(v).toArray()) / 2 || 1;
+  const into = new Matrix4().makeScale(half, half, half).setPosition(middle);
+  const total = list.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0);
+  const result = new BufferGeometry();
+  for (const [name, a] of Object.entries(list[0].geometry.attributes)) {
+    result.setAttribute(name, new BufferAttribute(new a.array.constructor(total * a.itemSize), a.itemSize, a.normalized));
+  }
+  const index = new (total > 65535 ? Uint32Array : Uint16Array)(list.reduce((sum, { geometry }) => sum + geometry.index.count, 0));
+  const turn = new Matrix3();
+  let [base, at] = [0, 0];
+  for (const { geometry, matrix } of list) {
+    turn.getNormalMatrix(matrix);
+    const { attributes } = geometry;
+    const count = attributes.position.count;
+    for (const [name, a] of Object.entries(attributes)) {
+      const out = result.attributes[name];
+      if (name === 'position') {
+        for (let i = 0; i < count; i++) {
+          v.fromBufferAttribute(a, i).applyMatrix4(matrix).sub(middle).divideScalar(half);
+          out.setXYZ(base + i, v.x, v.y, v.z);
+        }
+      } else if (name === 'normal') {
+        for (let i = 0; i < count; i++) {
+          v.fromBufferAttribute(a, i).applyMatrix3(turn).normalize();
+          out.setXYZ(base + i, v.x, v.y, v.z);
+        }
+      } else out.array.set(a.array.subarray(0, count * a.itemSize), base * a.itemSize);
+    }
+    const from = geometry.index.array;
+    const mirrored = matrix.determinant() < 0;
+    for (let i = 0; i < from.length; i += 3) {
+      index[at + i] = from[i] + base;
+      index[at + i + 1] = from[mirrored ? i + 2 : i + 1] + base;
+      index[at + i + 2] = from[mirrored ? i + 1 : i + 2] + base;
+    }
+    at += from.length;
+    base += count;
+  }
+  result.setIndex(new BufferAttribute(index, 1));
+  return [result, into];
+}
 
 /** Where every fragment is, for the graphics chip. Stands in for a three.js Skeleton. */
 export class Poses {
@@ -120,12 +180,25 @@ export async function takeApart(group, { rest = async () => {} } = {}) {
     await rest();
   }
   const poses = new Poses(fragments.length);
-  const meshes = found.map(({ mesh, geometry, matrix }) => {
+  // One mesh for each material, not one for each part of the model (four wheels, eight brake
+  // callipers...): far fewer draws, for the same picture.
+  const alike = new Map();
+  for (const item of found) {
+    const { mesh, geometry } = item;
+    const key = [mesh.material.uuid, mesh.renderOrder, ...Object.entries(geometry.attributes).map(([name, a]) => `${name}:${a.array.constructor.name}:${a.itemSize}:${a.normalized}`).sort()].join();
+    if (!alike.has(key)) alike.set(key, []);
+    alike.get(key).push(item);
+  }
+  const meshes = [];
+  for (const list of alike.values()) {
+    const { mesh } = list[0];
+    const [geometry, matrix] = list.length > 1 ? joined(list) : [list[0].geometry, list[0].matrix];
     const copy = posed(geometry, mesh.material, poses, matrix);
     copy.renderOrder = mesh.renderOrder;
-    copy.castShadow = mesh.castShadow;
-    return copy;
-  });
+    copy.castShadow = mesh.castShadow && OUTLINE.test(mesh.material.name);
+    meshes.push(copy);
+    await rest();
+  }
   for (const panel of panels.values()) panel.middle = [0, 1, 2].map((k) => (panel.box[k] + panel.box[k + 3]) / 2);
   return { panels, fragments, meshes, poses };
 

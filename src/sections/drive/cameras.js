@@ -30,6 +30,7 @@ export function createCameras(camera, { rig, state, eye, around }) {
   const target = new Vector3();
   const way = new Vector3();
   let kick = 0; // the boost: a wider view, and some shaking
+  let jolt = 0; // a blast close by: 0 to 1
   let time = 0;
 
   /** Behind the car, swinging round the way it travels when it slides; or the driver's view. */
@@ -41,8 +42,9 @@ export function createCameras(camera, { rig, state, eye, around }) {
     if (view.inside) fromSeat(angle, speed);
     else fromBehind(angle, speed, seconds);
     camera.lookAt(target);
-    if (kick > 0.01) {
-      const shake = kick * (view.inside ? 0.0022 : 0.0035);
+    jolt *= Math.exp(-seconds * 3.5);
+    if (kick > 0.01 || jolt > 0.004) {
+      const shake = kick * (view.inside ? 0.0022 : 0.0035) + jolt * jolt * 0.03 + jolt * 0.004;
       camera.rotateX(shake * (Math.sin(time * 71) + Math.sin(time * 113)));
       camera.rotateY(shake * (Math.sin(time * 83) + Math.sin(time * 97)));
     }
@@ -92,5 +94,8 @@ export function createCameras(camera, { rig, state, eye, around }) {
     update(0);
   }
 
-  return { view, update, settle, use: (next) => (around = next) };
+  /** Shaking after something heavy: strength 0 to 1. */
+  const knock = (strength) => (jolt = Math.min(1, Math.max(jolt, strength)));
+
+  return { view, update, settle, knock, use: (next) => (around = next) };
 }

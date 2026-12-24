@@ -1,6 +1,7 @@
 // The robot in someone's hands. Keyboard and mouse: WASD to move, the mouse or the arrow keys to
 // look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and to
-// fly. Touch: a stick for the left thumb, and the right one looks and has the buttons.
+// fly, and the wheel, Q and E or 1 to 3 for the weapons. Touch: a stick for the left thumb, and the
+// right one looks and has the buttons.
 
 const GO = { KeyW: [1, 0], KeyS: [-1, 0], KeyA: [0, -1], KeyD: [0, 1] };
 const LOOK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
@@ -10,12 +11,16 @@ const FINGER = 0.0052;
 const REACH = 56; // pixels from where the thumb went down to a full run
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
-/** onTurn(across, up): radians. once: what single keys do, by their code. onUse(): something was pressed. */
-export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
+/**
+ * onTurn(across, up): radians. once: what single keys and buttons do, by the key's code or the
+ * button's data-robot. onWheel(step): 1 or -1. onUse(): something was pressed.
+ */
+export function createHands(root, { onTurn, once = {}, onWheel = () => {}, onUse = () => {} }) {
   const canvas = root.querySelector('.drive-canvas');
   const stick = root.querySelector('.robot-stick');
   const keys = new Set();
   const held = new Set(); // what buttons on the screen and the mouse hold down
+  const tapped = new Set(); // what was pressed since the last frame, however briefly: a quick tap still counts
   const out = { ahead: 0, right: 0, fast: false, jump: false, fire: false, aim: false };
   const glide = { across: 0, up: 0 };
   let on = false;
@@ -26,6 +31,7 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
     if (!on || event.metaKey || event.ctrlKey || event.altKey) return;
     const { code } = event;
     if (GO[code] || LOOK[code] || HOLD[code]) {
+      if (HOLD[code] && !event.repeat) tapped.add(HOLD[code]);
       keys.add(code);
       event.preventDefault();
     } else if (event.repeat || !once[code]) return;
@@ -40,8 +46,11 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
   function buttons(event) {
     if (event.pointerType !== 'mouse') return;
     for (const [bit, name] of [[1, 'fire'], [2, 'aim']]) {
-      if (event.buttons & bit) held.add(name);
-      else held.delete(name);
+      if (!(event.buttons & bit)) held.delete(name);
+      else if (!held.has(name)) {
+        held.add(name);
+        tapped.add(name);
+      }
     }
   }
   function down(event) {
@@ -80,6 +89,16 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
   canvas.addEventListener('pointermove', move);
   for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, up);
   canvas.addEventListener('contextmenu', (event) => on && event.preventDefault());
+  let rolled = 0; // a wheel that turns smoothly sends many small steps: one change for each notch or so
+  canvas.addEventListener('wheel', (event) => {
+    if (!on) return;
+    event.preventDefault();
+    rolled += event.deltaMode ? event.deltaY * 40 : event.deltaY;
+    if (Math.abs(rolled) < 40) return;
+    onWheel(Math.sign(rolled));
+    rolled = 0;
+    onUse();
+  }, { passive: false });
   document.addEventListener('pointerlockchange', () => {
     if (locked()) return;
     held.delete('fire');
@@ -122,6 +141,7 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
       button.classList.add('is-pressed');
       last = [event.clientX, event.clientY];
       held.add(name);
+      tapped.add(name);
       once[name]?.();
       onUse();
     });
@@ -148,18 +168,21 @@ export function createHands(root, { onTurn, once = {}, onUse = () => {} }) {
       if (LOOK[code]) [across, turnUp] = [across + LOOK[code][0], turnUp + LOOK[code][1]];
     }
     const length = Math.max(1, Math.hypot(ahead, right));
-    const name = (what) => held.has(what) || [...keys].some((code) => HOLD[code] === what);
+    const name = (what) => held.has(what) || tapped.has(what) || [...keys].some((code) => HOLD[code] === what);
     // The arrow keys turn it slowly at first, then faster.
     const share = 1 - Math.exp(-seconds * 7);
     glide.across += (clamp(across, -1, 1) * 2.3 - glide.across) * share;
     glide.up += (clamp(turnUp, -1, 1) * 1.1 - glide.up) * share;
     if (Math.abs(glide.across) + Math.abs(glide.up) > 0.002) onTurn(glide.across * seconds, glide.up * seconds);
-    return Object.assign(out, { ahead: ahead / length, right: right / length, fast: name('fast'), jump: name('jump'), fire: name('fire'), aim: name('aim') });
+    Object.assign(out, { ahead: ahead / length, right: right / length, fast: name('fast'), jump: name('jump'), fire: name('fire'), aim: name('aim') });
+    tapped.clear();
+    return out;
   }
 
   function release() {
     keys.clear();
     held.clear();
+    tapped.clear();
     letGo();
     drag = null;
   }
