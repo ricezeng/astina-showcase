@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FAR_SHADOW, REFLECTED } from '../layers.js';
 import { breathe } from './air.js';
 import { FOOTPATH } from './land.js';
 import { hash } from './noise.js';
@@ -115,6 +116,8 @@ function walls(houses) {
   mesh.name = 'houses';
   mesh.receiveShadow = true;
   mesh.castShadow = true;
+  mesh.layers.enable(FAR_SHADOW);
+  mesh.layers.enable(REFLECTED);
   mesh.computeBoundingSphere();
   return mesh;
 }
@@ -150,6 +153,8 @@ function roofs(houses) {
   mesh.name = 'roofs';
   mesh.receiveShadow = true;
   mesh.castShadow = true;
+  mesh.layers.enable(FAR_SHADOW);
+  mesh.layers.enable(REFLECTED);
   mesh.computeBoundingSphere();
   return mesh;
 }

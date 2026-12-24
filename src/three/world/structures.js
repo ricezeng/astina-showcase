@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FAR_SHADOW, REFLECTED } from '../layers.js';
 import { breathe } from './air.js';
 import { SURFACE } from './cover.js';
 import { BRIDGE, BUSH, CLIFF, FOREST, TOWN } from './network.js';
@@ -62,7 +63,10 @@ function along(road, network, land, obstacles, { concrete, darkConcrete, kerbCon
     const wall = sweep(road, from, to, [[h - 0.05, 0], [h + 0.04, 0.26], [h + 0.14, 0.88], [h + 0.36, 0.88], [h + 0.46, 0.26], [h + 0.55, 0.22]]);
     const parapet = sweep(road, from, to, [[-h - 0.85, 0.1], [-h - 0.85, 1.05], [-h - 0.55, 1.05], [-h - 0.4, 0.3], [-h - 0.05, 0], [-h + 0.06, -0.01]]); // its foot under the road's edge
     const rails = [1.12, 0.62].map((top) => sweep(road, from, to, [[h + 3.13, top - 0.07], [h + 3.13, top], [h + 3.23, top], [h + 3.23, top - 0.07]], { closed: true }));
-    parts.push(mesh(mergeGeometries([deck, wall, parapet]), concrete, 'bridge'), mesh(path, darkConcrete, 'footpath'), mesh(mergeGeometries(rails), steel, 'railing'));
+    const span = mesh(mergeGeometries([deck, wall, parapet]), concrete, 'bridge');
+    span.layers.enable(FAR_SHADOW); // its shadow on the sea and the rocks
+    span.layers.enable(REFLECTED);
+    parts.push(span, mesh(path, darkConcrete, 'footpath'), mesh(mergeGeometries(rails), steel, 'railing'));
     parts.push(posts(road, from, to, 1.6, h + 3.18, new BoxGeometry(0.05, 0.9, 0.05).translate(0, 0.22 + 0.45, 0), steel, 'balusters'));
     parts.push(piers(road, land, from, to, concrete), lamps(road, from, to, steel));
     barrier(from, to, h + 0.25, 0.17); // the barrier on the left, its face h + 0.08 from the middle
@@ -288,6 +292,8 @@ function piers(road, land, from, to, material) {
   result.geometry.computeVertexNormals();
   result.name = 'piers';
   result.receiveShadow = true;
+  result.layers.enable(FAR_SHADOW);
+  result.layers.enable(REFLECTED);
   return result;
 }
 

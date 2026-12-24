@@ -1,4 +1,5 @@
 import { Box3, BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three';
+import { FAR_SHADOW, REFLECTED } from '../layers.js';
 import { tileTriangles } from './tile.js';
 
 // The land, drawn as squares that are finer near the camera: a quarter of a square's size each
@@ -25,6 +26,7 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
   let asked = 0;
   let clock = 0;
   let shown = new Set();
+  let changes = 0;
   let settled = false;
   let settle = null;
   const ready = new Promise((resolve) => (settle = resolve)).then(() => (settled = true));
@@ -87,8 +89,16 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
     const missing = [];
     select(root(), draw, missing);
     const next = new Set(draw);
-    for (const node of shown) if (!next.has(node) && node.mesh) node.mesh.visible = false;
-    for (const node of next) if (node.mesh) node.mesh.visible = true;
+    for (const node of shown) {
+      if (next.has(node) || !node.mesh) continue;
+      node.mesh.visible = false;
+      changes++;
+    }
+    for (const node of next) {
+      if (!node.mesh || node.mesh.visible) continue;
+      node.mesh.visible = true;
+      changes++;
+    }
     shown = next;
     // Coarse squares first, so there is never a hole; then the nearest.
     missing.sort((a, b) => a.level - b.level || away(a) / a.size - away(b) / b.size);
@@ -132,6 +142,8 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
     const mesh = new Mesh(geometry, material);
     mesh.name = `land ${node.key}`;
     mesh.receiveShadow = true;
+    mesh.layers.enable(FAR_SHADOW); // the cliffs' and hills' shadows
+    mesh.layers.enable(REFLECTED);
     mesh.matrixAutoUpdate = false;
     mesh.visible = false;
     return mesh;
@@ -142,6 +154,10 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
     update,
     /** Resolves once the land round the first place the camera was is all built. */
     ready,
+    /** Goes up each time a square is shown or hidden. */
+    get changes() {
+      return changes;
+    },
     /** How many squares are drawn, built and being built: for checking. */
     get counts() {
       return { shown: shown.size, built: [...nodes.values()].filter((node) => node.state === READY).length, asked };

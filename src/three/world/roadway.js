@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, RepeatWrapping } from 'three';
+import { REFLECTED } from '../layers.js';
 import { randomFrom } from '../random.js';
 import { canvas, texture } from '../textures.js';
 import { breathe } from './air.js';
@@ -33,6 +34,7 @@ export function createRoadway(network, renderer) {
     const mesh = new Mesh(ribbon(network, road), materials.get(key));
     mesh.name = `roadway: ${road.name}`;
     mesh.receiveShadow = true;
+    mesh.layers.enable(REFLECTED);
     group.add(mesh);
   }
 
@@ -144,25 +146,7 @@ function surface(paint, level, uniforms, renderer) {
         `#include <common>
         uniform sampler2D marks, asphalt, asphaltRelief; uniform float textured;
         varying vec2 vMarkAt, vGap; varying vec3 vPlace, vFacing;
-        ${SURFACE}
-        // Hexagons (after Mikkelsen, 2022): the picture is laid down in overlapping hexagons, each
-        // shifted by its own random amount, and blended where they meet.
-        vec2 shift(vec2 cell) { return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453); }
-        void hexagons(sampler2D colourMap, sampler2D reliefMap, vec2 at, out vec3 colour, out vec4 relief) {
-          vec2 skewed = mat2(1.0, -0.57735027, 0.0, 1.15470054) * at * 3.4641016;
-          vec2 base = floor(skewed);
-          vec3 t = vec3(fract(skewed), 0.0); t.z = 1.0 - t.x - t.y;
-          float s = step(0.0, -t.z), s2 = 2.0 * s - 1.0;
-          vec3 w = vec3(-t.z * s2, s - t.y * s2, s - t.x * s2);
-          vec2 a = at + shift(base + vec2(s)), b = at + shift(base + vec2(s, 1.0 - s)), c = at + shift(base + vec2(1.0 - s, s));
-          vec2 dx = dFdx(at), dy = dFdy(at);
-          vec3 ca = textureGrad(colourMap, a, dx, dy).rgb, cb = textureGrad(colourMap, b, dx, dy).rgb, cc = textureGrad(colourMap, c, dx, dy).rgb;
-          // Sharp joins that favour the lighter picture, so the blend doesn't turn grey.
-          vec3 k = mix(vec3(1.0), vec3(dot(ca, LUMA), dot(cb, LUMA), dot(cc, LUMA)), 0.6) * pow(w, vec3(7.0));
-          k /= k.x + k.y + k.z;
-          colour = ca * k.x + cb * k.y + cc * k.z;
-          relief = textureGrad(reliefMap, a, dx, dy) * k.x + textureGrad(reliefMap, b, dx, dy) * k.y + textureGrad(reliefMap, c, dx, dy) * k.z;
-        }`,
+        ${SURFACE}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -174,7 +158,8 @@ function surface(paint, level, uniforms, renderer) {
         float worn = 1.0;
         if (textured > 0.0) {
           vec3 stones; vec4 relief;
-          hexagons(asphalt, asphaltRelief, vPlace.xz / 3.0, stones, relief);
+          vec2 at = vPlace.xz / 3.0;
+          hexagons(asphalt, asphaltRelief, at, dFdx(at), dFdy(at), stones, relief);
           vec3 tilt = tilted(relief) * vec3(0.75, 0.75, 1.0);
           colour = mix(colour, stones * 0.92 * (1.0 - 0.22 * mark.g), textured);
           roadNormal = normalize(mix(facing, normalize(vec3(tilt.x + facing.x, abs(tilt.z) * facing.y, tilt.y + facing.z)), textured));

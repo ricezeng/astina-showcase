@@ -3,6 +3,7 @@ import {
   MeshStandardMaterial, Quaternion, RepeatWrapping, RGBAFormat, ShaderChunk, SRGBColorSpace, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FAR_SHADOW } from '../layers.js';
 import { canvas } from '../textures.js';
 import { breathe } from './air.js';
 import { CHUNK } from './growth.js';
@@ -31,6 +32,7 @@ export function createFlora(builder, obstacles) {
   };
   for (const kind of Object.values(kinds)) group.add(...kind.meshes);
   let shown = '';
+  let changes = 0;
   let asked = 0;
   let settled = false;
   let settle = null;
@@ -82,6 +84,7 @@ export function createFlora(builder, obstacles) {
     const now = near.map(([far, chunk]) => `${chunk.key}${far < SHRUBS ? '+' : ''}`).join(' ');
     if (now !== shown) {
       shown = now;
+      changes++;
       fill(kinds.trees, near.map(([, chunk]) => chunk.plants.trees));
       fill(kinds.shrubs, near.filter(([far]) => far < SHRUBS).map(([, chunk]) => chunk.plants.shrubs));
     }
@@ -93,6 +96,10 @@ export function createFlora(builder, obstacles) {
     update,
     /** Resolves once the plants round the first place the camera was are all there. */
     ready,
+    /** Goes up each time the plants drawn change. */
+    get changes() {
+      return changes;
+    },
     get counts() {
       return { trees: kinds.trees.meshes[0].count, shrubs: kinds.shrubs.meshes[0].count, squares: [...chunks.values()].filter((chunk) => chunk.plants).length };
     },
@@ -311,6 +318,8 @@ function grove({ bark, leaves }, most, { bark: barkMaterial, leaves: leafMateria
   for (const mesh of meshes) {
     mesh.count = 0;
     mesh.frustumCulled = false; // they are all round the camera
+    mesh.layers.enable(FAR_SHADOW);
+    mesh.receiveShadow = true; // the shadows of the cliffs, of other trees and of themselves
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   }
   return { meshes, most, tall, tint: colours.map((hex) => new Color(hex)) };

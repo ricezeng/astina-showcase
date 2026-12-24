@@ -1,5 +1,6 @@
 import { HalfFloatType, MathUtils, Matrix4, PerspectiveCamera, PointLight, Quaternion, Scene, Vector3, WebGLRenderTarget } from 'three';
 import { slowly } from '../../../lib/slowly.js';
+import { REFLECTED } from '../../../three/layers.js';
 import { lens } from '../cameras.js';
 import { openGround } from '../ground.js';
 import { createPuffs } from '../puffs.js';
@@ -89,6 +90,7 @@ export async function createBattle(game, { files, rest }) {
   // A world that has to make do without the car keeps the same number of lights all the same, as
   // each other number of them would need its own programs on the graphics chip.
   const stand = new PointLight('#000000', 0, 1);
+  stand.layers.enable(REFLECTED); // as all lights on the coast are (see world/reflect.js)
   battle.add(stand);
 
   const found = {};

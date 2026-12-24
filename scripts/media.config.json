@@ -73,9 +73,9 @@
     },
     {
       "out": "coast/sky",
-      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
-      "md5": "816340c969d2e60d659051d13ac3c4dc",
-      "credit": "Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0"
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/table_mountain_1_puresky_4k.hdr",
+      "md5": "295692ba4a4494103ce36cb3477f7b1b",
+      "credit": "Table Mountain 1 (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0"
     }
   ],
   "surfaces": [
@@ -120,6 +120,22 @@
       "bumps": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_nor_gl_1k.jpg", "md5": "aa04d930b6af2bd7e3252e31776822bd" },
       "rough": { "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_arm_1k.jpg", "md5": "707c614eee91685bebb8af64cb74dc08" },
       "credit": "Grass Path 2 by Rob Tuytel, Poly Haven, CC0"
+    },
+    {
+      "out": "coast/gravel",
+      "colour": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_diff_1k.jpg",
+        "md5": "f515d1f026fe4a022d5c182f191d60dc"
+      },
+      "bumps": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_nor_gl_1k.jpg",
+        "md5": "72db2dba30e2c1685c2c203508528a29"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_trail/rocky_trail_arm_1k.jpg",
+        "md5": "fb9fdd5a66762bfc2c0c82ccb8d34088"
+      },
+      "credit": "Rocky Trail by Amal Kumar, Poly Haven, CC0"
     },
     {
       "out": "coast/sand",

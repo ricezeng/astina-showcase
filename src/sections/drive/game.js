@@ -5,6 +5,8 @@ import { createFilm } from '../../three/film.js';
 import { DIALS } from '../../three/textures.js';
 import { createWorld } from '../../three/world/index.js';
 import { loadCoast } from '../../three/world/pictures.js';
+import { mirroring } from '../../three/world/reflect.js';
+import { shaded } from '../../three/world/shade.js';
 import { createCameras, lens } from './cameras.js';
 import { createControls } from './controls.js';
 import { createDials } from './dials.js';
@@ -48,7 +50,7 @@ export async function createGame(root, { onProgress }) {
   const loading = loadCar(data.model, {
     paint: data.paint, flecks: data.flecks, plate: { text: data.plate, side: data.plateSide }, tyre: data.tyre && JSON.parse(data.tyre), liveGauges: true, onProgress,
   });
-  const coast = data.coast ? loadCoast(data.coast, { phone: PHONE }) : null;
+  const coast = data.coast ? loadCoast(data.coast, { phone: PHONE, after: loading }) : null; // the surfaces after the car: driving can start without them
   await new Promise(requestAnimationFrame); // shows the status before the world is built
   const world = createWorld(renderer, { phone: PHONE });
   // The land round the start is built while the car comes.
@@ -57,7 +59,7 @@ export async function createGame(root, { onProgress }) {
   const { car, cabinLight, needles } = await loading;
   await coast?.sky.then(world.photograph, (error) => console.warn('The coast keeps its plain sky.', error));
   // The surfaces come after: they are sent to the graphics card one a frame, then fade in.
-  coast?.surfaces
+  const dressed = coast?.surfaces
     .then(async (surfaces) => {
       for (const { colour, relief } of Object.values(surfaces)) {
         for (const texture of [colour, relief]) {
@@ -80,6 +82,13 @@ export async function createGame(root, { onProgress }) {
   const { state } = handling;
   const rig = createRig(car, state);
   scene.add(rig.group, rig.glows);
+  // The car goes into the shade of a cliff or a tree as everything round it does, and mirrors the
+  // coast round it (see world/reflect.js); in the battle, the sky.
+  const carMaterials = new Set();
+  rig.group.traverse((mesh) => [mesh.material].flat().forEach((material) => material?.isMeshStandardMaterial && !carMaterials.has(material) && carMaterials.add(mirroring(shaded(material)))));
+  const middle = new Vector3();
+  /** Each frame: what the car mirrors, made again where it is on the coast. */
+  const reflect = () => world.reflect(battle?.place === 'battle' ? null : scene, middle.copy(rig.group.position).setY(rig.group.position.y + 0.7));
   const cameras = createCameras(camera, { rig, state, eye: new Vector3(...data.eye.split(',').map(Number)), around: { land: world.land.height } });
   const { view } = cameras;
   const effects = createEffects(rig, state);
@@ -245,7 +254,8 @@ export async function createGame(root, { onProgress }) {
     needles.value.set(dials.needles.rpm, dials.needles.speed);
     if (battle?.shape !== 'robot') rig.light(seconds, camera);
     effects.update(seconds);
-    world.update(time, battle?.place === 'battle' ? null : camera.position);
+    world.update(time, battle?.place === 'battle' ? null : camera.position, camera);
+    reflect();
     if (battle?.place !== 'battle') map.update(state);
     sound?.update(driving ? state : RESTING, { inside: view.inside, away: battle?.place === 'battle' });
     fightSound?.update(seconds, battle);
@@ -315,6 +325,8 @@ export async function createGame(root, { onProgress }) {
   // Nothing is shown until the land round the car is there.
   world.view(camera.position);
   await world.ready;
+  world.update(time, camera.position, camera); // the far shadows
+  reflect();
   dials.update(state, 1);
   for (const [name, value] of Object.entries(FILM)) film.look[name].value = value;
   await film.prepare(scene, camera);
@@ -350,11 +362,18 @@ export async function createGame(root, { onProgress }) {
     game.saveStills = async () => {
       const running = Boolean(loop);
       stop();
+      await dressed; // the surfaces, which come after the car,
+      await new Promise((done) => setTimeout(done, 1100)); // and fade in over a second
       for (const [shape, width, height] of [['wide', 2400, 1350], ['tall', 2400, 3000]]) {
         handling.reset(START);
         settle();
-        world.update(time, camera.position);
+        world.update(time, camera.position, camera);
         await world.ready;
+        // The far shadows and what the car mirrors, made again with all the land round the start in them.
+        world.update(time, null);
+        world.update(time, camera.position, camera);
+        world.reflect(null);
+        reflect();
         renderer.setPixelRatio(1);
         renderer.setSize(width, height, false);
         film.pixels = Infinity;

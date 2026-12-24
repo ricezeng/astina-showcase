@@ -1,8 +1,8 @@
 import { BackSide, Color, HalfFloatType, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, Vector4, WebGLRenderTarget } from 'three';
 
-// The sky over the coast. With its photo (see pictures.js): a clear morning with cumulus, as it
-// was photographed, turned so that its sun stands over the sea in the east-north-east. Without
-// the photo: a plain sky early in the morning, with the sun low over the sea.
+// The sky over the coast. With its photo (see pictures.js): high cloud and a low sun, which casts
+// long shadows, turned so that the sun stands over the sea in the east-north-east, early in the
+// morning. Without the photo: a plain sky early in the morning, with the sun low over the sea.
 
 export const LIGHT = {
   zenith: new Color('#4a78ad'),
@@ -14,7 +14,7 @@ export const LIGHT = {
   haze: 0.00034, // how quickly the distance fades into the horizon colour, for what doesn't look through the air (see air.js)
 };
 const OVER_THE_SEA = Math.atan2(LIGHT.direction.z, LIGHT.direction.x); // the photo is turned until its sun is this way
-const BRIGHT = 4; // the most a point of the sky gives as light: the sun itself comes from the sunlight
+export const BRIGHT = 4; // the most a point of the sky gives as light, or shows in a reflection: the sun itself comes from the sunlight
 
 /**
  * The photo, the same for everything that shows or mirrors the sky. skyHow: how many stops the
@@ -71,10 +71,10 @@ export function usePhoto({ view, gain, range, low, sun, light, horizon }) {
   LIGHT.haze = 0.00024;
 }
 
-/** A dome always round the camera and behind everything else. */
+/** A dome always round the camera and behind everything else. skyMost: the most it shows, for reflections (see reflect.js). */
 export function createSky() {
   const material = new ShaderMaterial({
-    uniforms: skyUniforms(),
+    uniforms: { ...skyUniforms(), skyMost: { value: 1e9 } },
     side: BackSide,
     depthWrite: false,
     vertexShader: /* glsl */ `
@@ -85,9 +85,10 @@ export function createSky() {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vDirection;
+      uniform float skyMost;
       ${SKY_COLOUR}
       void main() {
-        gl_FragColor = vec4(skyColour(normalize(vDirection), 1.0), 1.0);
+        gl_FragColor = vec4(min(skyColour(normalize(vDirection), 1.0), vec3(skyMost)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

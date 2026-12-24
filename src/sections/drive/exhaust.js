@@ -1,4 +1,5 @@
 import { BufferAttribute, Color, Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PointLight, Vector2, Vector4 } from 'three';
+import { REFLECTED } from '../../three/layers.js';
 import { createFlame } from './flame.js';
 import { createHalo } from '../../three/glow.js';
 
@@ -37,6 +38,7 @@ export function createExhaust(body, holder, { standard = (mesh) => /^(exhaust|so
   });
   // One lamp for both.
   const lamp = new PointLight('#ff8a3c', 0, 9, 1.6);
+  lamp.layers.enable(REFLECTED); // every light is, so that what the car mirrors needs no other programs
   lamp.position.set(0, 0.34, PLACE[2] - 0.75);
   body.add(group);
   holder.add(lamp);

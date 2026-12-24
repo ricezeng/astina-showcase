@@ -3,12 +3,14 @@ import { breathe } from './air.js';
 import { bushTile } from './bush.js';
 
 // What covers the land: sandstone where it is steep, in layers of lighter and darker rock; grass
-// and scrub on the slopes and tops; sand down by the sea; gravel and grass along the road. Each
-// is a photographed surface (see pictures.js), laid on from the sides where the land is steep, so
-// that cliffs show no stretched streaks. Until the photos are here, each corner has its colour.
+// and scrub on the slopes and tops, with patches of bare dirt; sand down by the sea; gravel along
+// the road and in the car parks. Each is a photographed surface (see pictures.js), laid on from the
+// sides where the land is steep, so that cliffs show no stretched streaks, and in hexagons where it
+// is gentle, so that it never repeats. Until the photos are here, each corner has its colour.
 
 /** GLSL shared with the road and the concrete. A relief picture holds the bumps in red and green and the roughness in blue. */
 export const SURFACE = /* glsl */ `
+  const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
   struct Seen { vec3 colour; vec3 normal; float rough; };
   // The tilt a relief picture gives, along its u and v and out of it. Green points up the picture,
   // which is less v, as the pictures aren't turned over when they are loaded.
@@ -35,17 +37,48 @@ export const SURFACE = /* glsl */ `
     seen.rough = r.b;
     return seen;
   }
+  // Hexagons (after Mikkelsen, 2022): a picture laid down in overlapping hexagons, each shifted by
+  // its own random amount and blended where they meet, so that it never repeats. dx, dy: how much
+  // at changes from one pixel to the next, found where every pixel works it out.
+  vec2 shift(vec2 cell) { return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453); }
+  void hexagons(sampler2D colourMap, sampler2D reliefMap, vec2 at, vec2 dx, vec2 dy, out vec3 colour, out vec4 relief) {
+    vec2 skewed = mat2(1.0, -0.57735027, 0.0, 1.15470054) * at * 3.4641016;
+    vec2 base = floor(skewed);
+    vec3 t = vec3(fract(skewed), 0.0); t.z = 1.0 - t.x - t.y;
+    float s = step(0.0, -t.z), s2 = 2.0 * s - 1.0;
+    vec3 w = vec3(-t.z * s2, s - t.y * s2, s - t.x * s2);
+    vec2 a = at + shift(base + vec2(s)), b = at + shift(base + vec2(s, 1.0 - s)), c = at + shift(base + vec2(1.0 - s, s));
+    vec3 ca = textureGrad(colourMap, a, dx, dy).rgb, cb = textureGrad(colourMap, b, dx, dy).rgb, cc = textureGrad(colourMap, c, dx, dy).rgb;
+    // Sharp joins that favour the lighter picture, so the blend doesn't turn grey.
+    vec3 k = mix(vec3(1.0), vec3(dot(ca, LUMA), dot(cb, LUMA), dot(cc, LUMA)), 0.6) * pow(w, vec3(7.0));
+    k /= k.x + k.y + k.z;
+    colour = ca * k.x + cb * k.y + cc * k.z;
+    relief = textureGrad(reliefMap, a, dx, dy) * k.x + textureGrad(reliefMap, b, dx, dy) * k.y + textureGrad(reliefMap, c, dx, dy) * k.z;
+  }
+  // A surface seen from above, laid down in hexagons. scale: metres the picture spans; dx, dy: how vPlace.xz changes from pixel to pixel.
+  Seen tiled(sampler2D colourMap, sampler2D reliefMap, vec2 place, float scale, vec2 dx, vec2 dy, vec3 n) {
+    vec3 colour; vec4 r;
+    hexagons(colourMap, reliefMap, place / scale, dx / scale, dy / scale, colour, r);
+    vec3 t = tilted(r);
+    Seen seen;
+    seen.colour = colour;
+    seen.normal = normalize(vec3(t.x + n.x, abs(t.z) * n.y, t.y + n.z));
+    seen.rough = r.b;
+    return seen;
+  }
   Seen blend(Seen a, Seen b, float share) {
     Seen seen;
     seen.colour = mix(a.colour, b.colour, share); seen.normal = normalize(mix(a.normal, b.normal, share)); seen.rough = mix(a.rough, b.rough, share);
     return seen;
   }
-  const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);`;
+`;
+
+const NAMES = ['rock', 'hills', 'grass', 'sand', 'gravel'];
 
 /** The land's material. Its photos come later, with dress(). */
 export function createCover() {
   const uniforms = { textured: { value: 0 }, time: { value: 0 }, bushMap: { value: bushTile() } };
-  for (const name of ['rock', 'hills', 'grass', 'sand']) {
+  for (const name of NAMES) {
     uniforms[`${name}Map`] = { value: null };
     uniforms[`${name}Relief`] = { value: null };
   }
@@ -60,9 +93,21 @@ export function createCover() {
       .replace(
         '#include <common>',
         `#include <common>
-        uniform sampler2D rockMap, rockRelief, hillsMap, hillsRelief, grassMap, grassRelief, sandMap, sandRelief, bushMap; uniform float textured, time;
+        uniform sampler2D rockMap, rockRelief, hillsMap, hillsRelief, grassMap, grassRelief, sandMap, sandRelief, gravelMap, gravelRelief, bushMap; uniform float textured, time;
         varying vec4 vCover; varying vec3 vVary, vTint, vPlace, vFacing;
-        ${SURFACE}`,
+        ${SURFACE}
+        // noise() of noise.js, the same to the last few digits, for the dirt that the tyres feel (see groundAt in land.js).
+        float landHash(vec2 corner) {
+          uvec2 u = uvec2(ivec2(corner));
+          uint h = (u.x * 374761393u) ^ (u.y * 668265263u);
+          h = (h ^ (h >> 13u)) * 1274126177u;
+          return float(h ^ (h >> 16u)) / 4294967296.0;
+        }
+        float landNoise(vec2 p) {
+          vec2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f);
+          float a = landHash(i), b = landHash(i + vec2(1.0, 0.0)), c = landHash(i + vec2(0.0, 1.0)), d = landHash(i + vec2(1.0, 1.0));
+          return (a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y) * 2.0 - 1.0;
+        }`,
       )
       .replace(
         '#include <map_fragment>',
@@ -72,6 +117,7 @@ export function createCover() {
         vec3 colour = max(vTint, 0.0), bent = facing; float rough = 1.0, shiny = 1.0;
         if (textured > 0.0) {
           float far = distance(cameraPosition, vPlace);
+          vec2 dx = dFdx(vPlace.xz), dy = dFdy(vPlace.xz); // here, where every pixel works them out
           vec4 share = clamp(vCover, 0.0, 1.0);
           // The edges between rock and the rest follow the rock's own light and dark, not the triangles.
           float grain = dot(texture2D(rockMap, vPlace.xz / 37.0).rgb, LUMA) / 0.165 - 1.0;
@@ -102,11 +148,18 @@ export function createCover() {
           }
           if (share.y > 0.01) {
             // Open ground: a photo from the air for the lie of the land, the near one for what is underfoot.
-            Seen hills = above(hillsMap, hillsRelief, vPlace.xz / 70.0, facing);
+            Seen hills = tiled(hillsMap, hillsRelief, vPlace.xz, 70.0, dx, dy, facing);
             float broad = texture2D(hillsMap, vPlace.xz / 410.0 + 0.37).g / 0.078;
             vec3 green = hills.colour * vec3(1.05, 1.0, 1.4) * (0.55 + 0.45 * broad);
             green *= sqrt(max(dot(vTint, vec3(0.333)), 0.0) / 0.068) * (0.8 + 0.4 * clamp(vVary.y, 0.0, 1.0));
-            float close = 1.0 - smoothstep(8.0, 45.0, far);
+            // Bare dirt where the tyres find it.
+            float dirt = smoothstep(0.27, 0.43, landNoise(vPlace.xz / 31.0 + vec2(7.7, 0.0)));
+            if (dirt > 0.01) {
+              Seen ground = tiled(gravelMap, gravelRelief, vPlace.xz, 3.1, dx, dy, facing);
+              green = mix(green, ground.colour * vec3(0.92, 0.8, 0.66) * (0.75 + 0.35 * clamp(vVary.y, 0.0, 1.0)), dirt);
+              hills.normal = normalize(mix(hills.normal, ground.normal, dirt));
+            }
+            float close = (1.0 - smoothstep(8.0, 45.0, far)) * (1.0 - dirt);
             if (close > 0.0) {
               Seen near = above(grassMap, grassRelief, vPlace.xz / 1.9, facing);
               green *= mix(1.0, dot(near.colour, LUMA) / 0.232, 0.6 * close);
@@ -132,12 +185,12 @@ export function createCover() {
           }
           if (share.z > 0.01) {
             // Sand, darker where the waves wet it.
-            Seen sand = above(sandMap, sandRelief, vPlace.xz / 9.0, facing);
+            Seen sand = tiled(sandMap, sandRelief, vPlace.xz, 9.0, dx, dy, facing);
             photo += share.z * sand.colour * 2.2 * mix(0.55, 1.0, smoothstep(0.3, 2.0, vPlace.y)); tilt += share.z * sand.normal; matte += share.z * mix(0.4, sand.rough, smoothstep(0.3, 1.5, vPlace.y)); sheen += share.z;
           }
           if (share.w > 0.01) {
-            // The verge: gravel and patchy grass.
-            Seen verge = above(grassMap, grassRelief, vPlace.xz / 1.9, facing);
+            // The verge, and the car parks: gravel.
+            Seen verge = tiled(gravelMap, gravelRelief, vPlace.xz, 2.4, dx, dy, facing);
             photo += share.w * verge.colour * 0.9; tilt += share.w * verge.normal; matte += share.w * verge.rough; sheen += share.w * 0.8;
           }
           // Foam where the waves wash up, coming and going.
@@ -160,7 +213,7 @@ export function createCover() {
 
   /** surfaces: from pictures.js. The photos fade in over a second. */
   function dress(surfaces) {
-    for (const name of ['rock', 'hills', 'grass', 'sand']) {
+    for (const name of NAMES) {
       uniforms[`${name}Map`].value = surfaces[name].colour;
       uniforms[`${name}Relief`].value = surfaces[name].relief;
     }

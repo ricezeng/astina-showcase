@@ -282,7 +282,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAACwAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JYwCsACBjVQoaFo+GQAD+WnG2OyGZoaIfjyQ+KhvRvC5cW5p+/su4JUADPPhgDzhl4qEwY3ruQnD4z6wGVO2ou9QYWZrknHaqdGaYYsQAAA=="
+   "placeholder": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAQBACdASoUAAsAPu1iqU2ppaQiMAgBMB2JQBOgBD4W/A96wlRKgNTAAADyceiUUp1K8r0mhZ4O3k9/p4+kTDdZZNkgUtaRfZFcyafQAondIBDW9DfQwc/Yk4CucYsXMP9DDlrfgAA="
   },
   "drive/road-tall": {
    "width": 2400,
@@ -293,7 +293,7 @@
     1200,
     1600
    ],
-   "placeholder": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAADwBACdASoUABkAPu1srVCppiQiqAqpMB2JQBdgAeIF0zLvgY+idwhDr3a1aT4KgIAA/pPSdfyIA2xchiYtxQP64Mxyd1plv88TntJycPISvNZVkWvRyvGRfWTeh0LiE6q2At+utP7cCVv/aEtQcS3a/hUQlbDwGsXQcAfY61ZkIydoDeyUi8OqxhyHYiKO5gumnzAAAAA="
+   "placeholder": "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAADQBACdASoUABkAPu1mq06ppaOiKA1RMB2JYgC7ABFBq67Zt++Dm0LL+1ZdAzLbkgD+zUgTS6T3IyAXYktJIQPE26WiCiG3to5zslFyaMKLyVhLuafAX5dkcyVlrOIUQRjDC4QKV2oK06mkcYAOMQ509fKiWoF0pvTaJZ2e7c1KEgwvqSFoGa7oWKAAAA=="
   },
   "viewer/engine-wide": {
    "width": 2400,
@@ -388,7 +388,7 @@
     "coast/sky-gain.webp",
     "coast/sky.json"
    ],
-   "credit": "Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0"
+   "credit": "Table Mountain 1 (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0"
   },
   "coast/rock": {
    "files": [
@@ -443,6 +443,15 @@
     "coast/concrete-relief-phone.webp"
    ],
    "credit": "Concrete Floor 02 by Rob Tuytel, Poly Haven, CC0"
+  },
+  "coast/gravel": {
+   "files": [
+    "coast/gravel.webp",
+    "coast/gravel-phone.webp",
+    "coast/gravel-relief.webp",
+    "coast/gravel-relief-phone.webp"
+   ],
+   "credit": "Rocky Trail by Amal Kumar, Poly Haven, CC0"
   }
  }
 }

@@ -1,4 +1,5 @@
 import { Vector4 } from 'three';
+import { FAR, FAR_SHADE, farLights } from './shade.js';
 import { LIGHT } from './sky.js';
 
 // The air over the coast: a haze, thickest down by the sea and thinner higher up, the colour of
@@ -31,15 +32,15 @@ export const THROUGH = /* glsl */ `
   }`;
 
 /**
- * Puts the air between a material of three.js and the eye, in place of its fog. Keeps whatever the
- * material already does to its shaders.
+ * Puts the air between a material of three.js and the eye, in place of its fog, and the sun's far
+ * shadows on it. Keeps whatever the material already does to its shaders.
  */
 export function breathe(material) {
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
-    Object.assign(shader.uniforms, AIR);
+    Object.assign(shader.uniforms, AIR, FAR);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAirPlace;').replace(
       '#include <fog_vertex>',
       `#include <fog_vertex>
@@ -50,7 +51,8 @@ export function breathe(material) {
       vAirPlace = (modelMatrix * airPlace).xyz;`,
     );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vAirPlace;\n${THROUGH}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAirPlace;\n${THROUGH}\n${FAR_SHADE}`)
+      .replace('#include <lights_fragment_begin>', farLights('vAirPlace', 'receiveShadow'))
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb = through(gl_FragColor.rgb, vAirPlace);');
   };
   material.customProgramCacheKey = () => `air ${key}`;
