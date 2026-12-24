@@ -15,6 +15,7 @@ const CORNERS = [[2.1, 0.85], [2.1, -0.85], [-2.1, 0.85], [-2.1, -0.85]]; // alo
 const REACH = 30; // metres from a road within which it is looked for
 const LANE = 0.5; // of half the road: the middle of the left lane
 const STEEP = 0.9; // the steepest the car can go onto: about 42°
+const ROUND = 0.13; // m each side of a kerb over which a tyre rolls up it
 // For each kind of ground (see GROUND in land.js): how well the tyres grip, and whether it is loose.
 const GRIP = [1, 0.74, 0.64, 0.68, 0.56, 0.82, 0.45, 0.96];
 const LOOSE = [0, 1, 1, 1, 1, 0.5, 1, 0];
@@ -77,16 +78,17 @@ export function landGround({ land, obstacles }) {
 
   /** Where the car is, as at() gives it, with the road found there, if any. */
   function at(x, z, out, y) {
-    const road = network.nearest(x, z, REACH, near);
+    const road = network.under(x, z, REACH, near);
     const onBridge = road?.kind === BRIDGE && road.edge < 0.7 && !(y < road.y - 2.5); // and not under it
     const onRoad = road && road.kind !== BRIDGE && road.edge < 0;
     let surface;
     if (onBridge || onRoad) {
-      Object.assign(out, { y: road.y, slopeX: road.grade * road.tx, slopeZ: road.grade * road.tz });
+      // Beside a kerb the tyres start up it before they reach it, as they are round.
+      Object.assign(out, { y: road.y + (road.road.kerbs ? KERB * smooth(-ROUND, ROUND, road.edge) : 0), slopeX: road.grade * road.tx, slopeZ: road.grade * road.tz });
       surface = GROUND.asphalt;
     } else if (road?.road.kerbs && road.edge < FOOTPATH) {
       // The kerb and the footpath, where the squares of the land are too coarse to show the step.
-      Object.assign(out, { y: road.y + KERB * smooth(0, 0.12, road.edge), slopeX: road.grade * road.tx, slopeZ: road.grade * road.tz });
+      Object.assign(out, { y: road.y + KERB * smooth(-ROUND, ROUND, road.edge), slopeX: road.grade * road.tx, slopeZ: road.grade * road.tz });
       surface = GROUND.concrete;
     } else {
       onGrid(x, z, 1, corner, spot);
@@ -109,7 +111,7 @@ export function landGround({ land, obstacles }) {
 
   /** Whether the ground at (x, z) is too steep to drive on, and if so which way it rises: into steep.nx, steep.nz. */
   function steepAt(x, z, from, steep) {
-    if (network.nearest(x, z, 12, near) && near.edge < 0.6) return false; // a road, however it lies
+    if (network.under(x, z, 12, near) && near.edge < 0.6) return false; // a road, however it lies
     onGrid(x, z, 1, corner, spot);
     const slope = Math.hypot(spot.slopeX, spot.slopeZ);
     if (slope < STEEP) return false;

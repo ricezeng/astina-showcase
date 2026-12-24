@@ -395,7 +395,7 @@ export async function createBattle(game, { files, rest }) {
       const [sin, cos] = [Math.sin(body.heading), Math.cos(body.heading)];
       const { x, z } = rig.group.position;
       handling.roll({ x, z, heading: body.heading }, Math.max(0, sin * body.vx + cos * body.vz));
-      Object.assign(from, { grade: -Math.atan(state.grade), bank: Math.atan(state.bank) });
+      Object.assign(from, { grade: -state.pitch, bank: state.roll });
       cameras.update(seconds);
       ease(seconds, QUICK);
       if (t > 0) return;

@@ -103,8 +103,8 @@ const PLAN = [
       // Down the ramp at its south end, and down in five hairpins.
       ...zigzag(CLIMB.slice().reverse(), [1385, 1005], true, BUSH),
       [-600, 1300, BUSH], [-400, 1292, BUSH], [-200, 1284, BUSH], [-60, 1274, BUSH], [10, 1262, CLIFF],
-      // And north along the cliffs to the loop.
-      [46, 1170, CLIFF], [64, 1000, CLIFF], [76, 800, CLIFF], [62, 620, CLIFF], [40, 500, CLIFF], [22, 400, BUSH],
+      // And north along the cliffs to the loop, turning to meet it square on.
+      [46, 1170, CLIFF], [64, 1000, CLIFF], [76, 800, CLIFF], [62, 620, CLIFF], [44, 500, CLIFF], [42, 430, BUSH], [36, 407, BUSH], [22, 400, BUSH],
     ],
     joins: { start: 'ring', end: 'loop' },
   },
@@ -207,6 +207,68 @@ function finish(plan, { x, y, z, length, step }, points, index) {
   return road;
 }
 
+const MEET = 12; // m past the edge of the road it joins over which a side road turns from that road's slope to its own
+const ENDS = ['start', 'end'];
+const middle = {};
+const meeting = {};
+
+/** The height of a road's middle at the point of it nearest to (px, pz), looked for near sample index; meeting.across says how far that is. */
+function heightOn(road, index, span, px, pz) {
+  let best = index;
+  let nearest = Infinity;
+  for (let k = index - span; k <= index + span; k++) {
+    const i = road.closed ? (k + road.count) % road.count : k;
+    if (i < 0 || i >= road.count) continue;
+    const d = (road.x[i] - px) ** 2 + (road.z[i] - pz) ** 2;
+    if (d < nearest) [nearest, best] = [d, i];
+  }
+  const ahead = (px - road.x[best]) * road.tx[best] + (pz - road.z[best]) * road.tz[best];
+  road.at(best * road.step + Math.max(-road.step, Math.min(road.step, ahead)), meeting);
+  meeting.across = Math.abs((px - meeting.x) * meeting.tz - (pz - meeting.z) * meeting.tx);
+  return meeting.y;
+}
+
+/**
+ * The height of a road's surface at (px, pz), s metres along it, where y is the height of its middle.
+ * Near where it joins another road it tilts from side to side to meet that road's edge, which climbs
+ * as that road does, so the two meet without a step; MEET metres out it is level across again.
+ */
+export function meet(road, s, px, pz, y) {
+  for (const end of ENDS) {
+    const table = road.meets?.[end];
+    if (!table) continue;
+    const other = road.ends[end].road;
+    const from = end === 'start' ? s : road.length - s;
+    if (from > other.half + road.half + MEET) continue;
+    const k = 4 * Math.min(table.length / 4 - 1, Math.max(0, Math.round(from / road.step)));
+    const i = end === 'start' ? k / 4 : road.count - 1 - k / 4;
+    const [tx, tz] = [table[k], table[k + 1]];
+    road.at(s, middle);
+    const along = (px - middle.x) * tx + (pz - middle.z) * tz; // along the other road, from beside this one's middle
+    const across = Math.abs(table[k + 3] + (px - road.x[i]) * tz - (pz - road.z[i]) * tx); // from the other road's middle
+    y += table[k + 2] * along * (1 - smoothstep(other.half, other.half + MEET, across));
+  }
+  return y;
+}
+
+/** For each end of a road that joins another: beside each sample near it, which way that road runs, how steeply it climbs, and how far the sample is from its middle. */
+function prepareMeets(road) {
+  road.meets = {};
+  for (const end of ENDS) {
+    const join = road.ends[end];
+    if (!join) continue;
+    const other = join.road;
+    const count = Math.min(road.count, Math.ceil((other.half + road.half + MEET) / road.step) + 2);
+    const table = new Float64Array(4 * count);
+    for (let k = 0; k < count; k++) {
+      const i = end === 'start' ? k : road.count - 1 - k;
+      heightOn(other, join.index, reach(road, other), road.x[i], road.z[i]);
+      table.set([meeting.tx, meeting.tz, meeting.grade, (road.x[i] - meeting.x) * meeting.tz - (road.z[i] - meeting.z) * meeting.tx], 4 * k);
+    }
+    road.meets[end] = table;
+  }
+}
+
 /** The sample of a road nearest to a point, by looking at all of them: only while laying out. */
 function nearestOn(road, px, pz) {
   let best = 0;
@@ -230,6 +292,7 @@ export function raise({ roads, byName }, natural) {
     else followHeights(road, natural);
     markBridges(road, natural);
   }
+  roads.forEach(prepareMeets);
   const grid = gridOf(roads);
   return { roads, byName, ...search(roads, grid), place: placer(byName) };
 }
@@ -258,12 +321,14 @@ function followHeights(road, natural) {
   const { count, y, step, closed } = road;
   for (let i = 0; i < count; i++) y[i] = natural(road.x[i], road.z[i]) + 0.6;
   y.set(average(y, 70, closed));
-  // Where it joins another road, it is at that road's height, easing to its own over 90 m.
+  // Where it joins another road it comes out from it at its edge: there it is at that road's height,
+  // easing to its own over 90 m.
   const pins = [];
-  for (const [end, at] of [['start', 0], ['end', count - 1]]) {
+  for (const end of ENDS) {
     const join = road.ends[end];
     if (!join) continue;
-    const height = join.road.y[join.index];
+    const at = alongside(road, end, () => {});
+    const height = heightOn(join.road, join.index, reach(road, join.road), road.x[at], road.z[at]);
     pins.push([at, height]);
     const change = height - y[at];
     for (let i = 0; i < count; i++) y[i] += change * (1 - smoothstep(0, 90, Math.abs(i - at) * step));
@@ -277,6 +342,27 @@ function followHeights(road, natural) {
       for (let i = 0; i < count; i++) y[i] += change * (1 - smoothstep(0, 30, Math.abs(i - at) * step));
     }
   }
+  // Up to that edge it lies on the road it joins.
+  for (const end of ENDS) if (road.ends[end]) alongside(road, end, (i, height) => (y[i] = height));
+}
+
+/** How far along the road it joins to look for the part of it beside a side road's end. */
+const reach = (road, other) => Math.ceil((other.half + 2 * road.half + MEET) / other.step);
+
+/**
+ * The samples of a road from its end, while they are on the road it joins there: each given to
+ * visit with the height of that road beside it. Returns the first sample clear of it.
+ */
+function alongside(road, end, visit) {
+  const join = road.ends[end];
+  const other = join.road;
+  for (let k = 0; k * road.step < 30; k++) {
+    const i = end === 'start' ? k : road.count - 1 - k;
+    const height = heightOn(other, join.index, reach(road, other), road.x[i], road.z[i]);
+    if (meeting.across >= other.half) return i;
+    visit(i, height);
+  }
+  return end === 'start' ? Math.floor(30 / road.step) : road.count - 1 - Math.floor(30 / road.step);
 }
 
 /** No climb steeper than most a sample, keeping the pinned samples where they are. */
@@ -351,6 +437,14 @@ const key = (cx, cz) => cx * 100003 + cz;
 function search(roads, cells) {
   const bestIndex = new Int32Array(roads.length);
   const bestDistance = new Float64Array(roads.length);
+  // How many joins each road is from one that joins none: where two meet, the one with fewer is on top, as the roads are drawn.
+  const level = new Int32Array(roads.length).fill(-1);
+  const levelOf = (road) => {
+    if (level[road.index] < 0) level[road.index] = Object.values(road.ends ?? {}).reduce((most, end) => Math.max(most, levelOf(end.road) + 1), 0);
+    return level[road.index];
+  };
+  roads.forEach(levelOf);
+  const other = {};
 
   /** The nearest sample of each road within reach, found among every fourth and then made exact. */
   function scan(px, pz, reach) {
@@ -406,6 +500,7 @@ function search(roads, cells) {
     const s = i * road.step + ahead;
     out.past = road.closed ? 0 : Math.max(0, -s, s - road.length);
     out.edge = out.past > 0 ? Math.hypot(Math.max(0, Math.abs(out.d) - road.half), out.past) : Math.abs(out.d) - road.half;
+    out.y = meet(road, out.s, px, pz, out.y);
     return out;
   }
 
@@ -418,6 +513,26 @@ function search(roads, cells) {
       if (best < 0) return null;
       exact(roads[best], bestIndex[best], px, pz, out);
       return out.distance <= reach ? out : null;
+    },
+    /**
+     * The road whose surface is at (px, pz), as nearest() gives it. Where two overlap, at a
+     * junction, the one the other joins, which is drawn on top; off the roads, the nearest.
+     */
+    under(px, pz, reach = 60, out = {}) {
+      scan(px, pz, reach);
+      let best = -1;
+      for (let r = 0; r < roads.length; r++) if (bestIndex[r] >= 0 && (best < 0 || bestDistance[r] < bestDistance[best])) best = r;
+      if (best < 0) return null;
+      exact(roads[best], bestIndex[best], px, pz, out);
+      if (out.distance > reach) return null;
+      // Near a junction: another road whose surface this is too, and is on top.
+      for (let r = 0; r < roads.length; r++) {
+        if (r === best || bestIndex[r] < 0 || level[r] >= level[out.road.index] && out.edge < 0) continue;
+        if (bestDistance[r] > (roads[r].half + 1) ** 2 + 4 * STEP * STEP) continue;
+        exact(roads[r], bestIndex[r], px, pz, other);
+        if (other.edge < 0 && (out.edge >= 0 || level[r] < level[out.road.index])) Object.assign(out, other);
+      }
+      return out;
     },
     /** The nearest part of each road within reach, as many as there are, into list. Returns how many. */
     nearby(px, pz, reach, list) {

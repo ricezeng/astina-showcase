@@ -39,7 +39,7 @@ function shadow() {
   const material = new MeshBasicMaterial({ color: '#000000', transparent: true, depthWrite: false });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float _ao; varying float vOpen;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOpen = _ao;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOpen;').replace('#include <color_fragment>', 'diffuseColor.a = pow(saturate(1.0 - vOpen), 0.8) * 0.96;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOpen;').replace('#include <color_fragment>', 'diffuseColor.a = pow(saturate(1.0 - vOpen), 0.8) * 0.96 * opacity;');
   };
   return material;
 }

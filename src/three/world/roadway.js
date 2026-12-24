@@ -3,6 +3,7 @@ import { randomFrom } from '../random.js';
 import { canvas, texture } from '../textures.js';
 import { breathe } from './air.js';
 import { SURFACE } from './cover.js';
+import { meet } from './network.js';
 
 // The road surface: worn asphalt, darker and smoother where the wheels run. The coast roads have
 // a white line along each edge and a double white line down the middle, as on the real bridge, with
@@ -105,7 +106,10 @@ function ribbon(network, road) {
   for (let k = 0; k <= rings; k++) {
     let i = first + Math.min(span, k * 2);
     if (road.closed) i %= road.count;
-    for (const side of [1, -1]) positions.push(road.x[i] + road.tz[i] * road.half * side, road.y[i], road.z[i] - road.tx[i] * road.half * side);
+    for (const side of [1, -1]) {
+      const [x, z] = corner(i, side);
+      positions.push(x, meet(road, i * road.step, x, z, road.y[i]), z); // tilted where it meets another road
+    }
     const s = (first + Math.min(span, k * 2)) * road.step;
     uvs.push(0, s / along, 1, s / along);
     gap.push(gaps[0][i], gaps[1][i], gaps[0][i], gaps[1][i]);

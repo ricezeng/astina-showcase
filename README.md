@@ -174,6 +174,8 @@ The car on 2.5 × 3 km of made-up coast in the style of the Illawarra, under `dr
 
 **Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, R puts the car back on the nearest road, and N opens the map. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
 
+**On its springs.** Each wheel follows the ground on its own spring and damper, with a rubber bump stop at the top of its travel, and each tyre is a stiff spring too. So the nose dips under braking and lifts as the car pulls away, the body leans in bends and bumps up kerbs, and over a crest the wheels can leave the ground and the car lands on its springs. Each tyre grips with the weight on it, so a light wheel grips less, and one in the air not at all. How soft the springs and dampers are, the bump stops and how much each wheel weighs are at the top of `src/sections/drive/handling.js`, with the power, gearing and weight in `CAR` below them.
+
 **Off the road.** The car can go anywhere that isn't too steep. Grass, dirt and sand grip less than the road, and trees, houses, poles, barriers and fences stop it. It can't climb the cliffs, and driving into the sea puts it back on the nearest road. Only the land round the car is built: in squares, finer near the car and coarser further off, made in the background by up to two workers, so the frame rate holds as it fills in. The trees and bushes are worked out in 128 m squares the same way, and drawn within 270 m and 140 m of the camera. The roads are laid out in `src/three/world/network.js`, the shape of the land is in `land.js` and `escarpment.js`, the squares in `tile.js`, `terrain.js`, `builder.js` and `tile-worker.js`, the trees in `growth.js` and `plants.js`, the houses and poles in `town.js`, and what the car can hit in `obstacles.js`.
 
 **The map.** A small map in the corner turns with the car. Click or tap it, or press N, to see the whole coast, with buttons that take the car to the bridge, the town, the beach or the lookout; Esc closes it. Their names are under `drive.places` in `content.json`, and where they are is `PLACES` in `network.js`. The map is drawn in `src/sections/drive/map.js`.
@@ -214,7 +216,7 @@ The robot and the battle have their own sounds, in `machines.js`, made in the ba
 
 **Use a recording of the engine.** Record it running at steady revs, say 3,000 rpm, for a few seconds, and cut a piece that loops without a click. Save it as MP3, which every browser plays, in `public/sounds/`, and set `"engineSound": { "file": "sounds/engine.mp3", "rpm": 3000 }`. It plays faster or slower to follow the revs, in place of the exhaust. The engine bay, tyres, wind and all other sounds stay.
 
-**Change the road.** Its points are listed in `src/three/world/road.js`, with their height and whether they are cliff road or bush. The land, bridge, barriers and trees follow from them.
+**Change the roads.** They are listed in `PLAN` in `src/three/world/network.js`: the points each passes through and what each stretch is (cliff, bridge, bush, forest or town), with its width and the roads it joins at its ends. Where a road joins another it lies on that road up to its edge, and near it tilts from side to side to meet the edge, so the two meet without a step. The land, bridge, barriers, trees and map follow from them.
 
 ## Use it for another car
 

@@ -105,6 +105,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000, engi
   let running = engineOnly ? -Infinity : Infinity; // when the engine fires up, on the context's clock
   let seated = 0;
   let joint = 0;
+  let thumped = 0; // when a bump was last heard, on the context's clock
   let wander = 0; // no engine holds its revs exactly
   let grinding = 0; // until when, on the context's clock
   let elsewhere = false; // in the battle, where there is no sea
@@ -256,7 +257,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000, engi
     }
     ease(hallShare.gain, away ? 0 : (car.kind === CLIFF ? 0.3 : car.kind === BRIDGE ? 0.1 : 0.14) * (seated ? 0.3 : 1), 0.4);
     soundEngine(car, now);
-    soundTyres(car);
+    soundTyres(car, now);
     for (const event of car.events) happened[event.type]?.(event, now);
     set('grind', now < grinding ? 0.55 : 0, 1, 0.02);
     set('spool', 0.5 * (car.spool ?? 0) ** 1.6, 0.42 + 0.95 * (car.spool ?? 0), 0.08);
@@ -332,19 +333,20 @@ export function createSound(context, bank, { recording, recordedRpm = 3000, engi
     }
   }
 
-  function soundTyres(car) {
+  function soundTyres(car, now) {
     const speed = Math.hypot(car.vx, car.vy);
     const verge = car.verge ?? smooth(3.15, 3.7, Math.abs(car.d)) * (car.kind === BRIDGE ? 0 : 1); // wheels off the asphalt
-    const rolling = smooth(0, 3, speed) * Math.min(1.25, (speed / 32) ** 1.15);
+    const grounded = car.contact === undefined ? 1 : smooth(0.05, 0.45, car.contact); // in the air, the tyres are quiet
+    const rolling = smooth(0, 3, speed) * Math.min(1.25, (speed / 32) ** 1.15) * grounded;
     set('road', 0.62 * rolling * (1 - 0.5 * verge), 0.6 + speed / 62, 0.08);
-    set('rumble', Math.min(1, speed / 26) * (0.5 + 0.5 * verge), 0.7 + speed / 90, 0.08);
-    set('gravel', verge * Math.min(1, speed / 14) * 0.8, 0.75 + speed / 70);
+    set('rumble', Math.min(1, speed / 26) * (0.5 + 0.5 * verge) * grounded, 0.7 + speed / 90, 0.08);
+    set('gravel', verge * Math.min(1, speed / 14) * 0.8 * grounded, 0.75 + speed / 70);
     set('wind', Math.min(1.3, (speed / 44) ** 2) * 0.85, 0.72 + speed / 110, 0.15);
     // Rubber: it scrubs near its limit, and sings beyond it.
     const slip = clamp(car.slip);
     const hard = smooth(0.62, 1, Math.abs(car.ay) / 9.81) * smooth(4, 9, speed);
-    set('scrub', 0.42 * Math.max(hard, slip) * (1 - verge), 0.85 + speed / 90, 0.05);
-    set('squeal', 0.85 * smooth(0.12, 0.75, slip) * (1 - 0.85 * verge), 0.86 + 0.16 * slip + speed / 260, 0.05);
+    set('scrub', 0.42 * Math.max(hard, slip) * (1 - verge) * grounded, 0.85 + speed / 90, 0.05);
+    set('squeal', 0.85 * smooth(0.12, 0.75, slip) * (1 - 0.85 * verge) * grounded, 0.86 + 0.16 * slip + speed / 260, 0.05);
     set('scrape', Math.min(0.9, car.scrape * 0.06), 0.8 + speed / 90, 0.03);
     const sea = car.sea === undefined ? (car.kind === CLIFF || car.kind === BRIDGE ? 1 : 0.12) : 0.08 + 0.92 * car.sea; // how near the waves are
     set('sea', elsewhere ? 0 : sea * 0.5 * (1 - 0.75 * smooth(3, 22, speed)), 1, 0.6);
@@ -359,6 +361,11 @@ export function createSound(context, bank, { recording, recordedRpm = 3000, engi
       play('joint', { gain: gain * 0.8, rate: rate * 0.95, delay: Math.min(0.6, 2.6 / speed) });
     }
     joint = over;
+    // A wheel hits something: a kerb, a hollow, the ground after a jump. One thump at a time.
+    if (car.bump > 0.7 && now - thumped > 0.15) {
+      play('joint', { gain: Math.min(1, 0.15 + (car.bump - 0.7) * 0.4), rate: 0.68 + 0.12 * Math.random() });
+      thumped = now;
+    }
   }
 
   function resume() {

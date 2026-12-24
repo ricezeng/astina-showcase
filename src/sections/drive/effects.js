@@ -28,10 +28,11 @@ export function createEffects(rig, state) {
     const [vx, vz] = [sin * state.vx + cos * state.vy, cos * state.vx - sin * state.vy];
     wheels.forEach((wheel, k) => {
       const slip = wheel.front ? state.slipFront : state.slipRear;
-      rig.group.localToWorld(at.copy(wheel.contact));
-      tracks.mark(k, at, state.loose ? 0 : (slip - 0.18) * 1.3);
+      rig.group.localToWorld(at.copy(wheel.contact).setY(wheel.contact.y + (state.travel?.[k] ?? 0)));
+      const down = !state.loads || state.loads[k] > 0.01; // off the ground, it leaves nothing
+      tracks.mark(k, at, !down || state.loose ? 0 : (slip - 0.18) * 1.3);
       const rolling = state.loose ? Math.min(1, Math.hypot(vx, vz) / 22) * 0.6 : 0;
-      wheel.waiting += Math.max(slip > 0.25 ? slip * 34 : 0, rolling * 26) * seconds;
+      if (down) wheel.waiting += Math.max(slip > 0.25 ? slip * 34 : 0, rolling * 26) * seconds;
       while (wheel.waiting > 1) {
         wheel.waiting -= 1;
         // A spinning wheel throws it backwards, a sliding one drags it along.

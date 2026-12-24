@@ -250,6 +250,7 @@ export async function createGame(root, { onProgress }) {
     sound?.update(driving ? state : RESTING, { inside: view.inside, away: battle?.place === 'battle' });
     fightSound?.update(seconds, battle);
     state.knock = 0;
+    state.bump = 0;
     state.events.length = 0;
   }
 
@@ -262,6 +263,7 @@ export async function createGame(root, { onProgress }) {
       spare -= STEP;
     }
     rig.update(seconds, spare / STEP);
+    if (state.bump > 3) cameras.knock(Math.min(0.3, (state.bump - 3) * 0.06)); // a hard landing, or a deep hole
     cameras.update(seconds);
   }
 

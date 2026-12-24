@@ -2,11 +2,10 @@ import { BackSide, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group
 import { createGlow } from '../../three/glow.js';
 import { SUN_ONLY } from '../../three/layers.js';
 
-// The car model on the road: its place, a body on top that leans, wheels that turn, and the
-// lamps at the back.
+// The car model on the road: its body as it sits on its springs, as the handling has it; wheels
+// that turn, steer and follow the ground; the soft shadow under it; and the lamps at the back.
 
 const STEERING_RATIO = 15; // turns of the steering wheel for each turn of the front wheels
-const PIVOT = new Vector3(0, 0.45, 0); // the body leans about this, near the axles
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
@@ -18,7 +17,7 @@ export const ease = (seconds, rate) => 1 - Math.exp(-seconds * rate);
 
 /**
  * The car's shadow, from plain copies of its shapes: one for each thing that moves on its own (the
- * body as it leans, each wheel, the steering wheel) and each side that casts, seen only by the sun.
+ * body, each wheel, the steering wheel) and each side that casts, seen only by the sun.
  * A few draws instead of one for each part of the model, for the same shadow. What can't be
  * copied plainly, or is hidden at times (the stock exhaust, when the twin muffler is on), casts
  * its own. moving: the parts that turn.
@@ -100,10 +99,22 @@ export function createRig(car, state) {
     });
     (/^(wheel|brake|ground)/.test(part.name) ? group : body).add(part);
   }
+  // The soft shadow right under the car stays on the ground, and fades as the car leaves it.
+  const glows = new Group(); // belongs in the scene, not on the car
+  const under = new Group();
+  under.rotation.order = 'YXZ';
+  const shade = group.getObjectByName('ground');
+  const shades = [];
+  if (shade) {
+    under.add(shade);
+    glows.add(under);
+    shade.traverse((mesh) => mesh.isMesh && shades.push(mesh.material));
+  }
 
+  // Each wheel, with its brake, goes up and down on its own spring: front left, front right, rear left, rear right.
   const turning = (name, front, spins) => {
     const part = group.getObjectByName(name);
-    return part && { part, base: part.quaternion.clone(), front, spins };
+    return part && { part, base: part.quaternion.clone(), at: part.position.clone(), corner: (front ? 0 : 2) + (part.position.x > 0 ? 0 : 1), front, spins };
   };
   const wheels = [
     turning('wheelF', true, true), turning('wheelFL', true, true), turning('wheelR', false, true), turning('wheelRL', false, true),
@@ -112,7 +123,6 @@ export function createRig(car, state) {
   const steering = body.getObjectByName('steering');
   const steeringBase = steering?.quaternion.clone();
   castShadows(group, body, [...wheels.map(({ part }) => part), steering].filter(Boolean));
-  const glows = new Group(); // belongs in the scene, not on the car
   const lamps = [
     lamp(lenses.red, '#ff2014', 2.2, () => state.brake > 0.05),
     lamp(lenses.revlens, '#ffe9c4', 0.9, () => state.gear < 0),
@@ -132,45 +142,39 @@ export function createRig(car, state) {
     };
   }
 
-  const last = { x: 0, y: 0, z: 0, heading: 0, grade: 0, bank: 0 };
-  const sway = { pitch: 0, roll: 0, pitchSpeed: 0, rollSpeed: 0 };
+  const last = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, floor: 0, grade: 0, bank: 0 };
+  const lastTravel = [0, 0, 0, 0];
+  const travel = [0, 0, 0, 0];
   const spin = new Quaternion();
   const turn = new Quaternion();
-  const middle = new Vector3();
 
   /** Remembers where the car is, before the next step of the handling moves it on. */
   function remember() {
     for (const key in last) last[key] = state[key];
+    for (let i = 0; i < 4; i++) lastTravel[i] = state.travel[i];
   }
 
-  /** The car between its last two steps, so it moves smoothly at any frame rate. */
+  /** The car between its last two steps, so it moves smoothly at any frame rate: the body as it sits on its springs, and the shadow on the ground. */
   function place(blend) {
     const between = (key) => MathUtils.lerp(last[key], state[key], blend);
+    const heading = last.heading + angleTo(last.heading, state.heading) * blend;
     group.position.set(between('x'), between('y'), between('z'));
-    group.rotation.set(-Math.atan(between('grade')), last.heading + angleTo(last.heading, state.heading) * blend, Math.atan(between('bank')));
-  }
-
-  /** The body dips under braking, squats under power and leans out of bends, on soft springs. */
-  function lean(seconds) {
-    const pitch = MathUtils.clamp(-state.ax * 0.0045, -0.05, 0.045);
-    const roll = MathUtils.clamp(state.ay * 0.0065, -0.06, 0.06);
-    const steps = Math.ceil(seconds / 0.008);
-    const dt = seconds / steps;
-    for (let i = 0; i < steps; i++) {
-      sway.pitchSpeed += (140 * (pitch - sway.pitch) - 14 * sway.pitchSpeed) * dt;
-      sway.rollSpeed += (110 * (roll - sway.roll) - 12 * sway.rollSpeed) * dt;
-      sway.pitch += sway.pitchSpeed * dt;
-      sway.roll += sway.rollSpeed * dt;
-    }
-    body.rotation.set(sway.pitch, 0, sway.roll);
-    body.position.copy(PIVOT).sub(middle.copy(PIVOT).applyEuler(body.rotation));
+    group.rotation.set(-between('pitch'), heading, between('roll'));
+    for (let i = 0; i < 4; i++) travel[i] = MathUtils.lerp(lastTravel[i], state.travel[i], blend);
+    if (!shade) return;
+    under.position.set(group.position.x, between('floor'), group.position.z);
+    under.rotation.set(-Math.atan(between('grade')), heading, Math.atan(between('bank')));
+    const fade = 1 - MathUtils.smoothstep(group.position.y - under.position.y, 0.12, 1.4);
+    for (const material of shades) material.opacity = fade;
+    under.visible = fade > 0.01;
   }
 
   function turnWheels() {
-    for (const { part, base, front, spins } of wheels) {
+    for (const { part, base, at, corner, front, spins } of wheels) {
       turn.setFromAxisAngle(Y, front ? state.steer : 0);
       spin.setFromAxisAngle(X, spins ? (front ? state.spinFront : state.spinRear) : 0);
       part.quaternion.copy(turn).multiply(spin).multiply(base);
+      part.position.set(at.x, at.y + travel[corner], at.z);
     }
     // The steering wheel turns clockwise, as the driver sees it, to go right.
     steering?.quaternion.copy(steeringBase).multiply(spin.setFromAxisAngle(Z, -state.steer * STEERING_RATIO));
@@ -179,14 +183,12 @@ export function createRig(car, state) {
   /** Once for each frame, after the handling: blend is how far the car is between its last two steps. */
   function update(seconds, blend) {
     place(blend);
-    if (seconds) lean(seconds);
     turnWheels();
   }
 
   /** Straight to where the car is now, without any easing. */
   function settle() {
     remember();
-    Object.assign(sway, { pitch: 0, roll: 0, pitchSpeed: 0, rollSpeed: 0 });
     body.rotation.set(0, 0, 0);
     body.position.set(0, 0, 0);
     update(0, 1);
@@ -197,7 +199,10 @@ export function createRig(car, state) {
     const kept = [body, ...wheels.map(({ part }) => part)].map((part) => [part, part.position.clone(), part.quaternion.clone()]);
     body.position.set(0, 0, 0);
     body.quaternion.identity();
-    for (const { part, base } of wheels) part.quaternion.copy(base);
+    for (const { part, base, at } of wheels) {
+      part.quaternion.copy(base);
+      part.position.copy(at);
+    }
     const result = fn();
     for (const [part, position, quaternion] of kept) {
       part.position.copy(position);
