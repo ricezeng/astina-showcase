@@ -93,7 +93,7 @@ export async function createBattle(game, { files, rest }) {
 
   const found = {};
   const open = openGround(plan);
-  const coastal = { floorAt: (x, z) => road.at(x, z, found)?.y ?? world.land.height(x, z), keepOut: () => null };
+  const coastal = { floorAt: (x, z, y) => road.at(x, z, found, y)?.y ?? world.land.height(x, z), keepOut: () => null };
   const pilot = createPilot(hero, coastal, { step, land, jump: () => blast(0.7) });
   const { body } = pilot;
   const shoulder = createShoulder(camera, lens);
@@ -468,7 +468,7 @@ export async function createBattle(game, { files, rest }) {
     standing(now, was).invert();
     const heading = now.heading;
     if (to === 'battle') {
-      kept = state.s;
+      kept = { x: state.x, z: state.z, heading: state.heading };
       const { start } = plan;
       pilot.world = field;
       ground.use(open);

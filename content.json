@@ -302,18 +302,19 @@
   "drive": {
     "nav": "Drive",
     "title": "Take it for a drive",
-    "text": "A made-up stretch of the NSW coast, with a cliff road and a bridge in the style of Sea Cliff Bridge. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield held by hostile machines. There the car can also put out wings and fly.",
+    "text": "A made-up stretch of the NSW coast in the style of the Illawarra: a cliff road and a bridge in the style of Sea Cliff Bridge, a beach, a small seaside town, and a road that winds up the escarpment to a lookout and a forest along the top. Leave the road wherever it isn't too steep. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield held by hostile machines. There the car can also put out wings and fly.",
     "poster": "drive/road",
     "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
     "model": "models/astina-light.glb",
     "coast": "coast",
     "eye": [-0.35, 1.15, -0.25],
-    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the road. G opens the garage, and T turns the car into a robot. In the battlefield, V puts out wings. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
-    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. The spanner opens the garage, and Transform turns the car into a robot. In the battlefield, Wings makes it fly. With a manual gearbox, buttons for the gears and the clutch appear.",
+    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the nearest road. N opens the map, which can take you to the bridge, the town, the beach or the lookout. G opens the garage, and T turns the car into a robot. In the battlefield, V puts out wings. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
+    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. Tap the map in the corner to go to the bridge, the town, the beach or the lookout. The spanner opens the garage, and Transform turns the car into a robot. In the battlefield, Wings makes it fly. With a manual gearbox, buttons for the gears and the clutch appear.",
     "hint": {
       "keys": "Arrow keys or WASD to drive, Space for the handbrake, G for gearbox and mods, T to transform",
       "touch": "Slide on the left to steer. The spanner opens gearbox and mods."
     },
+    "places": { "bridge": "Bridge", "town": "Town", "beach": "Beach", "lookout": "Lookout" },
     "robot": {
       "pictures": "battle",
       "hint": {
@@ -500,6 +501,7 @@
     "manualHow": "E up, Q down, or the + and − buttons. The clutch works by itself.",
     "stalled": "Stalled. Hold the clutch and press the gas to start again.",
     "withClutch": "Manual with clutch",
-    "withClutchHow": "Hold X, or the clutch button, to change gear and to pull away. Let go too soon and it stalls."
+    "withClutchHow": "Hold X, or the clutch button, to change gear and to pull away. Let go too soon and it stalls.",
+    "map": "Map"
   }
 }

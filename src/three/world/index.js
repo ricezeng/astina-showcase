@@ -1,29 +1,43 @@
 import { DirectionalLight, FogExp2, Group, HemisphereLight } from 'three';
 import { SUN_ONLY } from '../layers.js';
 import { AIR } from './air.js';
+import { createBuilder } from './builder.js';
+import { createCover } from './cover.js';
 import { createLand } from './land.js';
-import { createPlants } from './plants.js';
-import { createRoad } from './road.js';
+import { PADS, PLACES } from './network.js';
+import { createObstacles } from './obstacles.js';
+import { createFlora } from './plants.js';
 import { createRoadway } from './roadway.js';
 import { createSea } from './sea.js';
 import { LIGHT, createSky, skyAround, skyLight, usePhoto } from './sky.js';
 import { createStructures } from './structures.js';
+import { createTerrain } from './terrain.js';
+import { createTown } from './town.js';
 
-// The place to drive: a made-up stretch of the NSW coast with a bridge like Sea Cliff Bridge.
-// Its shape is all made here, from numbers. Its sky and the surfaces of its rock, scrub, sand,
-// road and concrete are photos, which come later (see pictures.js): until then it has a plain
-// sky and plain colours.
+// The place to drive: about 3 × 3 km of made-up NSW coast, with a bridge like Sea Cliff Bridge, a
+// beach and a small town, and a road up the escarpment and through the forest on top. Its shape is
+// all made here, from numbers (see network.js and land.js). Only the land round the camera is
+// built and drawn, finer near it, and the plants on it; workers build them while the car drives
+// (see terrain.js and plants.js). Its sky and the surfaces of its rock, scrub, sand, road and
+// concrete are photos, which come later (see pictures.js): until then it has a plain sky and plain
+// colours.
 
-/** phone: a coarser shadow. */
+/** phone: a coarser shadow, and fewer squares of land. */
 export function createWorld(renderer, { phone = false } = {}) {
-  const road = createRoad();
-  const land = createLand(road);
+  const land = createLand();
+  const { network } = land;
+  const obstacles = createObstacles();
+  const builder = createBuilder(land);
+  const cover = createCover();
+  const terrain = createTerrain(cover.material, builder, { split: phone ? 1.05 : 1.3 });
+  const flora = createFlora(builder, obstacles);
   const sea = createSea();
-  const built = createStructures(road, land);
-  const roadway = createRoadway(road, renderer);
+  const built = createStructures(network, land, obstacles);
+  const town = createTown(land, obstacles);
+  const roadway = createRoadway(network, renderer);
   const group = new Group();
   group.name = 'world';
-  group.add(createSky(), sea.mesh, land.mesh, roadway.mesh, ...built.parts, ...createPlants(road, land));
+  group.add(createSky(), sea.mesh, terrain.group, roadway.group, ...built.parts, town.group, flora.group);
 
   // The sun casts shadows only round the car: its shadow camera follows it.
   const sun = new DirectionalLight(LIGHT.sun, LIGHT.strength);
@@ -51,12 +65,15 @@ export function createWorld(renderer, { phone = false } = {}) {
   }
   light();
 
+  let before = 0;
   return {
     group,
-    road,
     land,
-    /** Where the barriers are at s: see createStructures. */
-    edges: built.edges,
+    network,
+    obstacles,
+    terrain,
+    flora,
+    town,
     sun,
     fog,
     /** The sky's light, for the scene's environment. */
@@ -77,18 +94,41 @@ export function createWorld(renderer, { phone = false } = {}) {
     },
     /** The photographed surfaces, from loadCoast in pictures.js. */
     dress(surfaces) {
-      land.dress(surfaces);
+      cover.dress(surfaces);
       roadway.dress(surfaces);
       built.dress(surfaces);
     },
+    /** Starts building what is round the camera at eye. */
+    view(eye) {
+      terrain.update(eye, 0);
+      flora.update(eye);
+    },
+    /** Resolves once what is round the camera is built: call view() first. */
+    get ready() {
+      return Promise.all([terrain.ready, flora.ready]);
+    },
+    /** One of the places on the map (see PLACES in network.js), as a place to begin: see ground.js. */
+    place(name) {
+      const place = network.place(name);
+      if (!place) return null;
+      return place.road ? { road: place.road, s: place.s, back: Boolean(PLACES[name].back) } : { ...place, exact: true };
+    },
+    /** The car parks, for the map. */
+    pads: PADS,
     /** Keeps the sun's shadows on whatever is at this place. */
     follow(place) {
       sun.target.position.copy(place);
       sun.position.copy(place).addScaledVector(LIGHT.direction, 40);
     },
-    update(seconds) {
+    /** seconds: since the drive began. eye: where the camera is, round which the land is built. */
+    update(seconds, eye) {
       sea.update(seconds);
-      land.update(seconds);
+      cover.update(seconds);
+      if (eye) {
+        terrain.update(eye, Math.max(0, seconds - before));
+        flora.update(eye);
+      }
+      before = seconds;
     },
   };
 }

@@ -1,37 +1,92 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh } from 'three';
-import { createCover } from './cover.js';
-import { triangulate } from './delaunay.js';
+import { BRIDGE, BUSH, CLIFF, FOREST, MAP, PADS, TOWN, layRoads, raise } from './network.js';
+import { escarpment, rise } from './escarpment.js';
 import { fbm, hash, noise, smoothstep } from './noise.js';
-import { BRIDGE, BUSH, CLIFF } from './road.js';
 
-// The land: sandstone cliffs along the sea, a cove under the bridge, bush on the tops,
-// and hills further inland. The road is cut into it, with flat verges beside it.
+// The land: a long beach in front of the town, sandstone cliffs and a cove under the bridge,
+// rolling hills behind the coast, and the escarpment: a wooded slope that climbs about 170 m,
+// capped by cliffs, with a forested top. The roads are cut into it, with flat verges, and the town's
+// streets have kerbs and footpaths. Plain numbers only: the worker that builds the land's tiles
+// and the handling both use it, so the car drives on exactly what is drawn.
 
-const VERGE = 1.2; // gravel and grass beside the road, level with it
-const REACH = 70; // how far from the road its cuttings and embankments can go
+export const VERGE = 1.2; // gravel and grass beside the road, level with it
+export const FOOTPATH = 2.4; // in town, from the kerb to the lawns
+export const KERB = 0.12; // how high the kerb is
+const REACH = 46; // how far from a road its cuttings and embankments can go
 const SLOPES = {
   [CLIFF]: { cut: 2.6, fill: 2.4 }, // rock walls above the cliff road, a steep drop below
   [BRIDGE]: { cut: 2.6, fill: 0 },
   [BUSH]: { cut: 1.1, fill: 0.75 }, // earth cuttings and embankments
+  [FOREST]: { cut: 1.1, fill: 0.75 },
+  [TOWN]: { cut: 0.4, fill: 0.35 },
 };
-const AREA = { west: -3600, east: 1000, north: -3600, south: 3600 };
+const PAD_CUT = 0.9;
 
-/** The land around a road from createRoad(). Also marks where the road is a bridge. */
-export function createLand(road) {
-  const shoreX = coastline(road);
+/** What the ground is, for the grip and the sounds. */
+export const GROUND = { asphalt: 0, gravel: 1, grass: 2, dirt: 3, sand: 4, rock: 5, water: 6, concrete: 7 };
+
+/** The land around the roads from network.js, with the roads finished: their heights and bridges. */
+export function createLand() {
+  const laid = layRoads();
+  const shoreX = coastline(laid.roads);
   const natural = (x, z) => ground(x, z, shoreX(z));
-  followLand(road, natural);
-  markBridges(road, natural);
-  const near = {};
-  const height = (x, z) => carve(natural(x, z), road.nearest(x, z, REACH, near), road, x, z);
-  const { mesh, dress, update } = terrain(road, height, shoreX);
-  return { mesh, dress, update, height, natural, shoreX };
+  const network = raise(laid, natural);
+  const pads = PADS.map((pad) => {
+    const road = network.byName[pad.join];
+    const near = {};
+    network.nearest(pad.x, pad.z, 400, near);
+    return { ...pad, y: road ? near.y : natural(pad.x, pad.z) + 0.3 };
+  });
+
+  const list = [];
+  const order = [];
+  /** The land as built, at (x, z): the roads cut in and the car parks levelled. */
+  function height(x, z) {
+    return built(x, z, natural(x, z), network.nearby(x, z, REACH, list));
+  }
+  function built(x, z, h, count) {
+    // The nearest road last, so that on it, it wins.
+    order.length = 0;
+    for (let i = 0; i < count; i++) order.push(list[i]);
+    order.sort((a, b) => b.distance - a.distance);
+    for (const near of order) h = carve(h, near, x, z);
+    for (const pad of pads) h = level(h, pad, x, z);
+    return h;
+  }
+
+  /** What covers the ground at (x, z), from the road or car park there, or how the land lies. near: the nearest road within reach, if found already. */
+  function groundAt(x, z, h, up, near) {
+    if (near && near.kind !== BRIDGE && near.edge < 0) return GROUND.asphalt;
+    if (near?.road.kerbs && near.edge < FOOTPATH) return GROUND.concrete;
+    if (pads.some((pad) => inside(pad, x, z) < 0.5)) return GROUND.gravel;
+    if (h < -0.35) return GROUND.water;
+    if (near && near.kind !== BRIDGE && near.edge < VERGE + 0.3) return GROUND.gravel;
+    if (up < 0.6) return GROUND.rock;
+    const inland = shoreX(z) - x;
+    if (h < 4.6 && inland < 26 + 50 * beachness(z)) return GROUND.sand;
+    return noise(x / 31 + 7.7, z / 31) > 0.35 ? GROUND.dirt : GROUND.grass;
+  }
+
+  return { network, pads, natural, height, built, groundAt, shoreX, beachness, list, REACH };
 }
 
-/** x of the water's edge for each z: east of the coast road, and set back in a cove under the bridge. */
-function coastline(road) {
+/** How much of the place is the town's beach rather than cliffs, from 0 to 1, by how far north it is. */
+export function beachness(z) {
+  return 1 - smoothstep(-990, -880, z);
+}
+
+/**
+ * x of the water's edge for each z, from the coast roads: east of them by the width of the beach in
+ * front of the town, a little east of them along the cliffs, out round a rocky point, and set back in
+ * a cove under the bridge.
+ */
+function coastline(roads) {
   const coast = [];
-  for (let i = 0; i < road.count; i++) if (road.kind[i] !== BUSH) coast.push([road.z[i], road.x[i]]);
+  for (const road of roads) {
+    for (let i = 0; i < road.count; i++) {
+      const facing = Math.abs(road.tz[i]) > 0.85; // running north and south
+      if (road.kind[i] === CLIFF || road.kind[i] === BRIDGE || (road.name === 'ring' && road.x[i] > 0 && facing)) coast.push([road.z[i], road.x[i]]);
+    }
+  }
   coast.sort((a, b) => a[0] - b[0]);
   const first = coast[0][0];
   const last = coast.at(-1)[0];
@@ -47,296 +102,171 @@ function coastline(road) {
     const i = Math.min(Math.floor(f), table.length - 2);
     return table[i] + (table[i + 1] - table[i]) * (f - i);
   };
-  const away = (z) => 18 - 63 * smoothstep(-275, -185, z) * (1 - smoothstep(175, 265, z));
+  const away = (z) => {
+    const cove = 18 - 63 * smoothstep(-275, -185, z) * (1 - smoothstep(175, 265, z));
+    const point = 30 + 75 * Math.exp(-(((z + 720) / 105) ** 2)); // the rocky point between the beach and the cliffs
+    const south = 22 + 10 * Math.sin(z / 170);
+    let x = z < -470 ? point + (cove - point) * smoothstep(-560, -470, z) : z < 470 ? cove : cove + (south - cove) * smoothstep(470, 560, z);
+    x += (95 - x) * beachness(z); // the beach
+    return x;
+  };
   const far = (z) => 55 + 70 * Math.sin(z / 600 + 0.4) + 35 * Math.sin(z / 260 + 1.3);
   return (z) => {
     const near = roadX(z) + away(z);
     const beyond = Math.max(first - z, z - last, 0);
-    return near + (far(z) - near) * smoothstep(0, 260, beyond) + 5 * noise(z / 45, 3.7);
+    return near + (far(z) - near) * smoothstep(0, 400, beyond) + 5 * noise(z / 45, 3.7) * (1 - 0.7 * beachness(z));
   };
 }
 
-/** Height of the land before the road was built. */
+/** How high the cliffs along the coast are. */
+function cliffTop(z) {
+  return 30 + 26 * (1 - smoothstep(230, 440, Math.abs(z))) + 12 * smoothstep(520, 900, z) - 8 * smoothstep(-520, -720, z);
+}
+
+/** Height of the land before the roads were built. */
 function ground(x, z, shore) {
   const inland = shore - x;
-  const along = Math.abs(z);
+  const beach = beachness(z);
   const detail = fbm(x / 80, z / 80);
   if (inland < 0) {
-    const rocks = Math.max(0, noise(x / 7, z / 7) - 0.3) * 6 * smoothstep(-18, -3, inland);
-    return Math.max(-9, inland * 0.45) + detail * 2.5 + rocks;
+    // Under the sea: off the cliffs it drops fast among rocks, off the beach slowly over sand.
+    const rocks = (1 - beach) * Math.max(0, noise(x / 7, z / 7) - 0.3) * 6 * smoothstep(-18, -3, inland);
+    return Math.max(-12, inland * (0.45 - 0.42 * beach)) + detail * (2.5 - 2 * beach) + rocks;
   }
-  // The cliff: steep from the water, rounding off at the top. Lower near the ends of the loop.
-  const top = 30 + 26 * (1 - smoothstep(230, 440, along)) + 34 * smoothstep(700, 1200, along);
+  // The coast: cliffs, steep from the water and rounding off at the top, then a dip; or a beach
+  // rising to the dunes, and the flat land the town is on.
+  const top = cliffTop(z);
   const t = Math.min(inland / 50, 1);
-  let h = top * (1 - (1 - t) ** 1.6);
-  h += -8 * smoothstep(50, 230, inland) + 330 * smoothstep(420, 1800, inland) ** 1.3; // a dip, then the mountains
-  h += detail * (2 + 7 * smoothstep(10, 120, inland)) + 60 * fbm(x / 700, z / 700) * smoothstep(300, 1200, inland);
-  return h;
+  const cliff = top * (1 - (1 - t) ** 1.6) - 8 * smoothstep(50, 230, inland);
+  const sandy = 3.4 * smoothstep(0, 60, inland) + 2.4 * smoothstep(60, 90, inland) + 4 * smoothstep(150, 750, inland);
+  let h = cliff + (sandy - cliff) * beach;
+  // Hills between the coast and the escarpment, low behind the town, and no hollows below the sea inland.
+  const open = 1 - 0.85 * beach * (1 - smoothstep(500, 900, inland));
+  h += detail * (2 + 7 * smoothstep(10, 120, inland)) * open;
+  h += 22 * fbm(x / 300 + 3.3, z / 300) * smoothstep(150, 420, inland) * open;
+  if (inland > 100) h = Math.max(h, 1.6 * smoothstep(100, 160, inland) + h * (1 - smoothstep(100, 160, inland)));
+  return h + rise(x, z);
 }
 
-/**
- * Up in the bush the road keeps close to the lie of the land, with no sudden changes.
- * Along the coast it stays at the heights it was planned at.
- */
-function followLand(road, natural) {
-  const { count } = road;
-  const land = Float64Array.from({ length: count }, (_, i) => natural(road.x[i], road.z[i]) + 0.6);
-  const lie = average(land, 70);
-  // How far each point is from the coast road, along the loop.
-  const fromCoast = new Float64Array(count).fill(Infinity);
-  for (let pass = 0; pass < 2; pass++) {
-    for (let k = 0; k < 2 * count; k++) {
-      const i = pass ? (2 * count - k) % count : k % count;
-      const before = pass ? (i + 1) % count : (i - 1 + count) % count;
-      fromCoast[i] = road.kind[i] === BUSH ? Math.min(fromCoast[i], fromCoast[before] + road.step) : 0;
-    }
-  }
-  for (let i = 0; i < count; i++) road.y[i] += (lie[i] - road.y[i]) * smoothstep(0, 140, fromCoast[i]);
-  road.y.set(average(road.y, 20));
-}
-
-function average(values, reach) {
-  const count = values.length;
-  const result = new Float64Array(count);
-  let sum = 0;
-  for (let k = -reach; k <= reach; k++) sum += values[(k + count) % count];
-  for (let i = 0; i < count; i++) {
-    result[i] = sum / (2 * reach + 1);
-    sum += values[(i + reach + 1) % count] - values[(i - reach + count) % count];
-  }
-  return result;
-}
-
-/** Bridge wherever the ground under the coast road is well below it for a good stretch. */
-function markBridges(road, natural) {
-  const { count } = road;
-  const low = (i) => road.kind[i] === CLIFF && natural(road.x[i], road.z[i]) < road.y[i] - 5;
-  let start = 0;
-  while (low(start)) start = (start + 1) % count; // begin on solid ground
-  for (let k = 0, run = 0; k <= count; k++) {
-    const i = (start + k) % count;
-    if (k < count && low(i)) {
-      run++;
-      continue;
-    }
-    if (run * road.step >= 40) for (let j = -run - 6; j <= 5; j++) road.kind[(i + j + count) % count] = BRIDGE; // and onto the ends
-    run = 0;
-  }
-}
-
-/** The road's cuttings and embankments, and its flat verges. Rock faces are left rough. */
-function carve(h, near, road, x, z) {
-  if (!near) return h;
+/** The road's cuttings and embankments, and its flat verges. Rock faces are left rough. In town, the kerb and the footpath. */
+function carve(h, near, x, z) {
   const { cut, fill } = SLOPES[near.kind];
-  const beyond = Math.abs(near.d) - road.half - VERGE;
-  const top = near.y - 0.03;
-  const rough = (noise(x / 7, z / 7) * 1.4 + noise(x / 19, z / 19) * 2.6) * smoothstep(0.5, 7, beyond);
+  const kerbs = near.road.kerbs;
+  const side = kerbs ? FOOTPATH : VERGE;
+  const lateral = Math.abs(near.d) - near.half - side;
+  const beyond = near.past > 0 ? Math.hypot(Math.max(0, lateral), near.past) : lateral; // past the end of a road, round it
+  const top = near.y - 0.03 + (kerbs && near.edge > 0 ? KERB : 0);
+  const rough = kerbs ? 0 : (noise(x / 7, z / 7) * 1.4 + noise(x / 19, z / 19) * 2.6) * smoothstep(0.5, 7, beyond);
   const wall = top + Math.max(beyond, 0) * cut * (0.8 + 0.35 * noise(x / 45, z / 45)) + rough;
   if (near.kind === BRIDGE) {
-    const under = Math.abs(near.d) < road.half + 7 ? near.y - 3.4 : Infinity; // room for the deck
+    const under = near.y - 3.4 + Math.max(0, Math.abs(near.d) - near.half - 6) * cut; // room for the deck
     return Math.min(h, under, wall);
   }
   if (beyond <= 0) return top;
   return Math.min(Math.max(h, top - beyond * fill + rough * 0.4), wall);
 }
 
-/** Points close together beside the road and far apart in the distance, joined into triangles. */
-function terrain(road, height, shoreX) {
-  const xs = [];
-  const zs = [];
-  const add = (x, z) => {
-    xs.push(x);
-    zs.push(z);
-  };
-
-  // Rows along both edges of the road: [metres beyond the edge, metres between points].
-  const ROWS = [[0, 2], [0.6, 2], [1.2, 2], [2.4, 2], [4, 4], [6.5, 4], [10, 4], [15, 6], [22, 8], [31, 10], [43, 12], [57, 14]];
-  const p = {};
-  const q = {};
-  for (const [beyond, spacing] of ROWS) {
-    for (let s = 0; s < road.length - spacing / 2; s += spacing) {
-      road.at(s, p);
-      if (p.kind === BRIDGE && beyond < 16) continue;
-      for (const side of [1, -1]) {
-        const off = side * (road.half + beyond);
-        const x = p.x + p.tz * off;
-        const z = p.z - p.tx * off;
-        const near = road.nearest(x, z, road.half + beyond + 2, q);
-        if (near && Math.abs(near.d) > road.half + beyond - 0.4) add(x, z);
-      }
-    }
-  }
-
-  // Along the shore, so the foot of the cliffs is sharp.
-  for (let z = -1500; z <= 1500; z += 6) {
-    for (const inland of [-6, 0, 5, 14, 28]) {
-      const x = shoreX(z) - inland;
-      const near = road.nearest(x, z, 64, q);
-      if (!near) add(x + (hash(z, inland) - 0.5) * 3, z);
-    }
-  }
-
-  // Everywhere else, a jittered grid that gets coarser away from the road.
-  const distance = distanceTo(road);
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (let i = 0; i < road.count; i++) {
-    minX = Math.min(minX, road.x[i]);
-    maxX = Math.max(maxX, road.x[i]);
-    minZ = Math.min(minZ, road.z[i]);
-    maxZ = Math.max(maxZ, road.z[i]);
-  }
-  const LEVELS = [[7, 60, 140], [14, 140, 320], [30, 320, 800], [70, 800, 2000], [160, 2000, Infinity]];
-  for (const [spacing, from, to] of LEVELS) {
-    const west = Math.max(AREA.west, minX - to);
-    const east = Math.min(AREA.east, maxX + to);
-    const north = Math.max(AREA.north, minZ - to);
-    const south = Math.min(AREA.south, maxZ + to);
-    for (let gx = Math.floor(west / spacing) * spacing; gx <= east; gx += spacing) {
-      for (let gz = Math.floor(north / spacing) * spacing; gz <= south; gz += spacing) {
-        const x = gx + (hash(gx, gz) - 0.5) * spacing * 0.7;
-        const z = gz + (hash(gz + 7, gx) - 0.5) * spacing * 0.7;
-        const d = distance(x, z);
-        if (d >= from && d < to) add(x, z);
-      }
-    }
-  }
-
-  const coords = new Float64Array(xs.length * 2);
-  const ys = new Float64Array(xs.length);
-  for (let i = 0; i < xs.length; i++) {
-    coords[2 * i] = xs[i];
-    coords[2 * i + 1] = zs[i];
-    ys[i] = height(xs[i], zs[i]);
-  }
-  const corners = triangulate(coords);
-
-  const kept = [];
-  for (let t = 0; t < corners.length; t += 3) {
-    const [a, b, c] = [corners[t], corners[t + 1], corners[t + 2]];
-    if (ys[a] < -4 && ys[b] < -4 && ys[c] < -4) continue; // deep under the sea
-    const cx = (xs[a] + xs[b] + xs[c]) / 3;
-    const cz = (zs[a] + zs[b] + zs[c]) / 3;
-    const near = road.nearest(cx, cz, 40, q);
-    if (near && near.kind !== BRIDGE && Math.abs(near.d) < road.half - 0.02) continue; // the road itself
-    kept.push(a, b, c);
-  }
-  const count = xs.length;
-  const positions = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) positions.set([xs[i], ys[i], zs[i]], i * 3);
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(kept);
-  geometry.computeVertexNormals(); // smooth: neighbouring triangles share their corners
-
-  // What covers each corner, from how steep the land is there, how high, and what is near it.
-  const normals = geometry.attributes.normal;
-  const cover = new Float32Array(count * 4);
-  const vary = new Float32Array(count * 3);
-  const tint = new Float32Array(count * 3);
-  const colour = new Color();
-  for (let i = 0; i < count; i++) {
-    const [x, y, z] = [xs[i], ys[i], zs[i]];
-    const up = Math.abs(normals.getY(i));
-    const inland = shoreX(z) - x;
-    const near = road.nearest(x, z, 40, q);
-    paint(colour, x, y, z, up, inland, near, road);
-    tint.set([colour.r, colour.g, colour.b], i * 3);
-    covering(cover, i * 4, x, y, z, up, inland, near, road);
-    vary[i * 3] = fbm(x / 40, z / 40) * 2.4; // where the rock's beds lie
-    vary[i * 3 + 1] = 0.5 + 0.5 * noise(x / 23, z / 23); // patches: weathered rock, lusher scrub
-    // How thick the bush is: open along the road and in clearings, dense further off.
-    const off = near ? Math.abs(near.d) - road.half : 40;
-    vary[i * 3 + 2] = smoothstep(3, 16, off) * Math.min(1, 0.45 + 0.75 * smoothstep(-0.5, 0.4, noise(x / 61 + 3.1, z / 61)));
-  }
-  geometry.setAttribute('cover', new Float32BufferAttribute(cover, 4));
-  geometry.setAttribute('vary', new Float32BufferAttribute(vary, 3));
-  geometry.setAttribute('tint', new Float32BufferAttribute(tint, 3));
-  geometry.computeBoundingSphere();
-  const { material, dress, update } = createCover();
-  const mesh = new Mesh(geometry, material);
-  mesh.name = 'land';
-  mesh.receiveShadow = true;
-  mesh.userData.points = count;
-  return { mesh, dress, update };
+/** How far outside a car park (x, z) is, in metres: less than 0 inside. */
+function inside(pad, x, z) {
+  return Math.max(Math.abs(x - pad.x) - pad.half[0], Math.abs(z - pad.z) - pad.half[1]);
 }
 
-/**
- * How much of a corner is rock, scrub and grass, sand, and verge: out[at] to out[at + 3], adding
- * up to 1. up: 1 where the land is level, 0 for a wall.
- */
-function covering(out, at, x, y, z, up, inland, near, road) {
-  const patch = noise(x / 23, z / 23);
-  // Steep ground is bare rock, and so are the odd outcrops on the slopes.
-  const rock = Math.min(1, smoothstep(0.8, 0.55, up) + 0.6 * smoothstep(0.35, 0.75, patch) * smoothstep(0.95, 0.8, up));
-  const verge = near && near.kind !== BRIDGE ? (1 - rock) * smoothstep(road.half + VERGE + 1, road.half + VERGE + 0.2, Math.abs(near.d)) : 0;
-  const sand = (1 - rock - verge) * smoothstep(4, 2.4, y) * smoothstep(32, 20, inland);
-  out[at] = rock;
-  out[at + 1] = Math.max(0, 1 - rock - verge - sand);
-  out[at + 2] = sand;
-  out[at + 3] = verge;
+/** A car park levelled into the land, with banks round it. */
+function level(h, pad, x, z) {
+  const out = inside(pad, x, z);
+  if (out > 40) return h;
+  if (out <= 0) return pad.y - 0.03;
+  return Math.min(Math.max(h, pad.y - out * pad.fill), pad.y + out * PAD_CUT);
 }
 
-/** Roughly how far each place is from the road, from a 50 m grid worked out once. */
-function distanceTo(road) {
-  const size = 50;
-  const columns = Math.ceil((AREA.east - AREA.west) / size) + 1;
-  const rows = Math.ceil((AREA.south - AREA.north) / size) + 1;
-  const grid = new Float32Array(columns * rows);
-  for (let i = 0; i < columns; i++) {
-    for (let j = 0; j < rows; j++) {
-      const x = AREA.west + i * size;
-      const z = AREA.north + j * size;
-      let best = Infinity;
-      for (let k = 0; k < road.count; k += 4) best = Math.min(best, (road.x[k] - x) ** 2 + (road.z[k] - z) ** 2);
-      grid[i * rows + j] = Math.sqrt(best);
-    }
-  }
-  return (x, z) => {
-    const fx = Math.min(columns - 1.001, Math.max(0, (x - AREA.west) / size));
-    const fz = Math.min(rows - 1.001, Math.max(0, (z - AREA.north) / size));
-    const i = Math.floor(fx);
-    const j = Math.floor(fz);
-    const tx = fx - i;
-    const tz = fz - j;
-    const at = (a, b) => grid[(i + a) * rows + j + b];
-    return (at(0, 0) * (1 - tx) + at(1, 0) * tx) * (1 - tz) + (at(0, 1) * (1 - tx) + at(1, 1) * tx) * tz;
-  };
+/** Whether (x, z) is on the map, where the car may go. */
+export function onMap(x, z, margin = 0) {
+  return x > MAP.west + margin && x < MAP.east - margin && z > MAP.north + margin && z < MAP.south - margin;
 }
+
+// ---------------------------------------------------------------- what covers each corner of the land
 
 const PALETTE = Object.fromEntries(
   Object.entries({
-    deep: '#2e4a4c',
-    foam: '#d3d1c6',
-    sand: '#d6c094',
-    rock: '#6f6457',
-    stone: '#b68a62',
-    stoneLight: '#cbac85',
-    stoneDark: '#8f6c52',
-    stoneGrey: '#9a9086',
-    scrub: '#6a6c3d',
-    scrubLight: '#7f7a4a',
-    bush: '#4b5b2f',
-    bushLight: '#5a6a38',
-    bushDark: '#3d4a26',
-    verge: '#8e8a5e',
-  }).map(([name, hex]) => [name, new Color(hex)]),
+    deep: '#2e4a4c', foam: '#d3d1c6', sand: '#d6c094', rock: '#6f6457', stone: '#b68a62', stoneLight: '#cbac85', stoneDark: '#8f6c52', stoneGrey: '#9a9086',
+    scrub: '#6a6c3d', scrubLight: '#7f7a4a', bush: '#4b5b2f', bushLight: '#5a6a38', bushDark: '#3d4a26', verge: '#8e8a5e', lawn: '#5f7a35', lawnDry: '#7d8a45',
+  }).map(([name, hex]) => [name, hexToRgb(hex)]),
 );
 
-/** The colour of one place before its photos come, by its height, steepness and what is near it. up: 1 for flat, 0 for a wall. */
-function paint(colour, x, y, z, up, inland, near, road) {
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  // As three.js would have it: the colour in linear light, from sRGB.
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+}
+
+/** Whether (x, z) is among the town's houses and gardens, from 0 to 1. */
+export function townness(x, z) {
+  const across = Math.max(-275 - 30 - x, x - 12 - 6, -1430 - 30 - z, z - (-1000 + 30));
+  return 1 - smoothstep(-10, 10, across);
+}
+
+/**
+ * For corner i of the land: how much of it is rock, open ground, sand and verge, into cover (four
+ * a corner, adding up to 1), the bed of its rock, its patches and how thick its bush is into vary
+ * (three a corner), and its colour before the photos come into tint (three a corner). up: 1 where
+ * the land is level, 0 for a wall. near: the nearest road within reach, or null.
+ */
+export function dress(land, x, y, z, up, near, cover, vary, tint, i) {
+  const inland = land.shoreX(z) - x;
+  const beach = beachness(z);
+  const town = townness(x, z);
+  const patch = noise(x / 23, z / 23);
+  const kerbs = near?.road.kerbs;
+  const pad = land.pads.some((p) => inside(p, x, z) < 0.6);
+  // Steep ground is bare rock, and so are the odd outcrops on the slopes.
+  let rock = Math.min(1, smoothstep(0.8, 0.55, up) + 0.6 * smoothstep(0.35, 0.75, patch) * smoothstep(0.95, 0.8, up)) * (1 - town);
+  let verge = 0;
+  if (pad) verge = 1;
+  else if (near && near.kind !== BRIDGE && !kerbs) verge = smoothstep(VERGE + 1, VERGE + 0.2, near.edge);
+  verge *= 1 - rock;
+  const sand = (1 - rock - verge) * smoothstep(4.8, 3.6, y) * smoothstep(32 + 50 * beach, 20 + 44 * beach, inland);
+  cover[i * 4] = rock;
+  cover[i * 4 + 1] = Math.max(0, 1 - rock - verge - sand);
+  cover[i * 4 + 2] = sand;
+  cover[i * 4 + 3] = verge;
+
+  vary[i * 3] = fbm(x / 40, z / 40) * 2.4; // where the rock's beds lie
+  vary[i * 3 + 1] = 0.5 + 0.5 * noise(x / 23, z / 23); // patches: weathered rock, lusher scrub
+  // How thick the bush is: open along the road, in clearings and in town, dense on the escarpment.
+  const off = near ? near.edge : 40;
+  const { foot } = escarpment(z);
+  const forest = smoothstep(0, 140, foot - x);
+  const thick = smoothstep(3, 16, off) * Math.min(1, 0.45 + 0.75 * smoothstep(-0.5, 0.4, noise(x / 61 + 3.1, z / 61)) + forest * 0.6);
+  vary[i * 3 + 2] = thick * (1 - town) * (1 - 0.8 * beach * (1 - forest));
+
+  const colour = paint(x, y, z, up, inland, near, town, kerbs);
+  tint[i * 3] = colour[0];
+  tint[i * 3 + 1] = colour[1];
+  tint[i * 3 + 2] = colour[2];
+}
+
+/** The colour of one place before its photos come, by its height, steepness and what is near it. */
+function paint(x, y, z, up, inland, near, town, kerbs) {
   const n = noise(x / 23, z / 23);
   const jitter = 0.94 + 0.12 * hash(Math.round(x * 7), Math.round(z * 7));
-  if (y < -0.7) colour.copy(PALETTE.deep);
-  else if (y < 1.3 && inland < 30) colour.copy(PALETTE.foam);
+  let colour;
+  if (y < -0.7) colour = PALETTE.deep;
+  else if (y < 1.3 && inland < 30) colour = PALETTE.foam;
   else if (up < 0.5) {
     // Sandstone, in bands of slightly different colour.
     const band = Math.sin(y * 0.62 + fbm(x / 40, z / 40) * 2.4);
-    colour.copy(band > 0.45 ? PALETTE.stoneLight : band < -0.5 ? PALETTE.stoneDark : PALETTE.stone);
-    if (n > 0.45) colour.lerp(PALETTE.stoneGrey, 0.6);
-    if (y < 4 && inland < 40) colour.lerp(PALETTE.rock, 0.6);
-  } else if (up < 0.8) colour.copy(n > 0.1 ? PALETTE.scrub : n > -0.3 ? PALETTE.scrubLight : PALETTE.stoneGrey);
-  else if (y < 3.5 && inland < 26) colour.copy(PALETTE.sand);
-  else colour.copy(n > 0.3 ? PALETTE.bushDark : n > -0.2 ? PALETTE.bush : PALETTE.bushLight);
-  if (near && near.kind !== BRIDGE && Math.abs(near.d) < road.half + VERGE + 0.4 && up > 0.8) colour.copy(PALETTE.verge);
-  colour.multiplyScalar(jitter);
+    colour = band > 0.45 ? PALETTE.stoneLight : band < -0.5 ? PALETTE.stoneDark : PALETTE.stone;
+    if (n > 0.45) colour = mix(colour, PALETTE.stoneGrey, 0.6);
+    if (y < 4 && inland < 40) colour = mix(colour, PALETTE.rock, 0.6);
+  } else if (up < 0.8) colour = n > 0.1 ? PALETTE.scrub : n > -0.3 ? PALETTE.scrubLight : PALETTE.stoneGrey;
+  else if (y < 4.6 && inland < 80) colour = PALETTE.sand;
+  else colour = n > 0.3 ? PALETTE.bushDark : n > -0.2 ? PALETTE.bush : PALETTE.bushLight;
+  if (town > 0.01 && up > 0.8) colour = mix(colour, n > 0 ? PALETTE.lawn : PALETTE.lawnDry, town);
+  if (near && near.kind !== BRIDGE && !kerbs && near.edge < VERGE + 0.4 && up > 0.8) colour = PALETTE.verge;
+  return colour.map((c) => c * jitter);
 }
+
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);

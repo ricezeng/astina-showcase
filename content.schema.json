@@ -336,6 +336,17 @@
           "description": "Shorter versions of keys and touch, shown in the drive until you start.",
           "properties": { "keys": { "$ref": "#/definitions/text" }, "touch": { "$ref": "#/definitions/text" } }
         },
+        "places": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The places the map can take you to, by name: see PLACES in src/three/world/network.js. Leave this out and there is no map.",
+          "properties": {
+            "bridge": { "$ref": "#/definitions/text" },
+            "town": { "$ref": "#/definitions/text" },
+            "beach": { "$ref": "#/definitions/text" },
+            "lookout": { "$ref": "#/definitions/text" }
+          }
+        },
         "robot": {
           "type": "object",
           "additionalProperties": false,
@@ -532,7 +543,8 @@
         "manualHow",
         "stalled",
         "withClutch",
-        "withClutchHow"
+        "withClutchHow",
+        "map"
       ],
       "properties": {
         "pauseVideo": { "$ref": "#/definitions/text" },
@@ -588,7 +600,8 @@
         "manualHow": { "$ref": "#/definitions/text" },
         "stalled": { "$ref": "#/definitions/text", "description": "Shown when the engine has stalled" },
         "withClutch": { "$ref": "#/definitions/text" },
-        "withClutchHow": { "$ref": "#/definitions/text" }
+        "withClutchHow": { "$ref": "#/definitions/text" },
+        "map": { "$ref": "#/definitions/text", "description": "The map in the drive" }
       }
     }
   }

@@ -334,7 +334,7 @@ export function createSound(context, bank, { recording, recordedRpm = 3000, engi
 
   function soundTyres(car) {
     const speed = Math.hypot(car.vx, car.vy);
-    const verge = smooth(3.15, 3.7, Math.abs(car.d)) * (car.kind === BRIDGE ? 0 : 1); // wheels off the asphalt
+    const verge = car.verge ?? smooth(3.15, 3.7, Math.abs(car.d)) * (car.kind === BRIDGE ? 0 : 1); // wheels off the asphalt
     const rolling = smooth(0, 3, speed) * Math.min(1.25, (speed / 32) ** 1.15);
     set('road', 0.62 * rolling * (1 - 0.5 * verge), 0.6 + speed / 62, 0.08);
     set('rumble', Math.min(1, speed / 26) * (0.5 + 0.5 * verge), 0.7 + speed / 90, 0.08);
@@ -346,7 +346,8 @@ export function createSound(context, bank, { recording, recordedRpm = 3000, engi
     set('scrub', 0.42 * Math.max(hard, slip) * (1 - verge), 0.85 + speed / 90, 0.05);
     set('squeal', 0.85 * smooth(0.12, 0.75, slip) * (1 - 0.85 * verge), 0.86 + 0.16 * slip + speed / 260, 0.05);
     set('scrape', Math.min(0.9, car.scrape * 0.06), 0.8 + speed / 90, 0.03);
-    set('sea', elsewhere ? 0 : (car.kind === CLIFF || car.kind === BRIDGE ? 1 : 0.12) * 0.5 * (1 - 0.75 * smooth(3, 22, speed)), 1, 0.6);
+    const sea = car.sea === undefined ? (car.kind === CLIFF || car.kind === BRIDGE ? 1 : 0.12) : 0.08 + 0.92 * car.sea; // how near the waves are
+    set('sea', elsewhere ? 0 : sea * 0.5 * (1 - 0.75 * smooth(3, 22, speed)), 1, 0.6);
 
     if (car.knock > 1.2) play('hit', { gain: Math.min(1.1, 0.2 + car.knock * 0.09), rate: 0.9 + 0.2 * Math.random(), echo: 0.5 });
     // Joints in the bridge: first under the front wheels, then under the rear ones.

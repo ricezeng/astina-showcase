@@ -54,7 +54,8 @@ export function createCover() {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 cover; attribute vec3 vary; attribute vec3 tint; varying vec4 vCover; varying vec3 vVary, vTint, vPlace, vFacing;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCover = cover; vVary = vary; vTint = tint; vPlace = (modelMatrix * vec4(position, 1.0)).xyz; vFacing = normalize(mat3(modelMatrix) * normal);');
+      // The land's squares pack the rock's bed at a third of its size, and the colour as its square root: see tile.js.
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCover = cover; vVary = vary * vec3(3.0, 1.0, 1.0); vTint = tint * tint; vPlace = (modelMatrix * vec4(position, 1.0)).xyz; vFacing = normalize(mat3(modelMatrix) * normal);');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',

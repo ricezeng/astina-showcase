@@ -158,7 +158,7 @@ How the engine was built, and how to change it: the engine section of `scripts/m
 
 ## Drive
 
-The car on a made-up stretch of coast road, under `drive` in `content.json`: a cliff road, a long bridge in the style of Sea Cliff Bridge, and a loop back through the bush, 2.1 km in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The shapes of the road, land, bridge and trees, and all the sounds, are made in the browser. The sky and the surfaces of the rock, bush, sand, road and concrete are free photos in `public/media/coast/`, the folder named by `drive.coast`, made by `npm run media`: 2.9 MB on a computer and 0.7 MB on a phone, fetched with the car when Drive is opened. The sun shines from where it is in the photo, turned to stand over the sea. Leave `coast` out and the coast is drawn in plain colours under a plain sky.
+The car on 2.5 × 3 km of made-up coast in the style of the Illawarra, under `drive` in `content.json`: a cliff road and a long bridge in the style of Sea Cliff Bridge, a beach with a gravel car park, a small seaside town of a few streets, a road that zigzags up the escarpment to a lookout, and a forest road along the top, 15 km of road in all. It uses the paint and number plate in `viewer`, so it needs `viewer` too. The shapes of the roads, land, houses, bridge and trees, and all the sounds, are made in the browser. The sky and the surfaces of the rock, bush, sand, road and concrete are free photos in `public/media/coast/`, the folder named by `drive.coast`, made by `npm run media`: 2.9 MB on a computer and 0.7 MB on a phone, fetched with the car when Drive is opened. The sun shines from where it is in the photo, turned to stand over the sea. Leave `coast` out and the coast is drawn in plain colours under a plain sky.
 
 | Setting | Does |
 |---|---|
@@ -166,12 +166,17 @@ The car on a made-up stretch of coast road, under `drive` in `content.json`: a c
 | `eye` | Where the driver's eyes are, for the view from the seat |
 | `keys`, `touch` | How to drive, shown on the page |
 | `hint` | The same in one short line for each, shown in the drive itself. Leave it out to show `keys` and `touch` there too |
+| `places` | The names of the places the map can take the car to: `bridge`, `town`, `beach` and `lookout`. Leave it out for no map |
 | `mods` | What can be fitted: see Mods below. Leave it out for none |
 | `car` | The handling: `mass` in kg, `power` in kW at `powerRpm`, `torque` in Nm at `torqueRpm`, `redline`, the `gears` ratios and the `final` drive ratio. Any left out are the Astina's |
 | `gauges` | The highest marks on the dials on the screen, and where the red starts on the rev counter |
 | `engineSound` | A recording of the engine, or `null` for the made-up sound |
 
-**Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts the car back on the road. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
+**Driving.** Arrow keys or WASD; Space is the handbrake, C changes the camera, M turns the sound on or off, R puts the car back on the nearest road, and N opens the map. Holding the brake at a stop selects reverse. On a phone or tablet, slide a finger sideways on the left half of the screen to steer; the pedals are on the right. In the driver's seat the needles move on the car's own gauges.
+
+**Off the road.** The car can go anywhere that isn't too steep. Grass, dirt and sand grip less than the road, and trees, houses, poles, barriers and fences stop it. It can't climb the cliffs, and driving into the sea puts it back on the nearest road. Only the land round the car is built: in squares, finer near the car and coarser further off, made in the background by up to two workers, so the frame rate holds as it fills in. The trees and bushes are worked out in 128 m squares the same way, and drawn within 270 m and 140 m of the camera. The roads are laid out in `src/three/world/network.js`, the shape of the land is in `land.js` and `escarpment.js`, the squares in `tile.js`, `terrain.js`, `builder.js` and `tile-worker.js`, the trees in `growth.js` and `plants.js`, the houses and poles in `town.js`, and what the car can hit in `obstacles.js`.
+
+**The map.** A small map in the corner turns with the car. Click or tap it, or press N, to see the whole coast, with buttons that take the car to the bridge, the town, the beach or the lookout; Esc closes it. Their names are under `drive.places` in `content.json`, and where they are is `PLACES` in `network.js`. The map is drawn in `src/sections/drive/map.js`.
 
 **Gearbox.** The spanner on the screen, or G, opens a panel with three gearboxes. Automatic shifts by itself. Manual shifts with E and Q, with 1 to 5, or with the + and − buttons; the clutch works by itself. Manual with clutch needs X, or the clutch button, held to change gear and to pull away; let go too soon and the engine stalls. The choice is kept in the browser for the next visit. The engine, clutch and gears are worked out in `drivetrain.js`.
 
@@ -234,7 +239,7 @@ scripts/downloads/      free 360° photos and surfaces, downloaded by npm run me
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
 src/three/              3D code, downloaded only when the 3D car, the engine or Drive is opened
-src/three/world/        the coast road, land, bridge, sea and sky for Drive
+src/three/world/        the coast for Drive: roads, land, town, trees, bridge, sea and sky, built round the car as it goes
 src/lib/                shared helpers
 references/             originals, kept out of git
 ```

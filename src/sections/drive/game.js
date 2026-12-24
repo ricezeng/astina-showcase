@@ -10,8 +10,9 @@ import { createControls } from './controls.js';
 import { createDials } from './dials.js';
 import { createEffects } from './effects.js';
 import { createGarage } from './garage.js';
-import { roadGround, swappable } from './ground.js';
+import { landGround, swappable } from './ground.js';
 import { createHandling } from './handling.js';
+import { createMap } from './map.js';
 import { createRig } from './rig.js';
 import { createBank } from './sound/bank.js';
 import { FIRST, createSound } from './sound/player.js';
@@ -50,6 +51,9 @@ export async function createGame(root, { onProgress }) {
   const coast = data.coast ? loadCoast(data.coast, { phone: PHONE }) : null;
   await new Promise(requestAnimationFrame); // shows the status before the world is built
   const world = createWorld(renderer, { phone: PHONE });
+  // The land round the start is built while the car comes.
+  const begin = world.network.byName.loop.at(START, {});
+  world.view(new Vector3(begin.x - begin.tx * 6, begin.y + 2, begin.z - begin.tz * 6));
   const { car, cabinLight, needles } = await loading;
   await coast?.sky.then(world.photograph, (error) => console.warn('The coast keeps its plain sky.', error));
   // The surfaces come after: they are sent to the graphics card one a frame, then fade in.
@@ -70,7 +74,7 @@ export async function createGame(root, { onProgress }) {
   scene.fog = world.fog;
   scene.environment = world.environment;
 
-  const road = roadGround(world.road, world.edges);
+  const road = landGround(world);
   const ground = swappable(road);
   const handling = createHandling(ground, JSON.parse(data.car || '{}'));
   const { state } = handling;
@@ -120,6 +124,7 @@ export async function createGame(root, { onProgress }) {
     onMute: mute,
     onReset: reset,
     onGarage: () => battle?.place !== 'battle' && garage.open(), // not among the machines
+    onMap: () => battle?.place !== 'battle' && map.toggle(),
     onTransform: transform,
     onWings: () => battle?.fly(),
     onShift: (way) => handling.shift(way),
@@ -133,10 +138,12 @@ export async function createGame(root, { onProgress }) {
   tools.road?.addEventListener('click', () => battle?.leave());
   tools.wings?.addEventListener('click', () => battle?.fly());
 
-  function reset() {
-    handling.reset(state.s);
+  /** Back on the nearest road; or to one of the places on the map. */
+  function reset(where) {
+    handling.reset(typeof where === 'string' ? world.place(where) : undefined);
     settle();
   }
+  const map = createMap(root, world, { onJump: (name) => battle?.place !== 'battle' && reset(name) });
 
   function switchView() {
     view.inside = !view.inside;
@@ -228,6 +235,7 @@ export async function createGame(root, { onProgress }) {
     if (battle?.active) battle.update(seconds, input);
     else {
       drive(seconds, input);
+      if (state.sunk) reset(); // into the sea: back on the road
       world.follow(rig.group.position);
       if (time > AHEAD && data.battle && !building && !navigator.connection?.saveData) build();
     }
@@ -237,7 +245,8 @@ export async function createGame(root, { onProgress }) {
     needles.value.set(dials.needles.rpm, dials.needles.speed);
     if (battle?.shape !== 'robot') rig.light(seconds, camera);
     effects.update(seconds);
-    world.update(time);
+    world.update(time, battle?.place === 'battle' ? null : camera.position);
+    if (battle?.place !== 'battle') map.update(state);
     sound?.update(driving ? state : RESTING, { inside: view.inside, away: battle?.place === 'battle' });
     fightSound?.update(seconds, battle);
     state.knock = 0;
@@ -301,6 +310,9 @@ export async function createGame(root, { onProgress }) {
   handling.reset(START);
   settle();
   resize();
+  // Nothing is shown until the land round the car is there.
+  world.view(camera.position);
+  await world.ready;
   dials.update(state, 1);
   for (const [name, value] of Object.entries(FILM)) film.look[name].value = value;
   await film.prepare(scene, camera);
@@ -339,6 +351,8 @@ export async function createGame(root, { onProgress }) {
       for (const [shape, width, height] of [['wide', 2400, 1350], ['tall', 2400, 3000]]) {
         handling.reset(START);
         settle();
+        world.update(time, camera.position);
+        await world.ready;
         renderer.setPixelRatio(1);
         renderer.setSize(width, height, false);
         film.pixels = Infinity;
@@ -353,6 +367,11 @@ export async function createGame(root, { onProgress }) {
       }
       resize();
       if (running) start();
+    };
+    /** Puts the car at a place to begin (see ground.js), and the camera behind it. */
+    game.put = (where) => {
+      handling.reset(where);
+      settle();
     };
     window.driving = game; // for trying things out in the browser's console
   }

@@ -4,54 +4,27 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { breathe } from './air.js';
 import { SURFACE } from './cover.js';
-import { BRIDGE, BUSH, CLIFF } from './road.js';
+import { BRIDGE, BUSH, CLIFF, FOREST, TOWN } from './network.js';
+import { FOOTPATH, KERB } from './land.js';
 
-// What is built along the road: the bridge with its piers, footpath, barriers and
-// railing, guardrails where the ground falls away, and guide posts in the bush. The concrete
-// is a photo (see pictures.js), laid on from all three sides.
+// What is built along the roads: the bridge with its piers, footpath, barriers and railing,
+// guardrails where the ground falls away, guide posts in the bush, kerbs and footpaths in town,
+// and the fence at the lookout. The concrete is a photo (see pictures.js), laid on from all three
+// sides. The barriers, guardrails and fence stop the car: each goes into the obstacles.
 
 const CONCRETE = { color: '#bdb7ab', roughness: 0.85, flatShading: true };
 const STEEL = { color: '#a9afb4', roughness: 0.45, metalness: 0.55 };
 
-export function createStructures(road, land) {
+/** network: from network.js. land: from land.js. obstacles: see obstacles.js. */
+export function createStructures(network, land, obstacles) {
   const parts = [];
   const surface = { concrete: { value: null }, concreteRelief: { value: null }, textured: { value: 0 } };
   const concrete = cast(CONCRETE, surface);
   const darkConcrete = cast({ ...CONCRETE, color: '#9d978c' }, surface);
+  const kerbConcrete = cast({ ...CONCRETE, color: '#a9a49a', flatShading: false }, surface);
   const steel = breathe(new MeshStandardMaterial(STEEL));
-  const h = road.half;
-
-  for (const [from, to] of spans(road, (i) => road.kind[i] === BRIDGE)) {
-    // The deck: a box girder under the road, wider at the top, with the footpath on the sea side.
-    const deck = sweep(road, from, to, [[h + 3.3, 0.22], [h + 3.3, -0.45], [3.1, -0.62], [2.5, -2.7], [-2.1, -2.7], [-2.6, -0.62], [-h - 0.85, -0.45], [-h - 0.85, 0.12]]);
-    const path = sweep(road, from, to, [[h + 0.55, 0.22], [h + 3.3, 0.22]]);
-    const barrier = sweep(road, from, to, [[h - 0.05, 0], [h + 0.04, 0.26], [h + 0.14, 0.88], [h + 0.36, 0.88], [h + 0.46, 0.26], [h + 0.55, 0.22]]);
-    const parapet = sweep(road, from, to, [[-h - 0.85, 0.1], [-h - 0.85, 1.05], [-h - 0.55, 1.05], [-h - 0.4, 0.3], [-h - 0.05, 0]]);
-    const rails = [1.12, 0.62].map((top) => sweep(road, from, to, [[h + 3.13, top - 0.07], [h + 3.13, top], [h + 3.23, top], [h + 3.23, top - 0.07]], { closed: true }));
-    parts.push(mesh(mergeGeometries([deck, barrier, parapet]), concrete, 'bridge'), mesh(path, darkConcrete, 'footpath'), mesh(mergeGeometries(rails), steel, 'railing'));
-    parts.push(posts(road, from, to, 1.6, h + 3.18, new BoxGeometry(0.05, 0.9, 0.05).translate(0, 0.22 + 0.45, 0), steel, 'balusters'));
-    parts.push(piers(road, land, from, to, concrete), lamps(road, from, to, steel));
-  }
-
-  // Guardrails wherever the ground beside the road drops away, which is all along the cliffs.
-  const p = {};
-  const guarded = { [1]: new Uint8Array(road.count), [-1]: new Uint8Array(road.count) };
-  for (const side of [1, -1]) {
-    const falls = (i) => {
-      if (road.kind[i] === BRIDGE) return false;
-      road.at(i * road.step, p);
-      const d = side * (h + 5);
-      return road.y[i] - land.height(p.x + p.tz * d, p.z - p.tx * d) > (road.kind[i] === CLIFF ? 1.2 : 2.6);
-    };
-    for (const [from, to] of spans(road, falls, 4)) {
-      if (to - from < 16) continue;
-      guarded[side].fill(1, Math.floor(from / road.step), Math.ceil(to / road.step));
-      const d = side * (h + 0.55);
-      const beam = sweep(road, from, to, [[d - 0.04, 0.5], [d - 0.04, 0.82], [d + 0.04, 0.82], [d + 0.04, 0.5]], { closed: true });
-      parts.push(mesh(beam, steel, 'guardrail'), posts(road, from, to, 2, d + side * 0.1, new BoxGeometry(0.1, 0.9, 0.14).translate(0, 0.35, 0), steel, 'guardrail posts'));
-    }
-  }
-  parts.push(guidePosts(road, guarded));
+  for (const road of network.roads) parts.push(...along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel }));
+  parts.push(...lookoutFence(land, obstacles));
 
   /** surfaces: from pictures.js. The photo fades in over a second. */
   function dress(surfaces) {
@@ -64,7 +37,117 @@ export function createStructures(road, land) {
     };
     fade();
   }
-  return { parts: parts.filter(Boolean), edges: edges(road, guarded), dress };
+  return { parts: parts.filter(Boolean), dress };
+}
+
+/** What is built along one road. */
+function along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel }) {
+  const parts = [];
+  const h = road.half;
+  const p = {};
+  /** A barrier for the car along the road from s metres to s metres, d to the side, r thick each side, standing from low to high above the road. */
+  const barrier = (from, to, d, r, low = -0.4, high = 1.1) => {
+    for (let s = from; s < to; s += 2) {
+      road.at(s, p);
+      const [ax, az, ay] = [p.x + p.tz * d, p.z - p.tx * d, p.y];
+      road.at(Math.min(to, s + 2), p);
+      obstacles.segment(ax, az, p.x + p.tz * d, p.z - p.tx * d, r, Math.min(ay, p.y) + low, Math.max(ay, p.y) + high);
+    }
+  };
+
+  for (const [from, to] of spans(road, (i) => road.kind[i] === BRIDGE)) {
+    // The deck: a box girder under the road, wider at the top, with the footpath on the sea side.
+    const deck = sweep(road, from, to, [[h + 3.3, 0.22], [h + 3.3, -0.45], [3.1, -0.62], [2.5, -2.7], [-2.1, -2.7], [-2.6, -0.62], [-h - 0.85, -0.45], [-h - 0.85, 0.12]]);
+    const path = sweep(road, from, to, [[h + 0.55, 0.22], [h + 3.3, 0.22]]);
+    const wall = sweep(road, from, to, [[h - 0.05, 0], [h + 0.04, 0.26], [h + 0.14, 0.88], [h + 0.36, 0.88], [h + 0.46, 0.26], [h + 0.55, 0.22]]);
+    const parapet = sweep(road, from, to, [[-h - 0.85, 0.1], [-h - 0.85, 1.05], [-h - 0.55, 1.05], [-h - 0.4, 0.3], [-h - 0.05, 0], [-h + 0.06, -0.01]]); // its foot under the road's edge
+    const rails = [1.12, 0.62].map((top) => sweep(road, from, to, [[h + 3.13, top - 0.07], [h + 3.13, top], [h + 3.23, top], [h + 3.23, top - 0.07]], { closed: true }));
+    parts.push(mesh(mergeGeometries([deck, wall, parapet]), concrete, 'bridge'), mesh(path, darkConcrete, 'footpath'), mesh(mergeGeometries(rails), steel, 'railing'));
+    parts.push(posts(road, from, to, 1.6, h + 3.18, new BoxGeometry(0.05, 0.9, 0.05).translate(0, 0.22 + 0.45, 0), steel, 'balusters'));
+    parts.push(piers(road, land, from, to, concrete), lamps(road, from, to, steel));
+    barrier(from, to, h + 0.25, 0.17); // the barrier on the left, its face h + 0.08 from the middle
+    barrier(from, to, -h - 0.6, 0.18); // the parapet on the right
+  }
+
+  // Guardrails wherever the ground beside the road drops away, which is all along the cliffs; but
+  // not where another road comes in.
+  const guarded = { [1]: new Uint8Array(road.count), [-1]: new Uint8Array(road.count) };
+  const mouths = new Uint8Array(road.count);
+  for (const other of network.roads) {
+    for (const join of Object.values(other.ends)) {
+      if (join.road !== road) continue;
+      for (let k = -18; k <= 18; k++) {
+        const i = road.closed ? (join.index + k + road.count) % road.count : join.index + k;
+        if (i >= 0 && i < road.count) mouths[i] = 1;
+      }
+    }
+  }
+  for (const side of road.kerbs ? [] : [1, -1]) {
+    const falls = (i) => {
+      if (road.kind[i] === BRIDGE || road.kind[i] === TOWN || mouths[i]) return false;
+      if (!road.closed && (i < 30 || i > road.count - 30) && Object.keys(road.ends).length) return false; // where it meets another road
+      road.at(i * road.step, p);
+      const d = side * (h + 5);
+      return road.y[i] - land.height(p.x + p.tz * d, p.z - p.tx * d) > (road.kind[i] === CLIFF ? 1.2 : 2.6);
+    };
+    for (const [from, to] of spans(road, falls, 4)) {
+      if (to - from < 16) continue;
+      guarded[side].fill(1, Math.floor(from / road.step), Math.ceil(to / road.step));
+      const d = side * (h + 0.55);
+      const beam = sweep(road, from, to, [[d - 0.04, 0.5], [d - 0.04, 0.82], [d + 0.04, 0.82], [d + 0.04, 0.5]], { closed: true });
+      parts.push(mesh(beam, steel, 'guardrail'), posts(road, from, to, 2, d + side * 0.1, new BoxGeometry(0.1, 0.9, 0.14).translate(0, 0.35, 0), steel, 'guardrail posts'));
+      barrier(from, to, d, 0.06, -0.3, 1);
+    }
+  }
+  if (!road.kerbs && road.paint !== 'none') parts.push(guidePosts(road, guarded));
+  if (road.kerbs) parts.push(...kerbs(road, network, kerbConcrete));
+  return parts;
+}
+
+/**
+ * Kerbs and footpaths along both sides of a town street, with gaps where other streets come in:
+ * the kerb's face, its top and the footpath behind it, and a small face down to the lawns.
+ */
+function kerbs(road, network, material) {
+  const h = road.half;
+  const list = [];
+  const parts = [];
+  const p = {};
+  for (const side of [1, -1]) {
+    // Not across another road.
+    const open = (i) => {
+      road.at(i * road.step, p);
+      const d = side * (h + 1.2);
+      const count = network.nearby(p.x + p.tz * d, p.z - p.tx * d, 12, list);
+      for (let k = 0; k < count; k++) if (list[k].road !== road && list[k].edge < 0.4) return false;
+      return true;
+    };
+    const shape = [[h, 0.01], [h, KERB], [h + 0.15, KERB], [h + FOOTPATH, KERB], [h + FOOTPATH, 0]].map(([d, up]) => [d * side, up]);
+    for (const [from, to] of spans(road, open)) {
+      if (to - from < 3) continue;
+      parts.push(sweep(road, from, to, side > 0 ? shape : shape.slice().reverse(), { step: 1 }));
+    }
+  }
+  if (!parts.length) return [];
+  const result = mesh(mergeGeometries(parts), material, `kerbs: ${road.name}`);
+  return [result];
+}
+
+/** A timber post-and-rail fence round the lookout's edge, where the land drops away. */
+function lookoutFence(land, obstacles) {
+  const pad = land.pads.find((p) => p.name === 'lookout');
+  if (!pad) return [];
+  const x = pad.x + pad.half[0] - 0.4;
+  const [z0, z1] = [pad.z - pad.half[1], pad.z + pad.half[1]];
+  const posts = [];
+  const geometry = [];
+  for (let z = z0; z <= z1 + 0.01; z += 2.4) posts.push(new BoxGeometry(0.14, 1.1, 0.14).translate(x, pad.y + 0.55, z).toNonIndexed());
+  for (const high of [0.55, 0.95]) geometry.push(new BoxGeometry(0.08, 0.12, z1 - z0).translate(x, pad.y + high, (z0 + z1) / 2).toNonIndexed());
+  obstacles.segment(x, z0, x, z1, 0.1, pad.y - 1, pad.y + 1.2);
+  const fence = new Mesh(mergeGeometries([...posts, ...geometry]), breathe(new MeshStandardMaterial({ color: '#7a644c', roughness: 0.9 })));
+  fence.name = 'lookout fence';
+  fence.receiveShadow = true;
+  return [fence];
 }
 
 /** Concrete of this colour, with the photo's stains and pits on it once it has come. */
@@ -95,47 +178,6 @@ function cast(settings, surface) {
   };
   material.customProgramCacheKey = () => 'concrete';
   return breathe(material);
-}
-
-/**
- * How far the barriers, or the end of the verge, are from the centre line at s: [left, right]
- * in metres. Each is the side facing the road, at the height of a car's bumper. Where they
- * change, the nearer one is eased in over a few metres, so a car is never pushed sideways.
- */
-function edges(road, guarded) {
-  const h = road.half;
-  const sides = [1, -1].map((side) => {
-    const wall = new Float32Array(road.count);
-    for (let i = 0; i < road.count; i++) {
-      if (road.kind[i] === BRIDGE) wall[i] = side > 0 ? h + 0.08 : h + 0.42;
-      else wall[i] = guarded[side][i] ? h + 0.51 : h + 1;
-    }
-    return ease(wall, 6);
-  });
-  return (s, out = [0, 0]) => {
-    const at = ((s % road.length) + road.length) % road.length / road.step;
-    const i = Math.floor(at) % road.count;
-    const j = (i + 1) % road.count;
-    const t = at - Math.floor(at);
-    out[0] = sides[0][i] + (sides[0][j] - sides[0][i]) * t;
-    out[1] = sides[1][i] + (sides[1][j] - sides[1][i]) * t;
-    return out;
-  };
-}
-
-/** The nearest value within reach samples, then averaged over the same reach: steps become ramps on the near side. */
-function ease(values, reach) {
-  const n = values.length;
-  const near = values.map((_, i) => {
-    let least = Infinity;
-    for (let k = -reach; k <= reach; k++) least = Math.min(least, values[(i + k + n) % n]);
-    return least;
-  });
-  return near.map((_, i) => {
-    let sum = 0;
-    for (let k = -reach; k <= reach; k++) sum += near[(i + k + n) % n];
-    return sum / (2 * reach + 1);
-  });
 }
 
 /** Stretches of road (from, to in metres) where test(sample) is true, grown by extra metres at each end. */
@@ -275,7 +317,7 @@ function guidePosts(road, guarded) {
     for (const side of [1, -1]) {
       const d = side * (road.half + 1.05);
       if (guarded[side][Math.floor(s / road.step)]) continue;
-      if (p.kind !== BUSH && side > 0) continue;
+      if (p.kind !== BUSH && p.kind !== FOREST && side > 0) continue;
       posts.push(frame(p, d, 0));
       reflectors[side > 0 ? 'red' : 'white'].push(frame(p, d, 0.86));
     }

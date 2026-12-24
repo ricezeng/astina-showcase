@@ -59,6 +59,7 @@ export function createHandling(ground, figures = {}) {
     scrape: 0, // how hard the car is rubbing on a barrier, m/s
     knock: 0, // the hardest hit since the last frame, m/s
     s: 0, d: 0, kind: 0, // where on the road
+    verge: 0, sea: 0, surface: 0, sunk: false, // how much the wheels are on loose ground, how near the sea is, what the ground is, and whether the car is in deep water
     grade: 0, bank: 0, // how steep the ground is, forward and to the left
     spinFront: 0, spinRear: 0, // how far the wheels have turned, radians
     kmh: 0,
@@ -67,9 +68,10 @@ export function createHandling(ground, figures = {}) {
   };
   const drivetrain = createDrivetrain(car, state);
 
-  /** Puts the car at its place on the ground nearest to s, facing along it, stopped. */
-  function reset(s = state.s) {
-    ground.start(s, near);
+  /** Puts the car at a place to begin (see ground.js), stopped: by default on the road nearest to where it is. */
+  function reset(where = { x: state.x, z: state.z, heading: state.heading }) {
+    ground.start(where, near);
+    ground.moved?.();
     drivetrain.reset();
     Object.assign(state, {
       x: near.x, y: near.y, z: near.z, heading: near.heading, s: near.s, d: near.d, kind: near.kind,
@@ -81,6 +83,7 @@ export function createHandling(ground, figures = {}) {
   /** Puts it anywhere. */
   function place(at) {
     Object.assign(state, at);
+    ground.moved?.();
     if (ground.at(state.x, state.z, near)) {
       state.y = near.y;
       slope();
@@ -105,7 +108,7 @@ export function createHandling(ground, figures = {}) {
    * handbrake, and for those who want it clutch and boost.
    */
   function step(dt, input) {
-    if (!ground.at(state.x, state.z, near)) return reset(state.s); // lost: should never happen, as the walls keep it in
+    if (!ground.at(state.x, state.z, near, state.y)) return reset(); // lost: should never happen, as the walls keep it in
     slope();
     state.y = near.y;
     const GRIP = near.grip * tyres;

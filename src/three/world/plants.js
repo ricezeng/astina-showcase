@@ -1,50 +1,102 @@
 import {
-  BufferGeometry, Color, CylinderGeometry, DataTexture, DoubleSide, Float32BufferAttribute, InstancedMesh, LinearMipmapLinearFilter, Matrix4, MeshStandardMaterial,
-  Quaternion, RepeatWrapping, RGBAFormat, ShaderChunk, SRGBColorSpace, Vector3,
+  BufferGeometry, Color, CylinderGeometry, DataTexture, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedMesh, LinearMipmapLinearFilter, Matrix4,
+  MeshStandardMaterial, Quaternion, RepeatWrapping, RGBAFormat, ShaderChunk, SRGBColorSpace, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas } from '../textures.js';
 import { breathe } from './air.js';
-import { noise, random } from './noise.js';
+import { CHUNK } from './growth.js';
+import { random } from './noise.js';
 
-// Gum trees and low scrub, thickest near the road, with clearings. None on the cliffs,
-// the beach, or the cuttings and embankments. Their leaves are clusters of drawn leaves on
-// crossed cards, lit as if each crown were round.
+// Gum trees and low scrub, thick on the escarpment and in the forest on top, in clumps with
+// clearings between them on the hills; none on the roads, the cliffs, the beach or in town. Where
+// they grow is worked out by the workers that build the land (see growth.js), a square of the map
+// at a time, for the squares round the camera. Their leaves are clusters of drawn leaves on crossed
+// cards, lit as if each crown were round. Trunks stop the car.
 
-export function createPlants(road, land) {
-  const next = random(9137);
-  const trees = [];
-  const shrubs = [];
-  const p = {};
-  const q = {};
-  const kinds = [
-    { list: trees, from: 6, spread: 210, chance: 0.8, steepest: 0.5 },
-    { list: shrubs, from: 3.4, spread: 120, chance: 0.85, steepest: 0.9 },
-  ];
-  for (let s = 0; s < road.length; s += 2.4) {
-    road.at(s, p);
-    for (const side of [1, -1]) {
-      for (const { list, from, spread, chance, steepest } of kinds) {
-        if (next() > chance) continue;
-        const d = side * (road.half + from + next() ** 1.7 * spread);
-        const along = (next() - 0.5) * 3;
-        const x = p.x + p.tz * d + p.tx * along;
-        const z = p.z - p.tx * d + p.tz * along;
-        if (noise(x / 55, z / 55) < -0.3) continue; // a clearing
-        if (road.nearest(x, z, road.half + from - 0.5, q)) continue; // too close to another part of the road
-        const y = land.height(x, z);
-        if (y < 3.5 || Math.abs(y - land.natural(x, z)) > 0.6) continue;
-        const slope = Math.hypot(land.height(x + 1.5, z) - land.height(x - 1.5, z), land.height(x, z + 1.5) - land.height(x, z - 1.5)) / 3;
-        if (slope < steepest) list.push([x, y, z, next(), next()]);
-      }
-    }
-  }
+const TREES = 270; // metres from the camera within which trees are drawn
+const SHRUBS = 140; // and scrub
+const MOST = { trees: 6000, shrubs: 5000 };
+
+/** builder: see builder.js. obstacles: see obstacles.js; each trunk goes in it. */
+export function createFlora(builder, obstacles) {
+  const group = new Group();
+  group.name = 'plants';
+  const chunks = new Map();
   const leaves = breathe(foliage(leafTexture()));
   const bark = breathe(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
-  return [
-    ...grove(gumTree(random(31)), trees, { bark, leaves, tall: [0.75, 1.35], colours: ['#ffffff', '#e2e6cf', '#d3d9bb', '#ece4d0'], name: 'trees' }),
-    ...grove(shrub(random(47)), shrubs, { bark, leaves, tall: [0.55, 1.5], colours: ['#ffffff', '#d9dec2', '#c4cba8'], name: 'scrub' }),
-  ];
+  const kinds = {
+    trees: grove(gumTree(random(31)), MOST.trees, { bark, leaves, tall: [0.75, 1.35], colours: ['#ffffff', '#e2e6cf', '#d3d9bb', '#ece4d0'], name: 'trees' }),
+    shrubs: grove(shrub(random(47)), MOST.shrubs, { bark, leaves, tall: [0.55, 1.5], colours: ['#ffffff', '#d9dec2', '#c4cba8'], name: 'scrub' }),
+  };
+  for (const kind of Object.values(kinds)) group.add(...kind.meshes);
+  let shown = '';
+  let asked = 0;
+  let settled = false;
+  let settle = null;
+  const ready = new Promise((resolve) => (settle = resolve)).then(() => (settled = true));
+  const eye = { x: 0, z: 0 };
+
+  /** How far the camera is from the square, along the ground. */
+  const away = (cx, cz, eye) => Math.hypot(Math.max(cx * CHUNK - eye.x, 0, eye.x - (cx + 1) * CHUNK), Math.max(cz * CHUNK - eye.z, 0, eye.z - (cz + 1) * CHUNK));
+
+  /** Each frame: at is where the camera is. */
+  function update(at) {
+    eye.x = at.x;
+    eye.z = at.z;
+    const reach = Math.ceil(TREES / CHUNK);
+    const ex = Math.floor(eye.x / CHUNK);
+    const ez = Math.floor(eye.z / CHUNK);
+    const wanted = [];
+    let missing = 0;
+    for (let cx = ex - reach; cx <= ex + reach; cx++) {
+      for (let cz = ez - reach; cz <= ez + reach; cz++) {
+        const far = away(cx, cz, eye);
+        if (far > TREES) continue;
+        const key = `${cx}:${cz}`;
+        let chunk = chunks.get(key);
+        if (!chunk) chunks.set(key, (chunk = { key, cx, cz, plants: null, asked: false }));
+        wanted.push([far, chunk]);
+        if (!chunk.plants) missing++;
+      }
+    }
+    wanted.sort((a, b) => a[0] - b[0]);
+    for (const [, chunk] of wanted) {
+      if (chunk.asked || asked >= 2) continue;
+      chunk.asked = true;
+      asked++;
+      builder.ask({ type: 'plants', cx: chunk.cx, cz: chunk.cz }).then((plants) => {
+        asked--;
+        chunk.plants = plants;
+        const { trees } = plants;
+        for (let i = 0; i < trees.length; i += 5) {
+          const size = 0.75 + 0.6 * trees[i + 3];
+          obstacles.circle(trees[i], trees[i + 2], 0.2 * size + 0.05, trees[i + 1] - 1, trees[i + 1] + 8);
+        }
+        shown = ''; // to be drawn
+        if (!settled) update(eye); // nothing else asks for more until the drive starts
+      });
+    }
+    // What is drawn changes only when a square comes or goes.
+    const near = wanted.filter(([, chunk]) => chunk.plants).map(([far, chunk]) => [far, chunk]);
+    const now = near.map(([far, chunk]) => `${chunk.key}${far < SHRUBS ? '+' : ''}`).join(' ');
+    if (now !== shown) {
+      shown = now;
+      fill(kinds.trees, near.map(([, chunk]) => chunk.plants.trees));
+      fill(kinds.shrubs, near.filter(([far]) => far < SHRUBS).map(([, chunk]) => chunk.plants.shrubs));
+    }
+    if (!missing && !asked) settle();
+  }
+
+  return {
+    group,
+    update,
+    /** Resolves once the plants round the first place the camera was are all there. */
+    ready,
+    get counts() {
+      return { trees: kinds.trees.meshes[0].count, shrubs: kinds.shrubs.meshes[0].count, squares: [...chunks.values()].filter((chunk) => chunk.plants).length };
+    },
+  };
 }
 
 /** A pale, leaning trunk that forks into a few branches, with clusters of leaves round their ends. */
@@ -251,23 +303,43 @@ function coveringMips(data, size) {
   return levels;
 }
 
-/** One kind of plant at each place: its bark and its leaves, each drawn all at once. */
-function grove({ bark, leaves }, places, { bark: barkMaterial, leaves: leafMaterial, tall, colours, name }) {
-  const meshes = [new InstancedMesh(bark, barkMaterial, places.length), new InstancedMesh(leaves, leafMaterial, places.length)];
-  const matrix = new Matrix4();
-  const turn = new Quaternion();
-  const up = new Vector3(0, 1, 0);
-  const tint = colours.map((hex) => new Color(hex));
-  places.forEach(([x, y, z, a, b], i) => {
-    const size = tall[0] + (tall[1] - tall[0]) * a;
-    matrix.compose(new Vector3(x, y - 0.15, z), turn.setFromAxisAngle(up, b * Math.PI * 2), new Vector3(size * (0.85 + 0.3 * b), size, size * (0.85 + 0.3 * a)));
-    for (const mesh of meshes) {
-      mesh.setMatrixAt(i, matrix);
-      mesh.setColorAt(i, tint[Math.floor(((a * 7.31 + b * 3.17) % 1) * tint.length)]);
-    }
-  });
+/** One kind of plant, as many as most: its bark and its leaves, each drawn all at once. */
+function grove({ bark, leaves }, most, { bark: barkMaterial, leaves: leafMaterial, tall, colours, name }) {
+  const meshes = [new InstancedMesh(bark, barkMaterial, most), new InstancedMesh(leaves, leafMaterial, most)];
   meshes[0].name = `${name}: bark`;
   meshes[1].name = `${name}: leaves`;
-  for (const mesh of meshes) mesh.computeBoundingSphere();
-  return meshes;
+  for (const mesh of meshes) {
+    mesh.count = 0;
+    mesh.frustumCulled = false; // they are all round the camera
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  }
+  return { meshes, most, tall, tint: colours.map((hex) => new Color(hex)) };
+}
+
+const matrix = new Matrix4();
+const turn = new Quaternion();
+const up = new Vector3(0, 1, 0);
+const place = new Vector3();
+const scale = new Vector3();
+
+/** Puts one kind of plant at the places in lists: five numbers each (see growth.js). */
+function fill({ meshes, most, tall, tint }, lists) {
+  let n = 0;
+  for (const list of lists) {
+    for (let i = 0; i < list.length && n < most; i += 5, n++) {
+      const [x, y, z, a, b] = [list[i], list[i + 1], list[i + 2], list[i + 3], list[i + 4]];
+      const size = tall[0] + (tall[1] - tall[0]) * a;
+      matrix.compose(place.set(x, y - 0.35, z), turn.setFromAxisAngle(up, b * Math.PI * 2), scale.set(size * (0.85 + 0.3 * b), size, size * (0.85 + 0.3 * a)));
+      const colour = tint[Math.floor(((a * 7.31 + b * 3.17) % 1) * tint.length)];
+      for (const mesh of meshes) {
+        mesh.setMatrixAt(n, matrix);
+        mesh.setColorAt(n, colour);
+      }
+    }
+  }
+  for (const mesh of meshes) {
+    mesh.count = n;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
 }

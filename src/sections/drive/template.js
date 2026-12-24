@@ -78,12 +78,21 @@ export function driveStage({ drive, viewer, labels }, media) {
       <button class="drive-tool drive-tool-wide" type="button" data-tool="road">${icons.road}<span class="drive-tool-label">${labels.backToRoad}</span></button>`}
     </div>
     ${garage(drive, labels)}
+    ${drive.places && map(drive, labels)}
     <button class="stage-close" type="button" aria-label="${labels.close}">${cross}</button>
   </dialog>`;
 }
 
 /** What to press, for a few seconds: with a keyboard, and on a touch screen. */
 const hint = (names, { keys, touch }) => html`<p class="stage-hint ${names}"><span class="hint-keys">${keys}</span><span class="hint-touch">${touch}</span></p>`;
+
+/** The small map in the corner, and the whole map with the places it can take you to. */
+function map({ places }, labels) {
+  return html`<button class="drive-map" type="button" aria-expanded="false" aria-controls="drive-atlas" title="${labels.map}" aria-label="${labels.map}"><canvas></canvas></button>
+    <div class="drive-atlas" id="drive-atlas" role="group" aria-label="${labels.map}" hidden>
+      <div class="atlas-sheet"><canvas></canvas>${Object.entries(places).map(([id, name]) => html`<button class="atlas-place" type="button" data-jump="${id}">${name}</button>`)}</div>
+    </div>`;
+}
 
 /** The panel for the gearbox and the mods. */
 function garage({ mods = [] }, labels) {
