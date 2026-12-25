@@ -452,6 +452,14 @@
     "coast/gravel-relief-phone.webp"
    ],
    "credit": "Rocky Trail by Amal Kumar, Poly Haven, CC0"
+  },
+  "coast/leaves": {
+   "files": [
+    "coast/leaves.webp",
+    "coast/leaves-phone.webp",
+    "coast/leaves.json"
+   ],
+   "credit": "Leaves, fronds and grass from Island Tree 01 and Fern 02 by Rob Tuytel and Rico Cilliers, and Shrub 04 and Grass Bermuda 01 by Rico Cilliers, Poly Haven, CC0"
   }
  }
 }

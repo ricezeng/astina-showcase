@@ -70,6 +70,7 @@ export async function createGame(root, { onProgress }) {
       world.dress(surfaces);
     })
     .catch((error) => console.warn('The coast keeps its plain colours.', error));
+  const leafy = coast?.leaves.then(world.leaves).catch((error) => console.warn('The plants keep their drawn leaves.', error));
 
   const scene = new Scene();
   scene.add(world.group);
@@ -362,7 +363,7 @@ export async function createGame(root, { onProgress }) {
     game.saveStills = async () => {
       const running = Boolean(loop);
       stop();
-      await dressed; // the surfaces, which come after the car,
+      await Promise.all([dressed, leafy]); // the surfaces and leaves, which come after the car,
       await new Promise((done) => setTimeout(done, 1100)); // and fade in over a second
       for (const [shape, width, height] of [['wide', 2400, 1350], ['tall', 2400, 3000]]) {
         handling.reset(START);

@@ -159,6 +159,268 @@
       "credit": "Concrete Floor 02 by Rob Tuytel, Poly Haven, CC0"
     }
   ],
+  "sprites": [
+    {
+      "out": "coast/leaves",
+      "sources": {
+        "broad": {
+          "colour": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_leaves_diff_1k.jpg",
+            "md5": "1356cbb5a5dd1318f9f2a01eddbf03e1"
+          },
+          "alpha": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/island_tree_01/island_tree_01_leaves_alpha_1k.png",
+            "md5": "5ad9fb9a06e70c069bd3d3ba23577375"
+          },
+          "scale": 0.3,
+          "pieces": {
+            "broad": [
+              [
+                17,
+                21,
+                131,
+                502
+              ],
+              [
+                169,
+                21,
+                176,
+                380
+              ],
+              [
+                711,
+                21,
+                124,
+                402
+              ],
+              [
+                370,
+                33,
+                124,
+                337
+              ],
+              [
+                530,
+                51,
+                134,
+                320
+              ],
+              [
+                222,
+                591,
+                141,
+                433
+              ],
+              [
+                433,
+                618,
+                142,
+                406
+              ],
+              [
+                18,
+                645,
+                168,
+                379
+              ]
+            ]
+          }
+        },
+        "small": {
+          "colour": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_04/shrub_04_diff_1k.jpg",
+            "md5": "b2b4682a82f44be10b8d4b4d481a4fe8"
+          },
+          "alpha": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/shrub_04/shrub_04_alpha_1k.png",
+            "md5": "c899653f9884941bdb2ada187809f4c8"
+          },
+          "scale": 0.35,
+          "pieces": {
+            "small": [
+              [
+                543,
+                79,
+                82,
+                314
+              ],
+              [
+                135,
+                103,
+                94,
+                224
+              ],
+              [
+                623,
+                397,
+                85,
+                199
+              ],
+              [
+                443,
+                412,
+                104,
+                231
+              ],
+              [
+                142,
+                427,
+                125,
+                260
+              ],
+              [
+                242,
+                657,
+                93,
+                280
+              ],
+              [
+                565,
+                702,
+                86,
+                199
+              ],
+              [
+                385,
+                717,
+                105,
+                232
+              ],
+              [
+                55,
+                739,
+                94,
+                225
+              ]
+            ]
+          }
+        },
+        "fern": {
+          "colour": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+            "md5": "82c18a6cfd5ae91c37c0e078f591181c"
+          },
+          "alpha": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png",
+            "md5": "1421e5e36946c23a7ddcc907de89025c"
+          },
+          "scale": 0.5,
+          "pieces": {
+            "frond": [
+              [
+                321,
+                25,
+                145,
+                757
+              ],
+              [
+                520,
+                28,
+                154,
+                484
+              ],
+              [
+                731,
+                112,
+                126,
+                805
+              ],
+              [
+                91,
+                114,
+                149,
+                857
+              ],
+              [
+                525,
+                523,
+                119,
+                465
+              ]
+            ]
+          }
+        },
+        "grass": {
+          "colour": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_bermuda_01/grass_bermuda_01_diff_1k.jpg",
+            "md5": "234be9f52cfcd3380c7f782baaa841c3"
+          },
+          "alpha": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/grass_bermuda_01/grass_bermuda_01_alpha_1k.png",
+            "md5": "274285abb11b3b7a0fd277b9923d1074"
+          },
+          "scale": 0.7,
+          "pieces": {
+            "tuft": [
+              [
+                797,
+                331,
+                161,
+                230
+              ],
+              [
+                552,
+                370,
+                181,
+                189
+              ],
+              [
+                287,
+                415,
+                183,
+                135
+              ],
+              [
+                53,
+                430,
+                137,
+                124
+              ]
+            ],
+            "stem": [
+              [
+                365,
+                31,
+                116,
+                288
+              ],
+              [
+                549,
+                34,
+                129,
+                202
+              ],
+              [
+                238,
+                646,
+                156,
+                363
+              ],
+              [
+                715,
+                682,
+                170,
+                332
+              ],
+              [
+                49,
+                699,
+                124,
+                311
+              ],
+              [
+                434,
+                703,
+                195,
+                311
+              ]
+            ]
+          }
+        }
+      },
+      "credit": "Leaves, fronds and grass from Island Tree 01 and Fern 02 by Rob Tuytel and Rico Cilliers, and Shrub 04 and Grass Bermuda 01 by Rico Cilliers, Poly Haven, CC0"
+    }
+  ],
   "videos": [
     {
       "out": "hero/bridge",

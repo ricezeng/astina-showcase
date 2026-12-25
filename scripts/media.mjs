@@ -22,6 +22,7 @@ import ffmpeg from 'ffmpeg-static';
 import sharp from 'sharp';
 import { processSky, processSurface } from './battle.mjs';
 import { processPlace } from './place.mjs';
+import { processSprites } from './plants.mjs';
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,7 +85,7 @@ async function processAll() {
   // Forget entries that were removed from the config.
   if (!only) {
     for (const kind of ['images', 'videos', 'places']) {
-      const wanted = new Set((kind === 'places' ? [...config.places ?? [], ...config.skies ?? [], ...config.surfaces ?? []] : config[kind] ?? []).map((job) => job.out));
+      const wanted = new Set((kind === 'places' ? [...config.places ?? [], ...config.skies ?? [], ...config.surfaces ?? [], ...config.sprites ?? []] : config[kind] ?? []).map((job) => job.out));
       for (const name of Object.keys(manifest[kind])) if (!wanted.has(name)) delete manifest[kind][name];
     }
     await save();
@@ -145,6 +146,8 @@ function allSteps() {
   });
   for (const job of config.skies ?? []) free(job, [{ url: job.download, md5: job.md5 }], 'sky 4', processSky);
   for (const job of config.surfaces ?? []) free(job, [job.colour, job.bumps, job.rough], 'surface 1', processSurface);
+  // The leaves of Drive's plants, cut out and packed on one sheet.
+  for (const job of config.sprites ?? []) free(job, Object.values(job.sources).flatMap((source) => [source.colour, source.alpha]), 'sprites 1', (...files) => processSprites(job, files.slice(0, -1), files.at(-1)));
   return steps;
 }
 

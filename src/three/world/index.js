@@ -6,6 +6,7 @@ import { createCover } from './cover.js';
 import { createLand } from './land.js';
 import { PADS, PLACES } from './network.js';
 import { createObstacles } from './obstacles.js';
+import { WIND } from './foliage.js';
 import { createFlora } from './plants.js';
 import { createReflections } from './reflect.js';
 import { createRoadway } from './roadway.js';
@@ -24,7 +25,7 @@ import { createTown } from './town.js';
 // road and concrete are photos, which come later (see pictures.js): until then it has a plain sky
 // and plain colours.
 
-/** phone: a coarser shadow, and fewer squares of land. */
+/** phone: a coarser shadow, fewer squares of land, and fewer plants, drawn less far. */
 export function createWorld(renderer, { phone = false } = {}) {
   const land = createLand();
   const { network } = land;
@@ -32,7 +33,7 @@ export function createWorld(renderer, { phone = false } = {}) {
   const builder = createBuilder(land);
   const cover = createCover();
   const terrain = createTerrain(cover.material, builder, { split: phone ? 1.05 : 1.3 });
-  const flora = createFlora(builder, obstacles);
+  const flora = createFlora(builder, obstacles, { phone });
   const sea = createSea();
   const built = createStructures(network, land, obstacles);
   const town = createTown(land, obstacles);
@@ -105,6 +106,10 @@ export function createWorld(renderer, { phone = false } = {}) {
       roadway.dress(surfaces);
       built.dress(surfaces);
     },
+    /** The photographed leaves, from loadCoast in pictures.js. */
+    leaves(sheet) {
+      return flora.dress(sheet);
+    },
     /** Starts building what is round the camera at eye. */
     view(eye) {
       terrain.update(eye, 0);
@@ -138,6 +143,7 @@ export function createWorld(renderer, { phone = false } = {}) {
      */
     update(seconds, eye, camera) {
       const since = Math.max(0, seconds - before);
+      WIND.windTime.value = seconds;
       sea.update(seconds);
       cover.update(seconds);
       if (eye) {

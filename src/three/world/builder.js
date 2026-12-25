@@ -1,5 +1,5 @@
 import { buildTile } from './tile.js';
-import { plantsIn } from './growth.js';
+import { grassIn, plantsIn } from './growth.js';
 
 // Builds the squares of the land and the plants on them away from the page, in one or two
 // workers, so that driving stays smooth while the land round the car fills in. Where there are no
@@ -27,7 +27,7 @@ export function createBuilder(land) {
   const waiting = new Map();
   let id = 0;
   let local = Promise.resolve();
-  const page = { tile: ({ x0, z0, size }) => buildTile(land, x0, z0, size), plants: ({ cx, cz }) => plantsIn(land, cx, cz) };
+  const page = { tile: ({ x0, z0, size }) => buildTile(land, x0, z0, size), plants: ({ cx, cz }) => plantsIn(land, cx, cz), grass: ({ cx, cz }) => grassIn(land, cx, cz) };
 
   return {
     /** How many jobs are under way. */
@@ -38,7 +38,7 @@ export function createBuilder(land) {
     get room() {
       return Math.max(1, workers.length) * 2;
     },
-    /** job: { type: 'tile', x0, z0, size } or { type: 'plants', cx, cz }. Resolves with what was built. */
+    /** job: { type: 'tile', x0, z0, size }, or { type: 'plants' or 'grass', cx, cz }. Resolves with what was built. */
     ask(job) {
       const message = { ...job, id: ++id };
       if (!workers.length) {
