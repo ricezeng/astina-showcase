@@ -79,12 +79,13 @@ if (only !== 'parts') {
   jobs.push({ model: cutOpen, raw: 'raw-inside.glb', shading: 'ao-inside.json', files: [['full', 'engine-inside.glb'], ['light', 'engine-inside-light.glb']], keep: (name) => !theirs.has(name) });
 }
 // The engine in pieces is shaded twice: put together, and with every part where it ends up taken
-// apart. The site goes from one to the other as each part comes off.
+// apart, each piece by itself, as it is when the site shows it on its own. The site goes from one
+// to the other as each part comes off.
 if (only === 'parts' || only === 'shapes' || !only) {
   const model = engineInPieces(letters);
   const extras = { hoist: hoist(model), steps: STEPS };
   jobs.push({ model, raw: 'raw-parts.glb', shading: 'ao-parts.json', extras, files: [['full', 'engine-parts.glb'], ['light', 'engine-parts-light.glb']], apart: 'ao-parts-apart.json' });
-  jobs.push({ model, raw: 'raw-parts-apart.glb', shading: 'ao-parts-apart.json', moved: (part) => offsetAt(part.name, Infinity), files: [] });
+  jobs.push({ model, raw: 'raw-parts-apart.glb', shading: 'ao-parts-apart.json', moved: (part) => offsetAt(part.name, Infinity), alone: true, files: [] });
 }
 if (only !== 'inside' && only !== 'parts') {
   // The gearbox and starter are bolted to the block, and cut open, their faces against it show. So
@@ -102,8 +103,8 @@ for (const job of jobs) {
 if (only === 'shapes') process.exit();
 
 // Shaded first, so that the engine in pieces has both its shadings when it is packed
-for (const { raw, shading } of jobs) {
-  await bake(raw, path.join(work, shading));
+for (const { raw, shading, alone } of jobs) {
+  await bake(raw, path.join(work, shading), alone);
   console.log(`${shading}: ${time()}`);
 }
 for (const { raw, shading, files, keep, borrow, apart } of jobs) {
@@ -151,8 +152,8 @@ function check(model) {
   console.log(`checked, ${time()}`);
 }
 
-/** Works out the soft shading in a hidden Chrome window: see bake.js. */
-async function bake(model, output) {
+/** Works out the soft shading in a hidden Chrome window: see bake.js. alone: each piece by itself. */
+async function bake(model, output, alone = false) {
   const three = path.resolve(here, '../../../node_modules/three');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary' };
   const profile = await mkdtemp(path.join(tmpdir(), 'engine-bake-'));
@@ -173,7 +174,7 @@ async function bake(model, output) {
       });
       server.listen(0, '127.0.0.1', () => {
         const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-        browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--enable-gpu', '--ignore-gpu-blocklist', `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' });
+        browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--enable-gpu', '--ignore-gpu-blocklist', `http://127.0.0.1:${server.address().port}/${alone ? '?alone' : ''}`], { stdio: 'ignore' });
         browser.on('error', reject);
         browser.on('exit', () => reject(new Error('Chrome closed before the shading was done.')));
       });

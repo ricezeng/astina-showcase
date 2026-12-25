@@ -217,7 +217,11 @@
             "together": { "type": "string", "description": "Puts it back together, on its stand" },
             "back": { "type": "string", "description": "Taken apart: puts the last step's parts back" },
             "next": { "type": "string", "description": "Taken apart: the next step" },
-            "all": { "type": "string", "description": "Taken apart: every step at once" }
+            "all": { "type": "string", "description": "Taken apart: every step at once" },
+            "parts": { "type": "string", "description": "Taken apart: opens the list of its parts, by system" },
+            "whole": { "type": "string", "description": "From a part on its own, back to the engine taken apart" },
+            "previousPart": { "type": "string", "description": "A part on its own: the one before it in the list" },
+            "nextPart": { "type": "string", "description": "A part on its own: the one after it in the list" }
           }
         },
         "poster": {
@@ -247,7 +251,7 @@
           "type": "object",
           "additionalProperties": false,
           "description": "The engine taken apart, a step at a time in the order of the workshop manual, or all at once. Its model, the whole engine in pieces made by scripts/model/engine, is only downloaded when someone asks to take it apart.",
-          "required": ["model", "alt", "hint", "ready", "count", "steps", "parts"],
+          "required": ["model", "alt", "hint", "ready", "count", "list", "alone", "aloneAlt", "systems", "steps", "parts"],
           "properties": {
             "model": { "$ref": "#/properties/viewer/properties/model" },
             "phoneModel": { "$ref": "#/properties/viewer/properties/phoneModel" },
@@ -255,6 +259,22 @@
             "hint": { "type": "string", "description": "How to find out what a part is, shown until the engine is touched" },
             "ready": { "type": "string", "description": "Shown in place of a step when it is off its stand but still whole" },
             "count": { "type": "string", "pattern": "\\{step\\}.*\\{steps\\}", "description": "Which step it is: {step} and {steps} are filled in" },
+            "list": { "type": "string", "description": "The heading of the list of its parts, by system" },
+            "alone": { "type": "string", "description": "How to look at a part on its own, shown until it is touched" },
+            "aloneAlt": { "type": "string", "pattern": "\\{part\\}", "description": "What a part on its own is, for people who can't see it: {part} is filled in" },
+            "systems": {
+              "type": "array",
+              "description": "Its parts by system, for the list: every part's id once, in the order to show them",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title", "parts"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "parts": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                }
+              }
+            },
             "steps": {
               "type": "array",
               "description": "One for each step in the model, in order",

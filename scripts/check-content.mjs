@@ -113,8 +113,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
 }
 
-/** The engine taken apart: a step and a card for each in its model, and no card for a piece that isn't in it. */
+/** The engine taken apart: a step and a card for each in its model, no card for a piece that isn't in it, and each part once in the list by system. */
 function checkApart(apart, problems) {
+  // The list by system has every part once, and nothing else
+  const listed = apart.systems.flatMap((system) => system.parts);
+  const ids = new Set(apart.parts.map((part) => part.id));
+  for (const id of new Set(listed)) {
+    const times = listed.filter((other) => other === id).length;
+    if (!ids.has(id)) problems.push(`engine.apart.systems: "${id}" isn't one of the parts.`);
+    else if (times > 1) problems.push(`engine.apart.systems: "${id}" is listed ${times} times.`);
+  }
+  for (const id of ids) if (!listed.includes(id)) problems.push(`engine.apart.systems: the part "${id}" isn't in any system.`);
   for (const file of [apart.model, apart.phoneModel].filter(Boolean)) {
     const model = path.join(root, 'public', file);
     if (!existsSync(model)) continue; // said already

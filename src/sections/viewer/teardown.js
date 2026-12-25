@@ -1,4 +1,4 @@
-import { AdditiveBlending, Box3, BufferAttribute, DynamicDrawUsage, MathUtils, Mesh, MeshBasicMaterial, Raycaster, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, DynamicDrawUsage, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector2, Vector3 } from 'three';
 
 // The engine taken apart, in the order of the workshop manual: a step at a time, or all of it at
 // once. Its model is the whole engine in pieces (scripts/model/engine/parts/pieces.mjs), downloaded
@@ -7,14 +7,17 @@ import { AdditiveBlending, Box3, BufferAttribute, DynamicDrawUsage, MathUtils, M
 // crane, so that what comes off underneath has room. Each part's soft shading was worked out twice,
 // with the engine whole and with every part where it ends up, and it goes from one to the other as
 // the part comes off. The pieces of each step are named on the picture; a tap on one opens its card.
+// Any piece can also be shown on its own, everything else hidden, to turn round and look at closely.
 
 const STEP = 2.6; // seconds for a step, one at a time
 const QUICK = 0.45; // seconds for each step, going through several
 const BACK = 0.22; // seconds for each step, putting it all back together
 const LIFT = 1.3; // seconds to lift it off the stand, or to put it back down
 const smooth = (x) => x * x * (3 - 2 * x); // as in pieces.mjs, so that nothing goes through anything else on the way
-// What the names of the pieces keep clear of: the buttons, which step it is, and an open card.
-const CLEAR = '.engine-controls > *, .apart-steps > *, .stage-close, .stage-card:not([hidden])';
+// What the names of the pieces keep clear of: the buttons, which step it is, an open card and the list of parts.
+const CLEAR = '.engine-controls > *, .apart-steps > *, .stage-close, .stage-card:not([hidden]), .apart-list:not([hidden])';
+// The way the engine is seen from at first: from the timing belt's end, the front and above.
+const FIRST = new Vector3(-0.55, 0.45, 0.7).normalize();
 
 /**
  * model: the engine in pieces from loadCar(), on the stage. Its parts have userData.piece (the id of
@@ -27,7 +30,7 @@ const CLEAR = '.engine-controls > *, .apart-steps > *, .stage-close, .stage-card
 export function createTeardown(model, { root, scene, still = false, onStep = null, onSettle = null }) {
   const { hoist = 0, steps = 0 } = model.userData;
   const parts = model.children.map(adopt);
-  const panel = root.querySelector('.apart-steps');
+  const panel = root.querySelector('.apart-steps[data-for="apart"]');
   const titles = JSON.parse(panel.dataset.titles);
   const [back, next, all] = ['back', 'next', 'all'].map((name) => panel.querySelector(`[data-step="${name}"]`));
   const count = panel.querySelector('.apart-count');
@@ -43,6 +46,9 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
   let everything = false; // all of it taken apart at once: every piece is named
   let chosen = null; // the piece whose card is open
   let lit = []; // its glow: [copy, mesh]
+  let lone = null; // the piece shown on its own
+  const things = new Map(); // the separate things each piece shown on its own is made of: see thingsOf
+  const middle = parts.reduce((box, part) => box.union(part.box.clone().translate(part.rest)), new Box3()).getCenter(new Vector3()); // of the engine, put together
   pose();
 
   /** What a part needs to move, be shaded and be found: its place, its moves and its box. */
@@ -285,6 +291,113 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
     return box.applyMatrix4(model.parent?.matrixWorld ?? model.matrixWorld);
   }
 
+  /**
+   * Shows one piece on its own and hides everything else, or with null, all of them again. Whatever
+   * was still moving is put where it was going first. On its own, a piece is shaded as it is when it
+   * has come right off, without the parts round it.
+   */
+  function alone(piece) {
+    if (shown !== goal) {
+      shown = goal;
+      pose();
+    }
+    lone = piece;
+    choose(null);
+    for (const part of parts) {
+      const mine = part.piece === piece;
+      part.node.visible = !piece || mine;
+      shade(part, mine ? 1 : apartness(part));
+    }
+  }
+
+  /**
+   * How to look at a piece on its own: the boxes round its parts, where they are, and round each of
+   * the separate things it is made of, and which way to look from. That is square on to its broadest
+   * side, turned towards the way the engine is seen from at first, so that it shows its depth: from
+   * the end of the engine and the side of it it is on, and from above.
+   */
+  function look(piece) {
+    const own = parts.filter((part) => part.piece === piece);
+    const boxes = own.map((part) => part.box.clone().translate(part.node.position).applyMatrix4(model.matrixWorld));
+    const separate = thingsOf(piece).map(({ part, box }) => box.clone().translate(part.node.position).applyMatrix4(model.matrixWorld));
+    const sits = own.reduce((box, part) => box.union(part.box.clone().translate(part.rest)), new Box3()); // in the engine, put together
+    const size = sits.getSize(new Vector3());
+    const off = sits.getCenter(new Vector3()).sub(middle);
+    const side = new Vector3(Math.abs(off.x) > 0.03 ? Math.sign(off.x) : -1, 1, Math.abs(off.z) > 0.03 ? Math.sign(off.z) : 1);
+    const square = new Vector3(1 / Math.max(size.x, 0.03), 1 / Math.max(size.y, 0.03), 1 / Math.max(size.z, 0.03)).normalize().multiply(side);
+    const first = FIRST.clone().multiply(new Vector3(-side.x, 1, side.z));
+    const way = square.addScaledVector(first, 0.9).normalize();
+    const up = MathUtils.clamp(way.y, 0.32, 0.6);
+    const flat = Math.hypot(way.x, way.z) || 1;
+    way.set((way.x / flat) * Math.sqrt(1 - up * up), up, (way.z / flat) * Math.sqrt(1 - up * up));
+    return { boxes, things: separate, way: way.transformDirection(model.parent?.matrixWorld ?? model.matrixWorld) };
+  }
+
+  /**
+   * The separate things a piece is made of, such as its sixteen valves, each with the part it is in
+   * and a box round it, as for the part's box. The bits of a thing that touch, such as a keeper's
+   * two halves, count as one. Worked out the first time the piece is shown on its own at a step.
+   */
+  function thingsOf(piece) {
+    const key = `${piece} ${goal}`; // the bits of a part can come apart in a step, as a rod and its cap do
+    if (things.has(key)) return things.get(key);
+    const found = [];
+    const back = model.matrixWorld.clone().invert();
+    const into = new Matrix4();
+    for (const part of parts) {
+      if (part.piece !== piece) continue;
+      for (const mesh of part.meshes) {
+        into.multiplyMatrices(back, mesh.matrixWorld);
+        for (const box of clusters(mesh.geometry, into)) found.push({ part, box: box.translate(spot.copy(part.node.position).negate()) });
+      }
+    }
+    // Boxes that touch are one thing
+    const owner = found.map((_, i) => i);
+    const root = (i) => (owner[i] === i ? i : (owner[i] = root(owner[i])));
+    const grown = found.map(({ part, box }) => box.clone().translate(part.node.position).expandByScalar(0.001));
+    for (let i = 0; i < found.length; i++) for (let j = i + 1; j < found.length; j++) if (grown[i].intersectsBox(grown[j])) owner[root(j)] = root(i);
+    const joined = new Map();
+    found.forEach(({ part, box }, i) => {
+      const at = root(i);
+      const { part: first } = found[at]; // the thing's box goes round where that part is
+      const placed = box.clone().translate(part.node.position).translate(spot.copy(first.node.position).negate());
+      if (joined.has(at)) joined.get(at).box.union(placed);
+      else joined.set(at, { part: first, box: placed });
+    });
+    things.set(key, [...joined.values()]);
+    return things.get(key);
+  }
+
+  /**
+   * The boxes round the bits of a mesh that hang together, through the corners of their triangles,
+   * in the model, with the matrix given. A large mesh counts as one.
+   */
+  function clusters(geometry, matrix) {
+    const { position } = geometry.attributes;
+    const { index } = geometry;
+    if (!index || position.count > 60000) return [new Box3().setFromBufferAttribute(position).applyMatrix4(matrix)];
+    const owner = new Int32Array(position.count).map((_, i) => i);
+    const root = (i) => {
+      while (owner[i] !== i) i = owner[i] = owner[owner[i]];
+      return i;
+    };
+    for (let k = 0; k < index.count; k += 3) {
+      const a = root(index.getX(k));
+      for (const corner of [index.getX(k + 1), index.getX(k + 2)]) {
+        const b = root(corner);
+        if (a !== b) owner[b] = a;
+      }
+    }
+    const boxes = new Map();
+    const point = new Vector3();
+    for (let i = 0; i < position.count; i++) {
+      const at = root(i);
+      if (!boxes.has(at)) boxes.set(at, new Box3());
+      boxes.get(at).expandByPoint(point.fromBufferAttribute(position, i).applyMatrix4(matrix));
+    }
+    return [...boxes.values()];
+  }
+
   /** Where a piece is, to turn to: the middle of the box round its parts. */
   function placeOf(piece) {
     const box = new Box3();
@@ -307,6 +420,8 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
     reach,
     placeOf,
     placeLabels,
+    alone,
+    look,
     /** Back on its stand at once, as when the stage is closed. */
     reset() {
       go(-1, { quietly: true });
@@ -325,6 +440,9 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
     },
     get chosen() {
       return chosen;
+    },
+    get lone() {
+      return lone;
     },
     parts,
   };

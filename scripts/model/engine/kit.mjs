@@ -116,8 +116,18 @@ export function creased(geometry, angle = 35) {
 
 // ---- Ready-made pieces. Each is made along +y unless it says otherwise.
 
-/** Turned round the y axis: points are [radius, height]. */
+/**
+ * Turned round the y axis: points are [radius, height], going round anticlockwise: outwards along the
+ * bottom, up the outside, inwards along the top. Listed the other way, the part would be inside out,
+ * drawn from within and shaded black, so the build stops.
+ */
 export function lathe(profile, segments = 48) {
+  let area = 0;
+  profile.forEach(([r0, y0], i) => {
+    const [r1, y1] = profile[(i + 1) % profile.length];
+    area += r0 * y1 - r1 * y0;
+  });
+  if (area < -1e-9) throw new Error(`lathe: this outline goes round clockwise, which would turn the part inside out. List its points the other way round: ${JSON.stringify(profile)}`);
   return creased(new LatheGeometry(profile.map(([r, y]) => new Vector2(Math.max(r, 1e-5), y)), segments), 40);
 }
 

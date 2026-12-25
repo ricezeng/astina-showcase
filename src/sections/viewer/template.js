@@ -39,10 +39,11 @@ export function stage({ viewer, interior, labels }, media) {
 
 /**
  * The live 3D engine on its stand, with buttons to run it, to cut it open, if it has an inside, and
- * to take it apart, if it has a model in pieces. The camera may come closer to it than to the car, and stays nearer.
+ * to take it apart, if it has a model in pieces. Taken apart, the list of its parts shows any part
+ * on its own. The camera may come closer to it than to the car, and stays nearer.
  */
 export function engineStage({ engine, labels }, media) {
-  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all } = engine.controls;
+  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all, parts, whole, previousPart, nextPart } = engine.controls;
   const cutaway = engine.inside;
   const pieces = engine.apart;
   const controls = html`<div class="engine-controls">
@@ -52,27 +53,37 @@ export function engineStage({ engine, labels }, media) {
       <button class="engine-button" type="button" data-for="inside" data-go="outside">${outside}</button>`}
     ${pieces && html`<button class="engine-button" type="button" data-for="outside" data-go="apart">${takeApart}</button>
       ${cutaway && html`<button class="engine-button" type="button" data-for="inside" data-go="apart">${takeApart}</button>`}
-      <button class="engine-button" type="button" data-for="apart" data-go="outside">${together}</button>`}
+      <button class="engine-button" type="button" data-for="apart" data-go="outside">${together}</button>
+      <button class="engine-button" type="button" data-for="part" data-go="apart">${whole}</button>
+      ${['apart', 'part'].map((mode) => html`<button class="engine-button" type="button" data-for="${mode}" data-list aria-expanded="false" aria-controls="engine-list">${parts}</button>`)}`}
     ${cutaway && html`<p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
   </div>
-  ${pieces && teardown(pieces, { back, next, all }, labels)}`;
+  ${pieces && teardown(pieces, { back, next, all, previousPart, nextPart }, labels)}`;
   const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"`;
-  const parted = pieces && html`data-apart-model="./${pieces.model}" data-apart-phone-model="${pieces.phoneModel && `./${pieces.phoneModel}`}" data-alt-apart="${pieces.alt}"`;
+  const parted = pieces && html`data-apart-model="./${pieces.model}" data-apart-phone-model="${pieces.phoneModel && `./${pieces.phoneModel}`}" data-alt-apart="${pieces.alt}" data-alt-part="${pieces.aloneAlt}"`;
   return dialog(engine, { name: 'engine', interior: cutaway, apart: pieces, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened} ${parted}`, controls, labels, media });
 }
 
 /**
  * The engine taken apart: the names of the pieces on the picture, the buttons to go a step on or
  * back or to take all of it apart, which step it is, and a card for each piece. See teardown.js.
+ * Then the list of its parts by system, and for a part on its own, the buttons to go to the one
+ * before or after it in the list, with its name and its system between them.
  */
-function teardown(apart, { back, next, all }, labels) {
+function teardown(apart, { back, next, all, previousPart, nextPart }, labels) {
   const titles = JSON.stringify(apart.steps.map((step) => step.title));
+  const named = new Map(apart.parts.map((part) => [part.id, part.title]));
   return html`<div class="apart-labels" data-for="apart">${apart.parts.map((part) => html`<button class="apart-label" type="button" data-piece="${part.id}" hidden><span>${part.title}</span></button>`)}</div>
     <div class="apart-steps" data-for="apart" data-titles="${titles}" data-count="${apart.count}" data-ready="${apart.ready}">
       <button class="apart-button" type="button" data-step="back" aria-label="${back}" disabled>${arrow('m14.5 6-6 6 6 6')}</button>
       <p class="apart-step" aria-live="polite"><span class="apart-count"></span> <span class="apart-title">${apart.ready}</span></p>
       <button class="apart-button" type="button" data-step="next" aria-label="${next}">${arrow('m9.5 6 6 6-6 6')}</button>
       <button class="apart-button apart-all" type="button" data-step="all">${all}</button>
+    </div>
+    <div class="apart-steps" data-for="part">
+      <button class="apart-button" type="button" data-alone-step="-1" aria-label="${previousPart}">${arrow('m14.5 6-6 6 6 6')}</button>
+      <p class="apart-step" aria-live="polite"><span class="apart-count"></span> <span class="apart-title"></span></p>
+      <button class="apart-button" type="button" data-alone-step="1" aria-label="${nextPart}">${arrow('m9.5 6 6 6-6 6')}</button>
     </div>
     ${apart.parts.map((part) => html`<article class="stage-card" data-piece-card="${part.id}" tabindex="-1" hidden>
       <div class="card-text">
@@ -81,7 +92,14 @@ function teardown(apart, { back, next, all }, labels) {
         ${part.specs && html`<dl>${part.specs.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>`}
       </div>
       <button class="card-close" type="button" aria-label="${labels.close}">${cross}</button>
-    </article>`)}`;
+    </article>`)}
+    <div class="apart-list" id="engine-list" role="region" aria-labelledby="engine-list-title" tabindex="-1" hidden>
+      <div class="apart-list-head"><h3 id="engine-list-title">${apart.list}</h3><button class="list-close" type="button" aria-label="${labels.close}">${cross}</button></div>
+      ${apart.systems.map((system) => html`<div class="apart-system">
+        <h4>${system.title}</h4>
+        <ul>${system.parts.map((id) => html`<li><button class="apart-chip" type="button" data-alone="${id}">${named.get(id)}</button></li>`)}</ul>
+      </div>`)}
+    </div>`;
 }
 
 const arrow = (path) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`;
@@ -109,7 +127,8 @@ function dialog(thing, { name, interior = null, apart = null, look, controls = '
     <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
     <p class="stage-hint" data-for="outside">${labels.hint}</p>
     ${interior && html`<p class="stage-hint" data-for="inside">${interior.hint ?? labels.lookHint}</p>`}
-    ${apart && html`<p class="stage-hint" data-for="apart">${apart.hint}</p>`}
+    ${apart && html`<p class="stage-hint" data-for="apart">${apart.hint}</p>
+      <p class="stage-hint" data-for="part">${apart.alone}</p>`}
     <div class="stage-cards">${[...outside, ...seat].map((spot, i) => card(spot, i, labels, media))}</div>
     ${parts(outside, 'outside', 0)}
     ${interior && parts(seat, 'inside', outside.length)}

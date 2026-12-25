@@ -108,10 +108,11 @@
 
 /* ---------------------------------------------------------------- live stage */
 
-/* The stage shows the car from outside or from the driver's seat, or the engine whole, cut open or taken apart, each with its own parts */
+/* The stage shows the car from outside or from the driver's seat, or the engine whole, cut open, taken apart or one part of it on its own, each with its own parts */
 .viewer-stage:not([data-mode='outside']) [data-for='outside'],
 .viewer-stage:not([data-mode='inside']) [data-for='inside'],
-.viewer-stage:not([data-mode='apart']) [data-for='apart'] {
+.viewer-stage:not([data-mode='apart']) [data-for='apart'],
+.viewer-stage:not([data-mode='part']) [data-for='part'] {
   display: none;
 }
 
@@ -342,6 +343,7 @@
 }
 
 .card-close,
+.list-close,
 .stage-close {
   position: absolute;
   top: 0;
@@ -361,6 +363,7 @@
 }
 
 .card-close:hover,
+.list-close:hover,
 .stage-close:hover {
   background: var(--line);
 }
@@ -444,7 +447,9 @@
 
 /* Taken apart, it can't be started */
 [data-mode='apart'] [data-engine='start'],
-[data-mode='apart'] [data-engine='rev'] {
+[data-mode='apart'] [data-engine='rev'],
+[data-mode='part'] [data-engine='start'],
+[data-mode='part'] [data-engine='rev'] {
   display: none;
 }
 
@@ -580,6 +585,80 @@
   font-weight: 600;
 }
 
+/* Taken apart: the list of its parts by system, up from the bottom, or beside the engine where there is room */
+.apart-list {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: min(72svh, 100% - 4.5rem);
+  padding: 0 var(--edge) calc(1.25rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--background) 95%, transparent);
+  outline: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: rise 0.5s var(--ease) both;
+}
+
+.apart-list-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 1.125rem 3rem 0.25rem 0;
+  background: color-mix(in srgb, var(--background) 95%, transparent);
+}
+
+.apart-list-head h3 {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* Open, the list takes the hint's place */
+.viewer-stage:has(.apart-list:not([hidden])) .stage-hint {
+  opacity: 0;
+}
+
+.list-close {
+  margin: 0.5rem -0.5rem 0 0;
+}
+
+.apart-list h4 {
+  margin: 1rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.apart-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+.apart-chip {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.apart-chip:hover,
+.apart-chip[aria-current='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--background);
+}
+
 /* Waiting for its sound the first time, and turning over on the starter */
 [data-engine='getting ready'] [data-engine='start'],
 [data-engine='cranking'] [data-engine='start'] {
@@ -649,6 +728,18 @@
     padding-top: 1rem;
   }
 
+  .apart-list {
+    top: calc(4rem + env(safe-area-inset-top));
+    right: auto;
+    bottom: 0.75rem;
+    left: calc(0.75rem + env(safe-area-inset-left));
+    width: 21.5rem;
+    max-height: none;
+    padding-bottom: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
   /* Low screens have the parts in their lower half: the hint goes up between the buttons */
   .stage-hint {
     top: calc(0.9rem + env(safe-area-inset-top));
@@ -679,6 +770,26 @@
   .stage-card dl {
     display: block;
     margin-top: 0.875rem;
+  }
+
+  .apart-list {
+    top: calc(4.5rem + env(safe-area-inset-top));
+    right: auto;
+    bottom: 6rem;
+    left: clamp(1rem, 3vw, 3rem);
+    width: 23rem;
+    max-height: none;
+    padding: 0 1.5rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  .apart-list-head {
+    padding-top: 1.25rem;
+  }
+
+  .list-close {
+    margin-right: -1rem;
   }
 
   .stage-card dl div {

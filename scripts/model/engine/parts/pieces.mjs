@@ -359,7 +359,8 @@ function clutch(disc, plate) {
   }
   const x1 = x + 0.0085;
   plate.add('steeldark', lathe([[0.065, 0], [0.104, 0], [0.104, 0.004], [0.065, 0.004], [0.065, 0]], 96), aim([x1, 0, 0], [1, 0, 0])); // the pressure plate
-  plate.add('zinc', lathe([[0.112, 0.004], [0.118, 0.004], [0.118, 0.006], [0.113, 0.008], [0.11, 0.024], [0.1, 0.03], [0.045, 0.031], [0.045, 0.0335], [0.1, 0.0325], [0.114, 0.026], [0.116, 0.009], [0.12, 0.007], [0.12, 0.004]], 96), aim([x1, 0, 0], [1, 0, 0])); // its cover
+  // its cover: the flange bolted to the flywheel, the side, and the face with the fingers through the middle
+  plate.add('zinc', lathe([[0.1125, 0.004], [0.12, 0.004], [0.12, 0.007], [0.116, 0.009], [0.114, 0.026], [0.1, 0.0325], [0.045, 0.0335], [0.045, 0.031], [0.1, 0.03], [0.11, 0.024], [0.1125, 0.008], [0.1125, 0.004]], 96), aim([x1, 0, 0], [1, 0, 0]));
   for (let k = 0; k < 18; k++) {
     const a = (k / 18) * Math.PI * 2;
     plate.add('steel', roundBox(0.009, 0.0015, 0.05, 0.0005).translate(0, 0, 0.045).applyMatrix4(aim([x1 + 0.026, 0, 0], [1, 0, 0], a)));

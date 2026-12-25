@@ -165,7 +165,7 @@
     "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Start it up and rev it, turn it around, zoom in close, or tap a part.",
     "model": "models/engine.glb",
     "phoneModel": "models/engine-light.glb",
-    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back", "back": "Step back", "next": "Next step", "all": "All of it" },
+    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back", "back": "Step back", "next": "Next step", "all": "All of it", "parts": "Parts", "whole": "Back to the engine", "previousPart": "Previous part", "nextPart": "Next part" },
     "poster": "viewer/engine",
     "alt": "3D model of the Astina's 1.8-litre engine and gearbox on a stand, seen from the front above the timing belt end",
     "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
@@ -303,6 +303,19 @@
       "hint": "Tap a part to see what it is. Drag to turn, pinch or scroll to zoom.",
       "ready": "Lifted off its stand, in one piece",
       "count": "Step {step} of {steps}",
+      "list": "The parts, by system",
+      "alone": "Drag to turn it round. Pinch or scroll to zoom in where you point.",
+      "aloneAlt": "3D model of one part of the engine on its own: {part}",
+      "systems": [
+        { "title": "Block, crankshaft and pistons", "parts": ["block", "crankshaft", "mainCaps", "bearings", "pistons", "rings", "pins", "rods"] },
+        { "title": "Head, camshafts and valves", "parts": ["head", "headGasket", "headBolts", "camshafts", "camCaps", "tappets", "valves", "springs", "seats", "retainers", "keepers", "seals", "camCover"] },
+        { "title": "Timing belt", "parts": ["timingBelt", "sprockets", "tensioner", "timingCovers"] },
+        { "title": "Intake, fuel and exhaust", "parts": ["intake", "fuelRail", "exhaust", "heatShield", "gaskets"] },
+        { "title": "Ignition", "parts": ["distributor", "leads", "plugs"] },
+        { "title": "Oil", "parts": ["oilPump", "oilStrainer", "oilFilter", "sump"] },
+        { "title": "Belts, and what they drive", "parts": ["crankPulley", "driveBelts", "alternator", "waterPump", "steeringPump", "compressor"] },
+        { "title": "Flywheel, clutch and gearbox", "parts": ["flywheel", "clutch", "gearbox", "starter"] }
+      ],
       "steps": [
         { "title": "Drive belts, and what they drive" },
         { "title": "Intake manifold and fuel rail" },

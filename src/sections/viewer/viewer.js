@@ -1,8 +1,9 @@
 import { calm } from '../../lib/motion.js';
 
 // Opens a 3D stage, outside the car or in the driver's seat, or round the engine, whole, cut open
-// or taken apart, and its info cards. Three.js, the model and everything else in scene.js are downloaded the first
-// time someone opens the stage or is about to.
+// or taken apart, and its info cards. Taken apart, the list of the engine's parts by system shows
+// any of them on its own. Three.js, the model and everything else in scene.js are downloaded the
+// first time someone opens the stage or is about to.
 
 export function startStage(stage) {
   const status = stage.querySelector('.stage-status');
@@ -15,7 +16,14 @@ export function startStage(stage) {
   let scene = null;
   let current = null;
   let piece = null; // the piece of the engine taken apart whose card is open
+  let lone = null; // the piece shown on its own
   let opener = openers[0];
+  // The engine's parts by system, in the order of the list, and the bar under a part on its own
+  const list = stage.querySelector('.apart-list');
+  const listers = [...stage.querySelectorAll('[data-list]')];
+  const chips = [...stage.querySelectorAll('.apart-chip')];
+  const order = chips.map((chip) => chip.dataset.alone);
+  const bar = stage.querySelector('.apart-steps[data-for="part"]');
   const inside = () => stage.dataset.mode === 'inside';
 
   const progress = (share) => {
@@ -46,11 +54,12 @@ export function startStage(stage) {
     document.startViewTransition(change);
   }
 
-  /** Outside the car or in the driver's seat, or the engine cut open or taken apart. Each has its own parts, still and hint. */
+  /** Outside the car or in the driver's seat, or the engine cut open, taken apart or one of its parts on its own. Each has its own parts, still and hint. */
   function setMode(mode) {
     stage.dataset.mode = mode;
     stage.classList.remove('is-touched');
     canvas.setAttribute('aria-label', { inside: stage.dataset.altInside, apart: stage.dataset.altApart }[mode] ?? stage.dataset.altOutside);
+    if (mode !== 'part') lone = null;
   }
 
   function open(mode, index, from) {
@@ -83,9 +92,10 @@ export function startStage(stage) {
     if (move) scene?.show(index);
   }
 
-  /** Taken apart: shows the card of a piece and lights it up, or closes it with null. */
-  function choose(id) {
+  /** Taken apart: shows the card of a piece and lights it up, or closes it with null. On its own, the piece only moves over for its card. */
+  function choose(id, { focus = true } = {}) {
     if (id && current !== null) select(null, { move: false });
+    if (id) showList(false, { quietly: true });
     piece = pieceCards.has(id) ? id : null;
     for (const [key, card] of pieceCards) card.hidden = key !== piece;
     if (current === null) stage.classList.toggle('has-card', piece !== null);
@@ -93,15 +103,56 @@ export function startStage(stage) {
     const card = pieceCards.get(piece);
     if (card) {
       card.scrollTop = 0;
-      card.focus({ preventScroll: true });
+      if (focus) card.focus({ preventScroll: true });
     }
-    scene?.choose(piece);
+    if (lone) scene?.reframe();
+    else scene?.choose(piece);
+  }
+
+  /** Opens or closes the list of parts by system. Open, the chosen part's card closes, and the part on its own is marked in the list. */
+  function showList(open, { quietly = false } = {}) {
+    if (!list || open === !list.hidden) return;
+    if (open && piece) choose(null);
+    list.hidden = !open;
+    for (const button of listers) button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      list.scrollTop = 0;
+      const marked = chips.find((chip) => chip.dataset.alone === lone);
+      (marked ?? list).focus({ preventScroll: true });
+      marked?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    } else if (!quietly) stage.querySelector(`[data-list][data-for="${stage.dataset.mode}"]`)?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Shows a part on its own, with its card, to turn round and look at closely. The bar under it
+   * names it and its system. Chosen from the list, its card takes the focus; with the arrows, the
+   * arrow keeps it, or the other one does at the end of the list.
+   */
+  function alone(id, { from = null } = {}) {
+    if (!order.includes(id)) return;
+    select(null, { move: false });
+    setMode('part');
+    lone = id;
+    const chip = chips[order.indexOf(id)];
+    const system = chip.closest('.apart-system').querySelector('h4').textContent;
+    canvas.setAttribute('aria-label', stage.dataset.altPart.replace('{part}', chip.textContent));
+    bar.querySelector('.apart-count').textContent = system;
+    bar.querySelector('.apart-title').textContent = chip.textContent;
+    bar.querySelector('[data-alone-step="-1"]').disabled = id === order[0];
+    bar.querySelector('[data-alone-step="1"]').disabled = id === order.at(-1);
+    for (const other of chips) other.setAttribute('aria-current', String(other === chip));
+    showList(false, { quietly: true });
+    const stepping = from?.matches('[data-alone-step]');
+    choose(id, { focus: !stepping }); // its card, before the camera works out how far back it has to be beside it
+    if (stepping && from.disabled) bar.querySelector('[data-alone-step]:not(:disabled)')?.focus({ preventScroll: true });
+    Promise.resolve(scene?.alone(id)).catch((error) => console.error(error));
   }
 
   /** Gets in or out of the car, or cuts the engine open, takes it apart or puts it back together, without leaving the stage. */
   function go(mode) {
     select(null, { move: false });
     choose(null);
+    showList(false, { quietly: true });
     setMode(mode);
     Promise.resolve(scene?.go(mode)).catch((error) => {
       console.error(error); // the engine's inside or its parts didn't load: back outside, and say so for a while
@@ -124,26 +175,46 @@ export function startStage(stage) {
     const part = target.closest('[data-part]');
     const label = target.closest('[data-piece]');
     const way = target.closest('[data-go]');
+    const chosen = target.closest('[data-alone]');
+    const step = target.closest('[data-alone-step]');
     if (part) select(Number(part.dataset.part) === current ? null : Number(part.dataset.part));
     else if (label) choose(label.dataset.piece === piece ? null : label.dataset.piece);
+    else if (chosen) alone(chosen.dataset.alone, { from: chosen });
+    else if (step) alone(order[order.indexOf(lone) + Number(step.dataset.aloneStep)], { from: step });
+    else if (target.closest('[data-list]')) showList(list.hidden);
+    else if (target.closest('.list-close')) showList(false);
     else if (way) go(way.dataset.go);
     else if (target.closest('.card-close')) (piece ? choose(null) : select(null));
     else if (target.closest('.stage-close')) morph(() => stage.close());
   });
-  // Another step closes the card first.
-  stage.addEventListener('click', ({ target }) => target.closest('[data-step]') && piece && choose(null), true);
-  // Escape closes the card first, then the stage.
-  stage.addEventListener('cancel', (event) => {
-    if (current === null && piece === null) return;
-    event.preventDefault();
+  // Another step closes the card and the list first.
+  stage.addEventListener('click', ({ target }) => {
+    if (!target.closest('[data-step]')) return;
     if (piece) choose(null);
+    showList(false, { quietly: true });
+  }, true);
+  // Escape closes the list or the card first, then leaves a part on its own, then closes the stage.
+  // It is caught as a key: a browser may close a dialog at a second Escape in a row, cancelled or
+  // not. A phone's back button still asks the dialog to close.
+  stage.addEventListener('keydown', (event) => event.key === 'Escape' && !event.defaultPrevented && backOut() && event.preventDefault());
+  stage.addEventListener('cancel', (event) => backOut() && event.preventDefault());
+  /** Closes or leaves what is open over the stage, if anything is. True if it did. */
+  function backOut() {
+    const listed = list && !list.hidden;
+    if (current === null && piece === null && !listed && !lone) return false;
+    if (listed) showList(false);
+    else if (piece) choose(null);
+    else if (lone) go('apart');
     else select(null);
-  });
+    return true;
+  }
   stage.addEventListener('close', () => {
     document.documentElement.classList.remove('is-locked');
     scene?.stop();
+    lone = null;
     select(null);
     choose(null);
+    showList(false, { quietly: true });
     opener.focus({ preventScroll: true });
   });
 }
