@@ -38,27 +38,56 @@ export function stage({ viewer, interior, labels }, media) {
 }
 
 /**
- * The live 3D engine on its stand, with buttons to run it and to cut it open, if it has an inside.
- * The camera may come closer to it than to the car, and stays nearer.
+ * The live 3D engine on its stand, with buttons to run it, to cut it open, if it has an inside, and
+ * to take it apart, if it has a model in pieces. The camera may come closer to it than to the car, and stays nearer.
  */
 export function engineStage({ engine, labels }, media) {
-  const { start, stop, rev, inside, outside, apart, together } = engine.controls;
+  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all } = engine.controls;
   const cutaway = engine.inside;
+  const pieces = engine.apart;
   const controls = html`<div class="engine-controls">
     <button class="engine-button" type="button" data-engine="start" aria-pressed="false" data-off="${start}" data-on="${stop}">${start}</button>
     <button class="engine-button" type="button" data-engine="rev" disabled>${rev}</button>
     ${cutaway && html`<button class="engine-button" type="button" data-for="outside" data-go="inside">${inside}</button>
-      <button class="engine-button" type="button" data-for="inside" data-go="outside">${outside}</button>
-      ${cutaway.apart && html`<button class="engine-button" type="button" data-for="inside" data-engine="apart" aria-pressed="false" data-off="${apart}" data-on="${together}">${apart}</button>`}
-      <p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
-  </div>`;
-  const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"
-    data-apart-camera="${numbers(cutaway.apart?.camera)}" data-apart-target="${numbers(cutaway.apart?.target)}"`;
-  return dialog(engine, { name: 'engine', interior: cutaway, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened}`, controls, labels, media });
+      <button class="engine-button" type="button" data-for="inside" data-go="outside">${outside}</button>`}
+    ${pieces && html`<button class="engine-button" type="button" data-for="outside" data-go="apart">${takeApart}</button>
+      ${cutaway && html`<button class="engine-button" type="button" data-for="inside" data-go="apart">${takeApart}</button>`}
+      <button class="engine-button" type="button" data-for="apart" data-go="outside">${together}</button>`}
+    ${cutaway && html`<p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
+  </div>
+  ${pieces && teardown(pieces, { back, next, all }, labels)}`;
+  const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"`;
+  const parted = pieces && html`data-apart-model="./${pieces.model}" data-apart-phone-model="${pieces.phoneModel && `./${pieces.phoneModel}`}" data-alt-apart="${pieces.alt}"`;
+  return dialog(engine, { name: 'engine', interior: cutaway, apart: pieces, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened} ${parted}`, controls, labels, media });
 }
 
-/** interior: the car's cabin, looked round from the driver's seat, or the engine cut open, which is turned round like the outside. */
-function dialog(thing, { name, interior = null, look, controls = '', labels, media }) {
+/**
+ * The engine taken apart: the names of the pieces on the picture, the buttons to go a step on or
+ * back or to take all of it apart, which step it is, and a card for each piece. See teardown.js.
+ */
+function teardown(apart, { back, next, all }, labels) {
+  const titles = JSON.stringify(apart.steps.map((step) => step.title));
+  return html`<div class="apart-labels" data-for="apart">${apart.parts.map((part) => html`<button class="apart-label" type="button" data-piece="${part.id}" hidden><span>${part.title}</span></button>`)}</div>
+    <div class="apart-steps" data-for="apart" data-titles="${titles}" data-count="${apart.count}" data-ready="${apart.ready}">
+      <button class="apart-button" type="button" data-step="back" aria-label="${back}" disabled>${arrow('m14.5 6-6 6 6 6')}</button>
+      <p class="apart-step" aria-live="polite"><span class="apart-count"></span> <span class="apart-title">${apart.ready}</span></p>
+      <button class="apart-button" type="button" data-step="next" aria-label="${next}">${arrow('m9.5 6 6 6-6 6')}</button>
+      <button class="apart-button apart-all" type="button" data-step="all">${all}</button>
+    </div>
+    ${apart.parts.map((part) => html`<article class="stage-card" data-piece-card="${part.id}" tabindex="-1" hidden>
+      <div class="card-text">
+        <h3>${part.title}</h3>
+        <p>${part.text}</p>
+        ${part.specs && html`<dl>${part.specs.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>`}
+      </div>
+      <button class="card-close" type="button" aria-label="${labels.close}">${cross}</button>
+    </article>`)}`;
+}
+
+const arrow = (path) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`;
+
+/** interior: the car's cabin, looked round from the driver's seat, or the engine cut open, which is turned round like the outside. apart: the engine taken apart. */
+function dialog(thing, { name, interior = null, apart = null, look, controls = '', labels, media }) {
   const { view, place } = thing;
   const outside = thing.hotspots;
   const seat = interior?.hotspots ?? [];
@@ -80,6 +109,7 @@ function dialog(thing, { name, interior = null, look, controls = '', labels, med
     <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
     <p class="stage-hint" data-for="outside">${labels.hint}</p>
     ${interior && html`<p class="stage-hint" data-for="inside">${interior.hint ?? labels.lookHint}</p>`}
+    ${apart && html`<p class="stage-hint" data-for="apart">${apart.hint}</p>`}
     <div class="stage-cards">${[...outside, ...seat].map((spot, i) => card(spot, i, labels, media))}</div>
     ${parts(outside, 'outside', 0)}
     ${interior && parts(seat, 'inside', outside.length)}

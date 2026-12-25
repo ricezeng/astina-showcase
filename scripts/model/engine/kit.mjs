@@ -363,13 +363,15 @@ export function sheet(columns, rows, point, thick) {
 /**
  * Writes the model as a glTF file with gltf-transform: one node per part (at its pivot) with its
  * mesh in a child node, one primitive per material. Materials carry only their names: their looks
- * are in the site's code.
+ * are in the site's code. moved(part): how far to move a part besides, if at all. extras: kept on
+ * the scene, for the site.
  */
-export async function write(model, file, offset = [0, 0, 0]) {
+export async function write(model, file, offset = [0, 0, 0], { moved = null, extras = null } = {}) {
   const { Document, NodeIO } = await import('@gltf-transform/core');
   const document = new Document();
   const buffer = document.createBuffer();
   const scene = document.createScene('engine');
+  if (extras) scene.setExtras(extras);
   const materials = new Map();
   const material = (name) => {
     if (!materials.has(name)) materials.set(name, document.createMaterial(name));
@@ -377,7 +379,8 @@ export async function write(model, file, offset = [0, 0, 0]) {
   };
   let count = 0;
   for (const part of model.parts) {
-    const node = document.createNode(part.name).setTranslation((part.pivot ?? [0, 0, 0]).map((v, i) => v + offset[i]));
+    const shift = moved?.(part) ?? [0, 0, 0];
+    const node = document.createNode(part.name).setTranslation((part.pivot ?? [0, 0, 0]).map((v, i) => v + offset[i] + shift[i]));
     if (part.turned) node.setRotation(part.turned.toArray());
     if (part.extras) node.setExtras(part.extras);
     const mesh = document.createMesh(part.name);

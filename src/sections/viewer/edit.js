@@ -117,5 +117,5 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
     if ('round' in target.dataset) save('seat-360.jpg', seat360());
     if ('copy' in target.dataset) navigator.clipboard.writeText(output.value);
   });
-  window.editing = { still, seat360, scene, stage, camera, controls, car, look, engine, Vector3, MathUtils };
+  window.editing = { still, seat360, scene, stage, camera, controls, car, look, engine, Vector3, MathUtils, Raycaster };
 }

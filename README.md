@@ -141,16 +141,19 @@ The 1.8-litre engine and its gearbox on a stand, under `engine` in `content.json
 
 **Inside it.** See inside cuts it open down the middle. What is inside is a model of its own, downloaded only then, with numbered parts of its own. The pistons, rods, crankshaft, camshafts and valves move with the engine, slowed down 25 times, with a flame in each cylinder as it fires. When it isn't running a motor turns it slowly, as on a show stand, unless the visitor's device asks for less movement.
 
-**Taking it apart.** Cut open, Take it apart switches it off and moves its parts away from the block, and the camera goes back to see them all. Put it back, choosing a part, or closing it up puts them back. How far each part goes is in the model (`APART` in `scripts/model/engine/dims.mjs`). When the visitor's device asks for less movement, the parts move at once.
+**Taking it apart.** Take it apart, on the whole engine or cut open, switches it off, lifts it off its stand as a crane would, and takes it apart in the order of the workshop manual: 14 steps, from the drive belts to the crankshaft, 77 parts in all. The arrows go a step on or back, and All of it takes the rest apart, one step after another. The camera goes round to each step's parts, and they are named on the picture; tapping a name or a part opens a card about it, with sizes and tightening torques from the manual. Put it back puts it all back together, down on its stand. The engine in pieces is a model of its own, downloaded only when it is first taken apart. How each part comes off is in the model, from `scripts/model/engine/parts/pieces.mjs`, which also checks that no part goes through another on the way. When the visitor's device asks for less movement, each step happens at once.
+
+**What it is.** The Astina's engine is Mazda's BP: 1,839 cc, four cylinders of 83 mm bore and 85 mm stroke, two camshafts driven by a toothed belt, and 16 valves with hydraulic tappets. In the Astina it makes 92 kW at 6,000 rpm and 160 Nm at 4,000 rpm, with a compression ratio of 9 to 1. This is the plainer BP of the 323 and Lantis, not the MX-5's: a pressed-steel sump, a cast crankshaft and milder camshafts. Sources: [Mazda B engine](https://en.wikipedia.org/wiki/Mazda_B_engine) on Wikipedia, the [1997 Astina on Carsales](https://www.carsales.com.au/research/mazda/323/1997/astina/233f2070-c7ad-4469-8a43-21430bb9b236/), and Mazda's workshop manual for the BP for the sizes and torques on the cards.
 
 | Setting | Does |
 |---|---|
 | `model`, `phoneModel` | The engine, and its lighter copy for phones |
-| `controls` | The words on its buttons: `start`, `stop` and `rev`, `inside` and `outside` to cut it open and close it up, and `apart` and `together` to take it apart and put it back |
+| `controls` | The words on its buttons: `start`, `stop` and `rev`, `inside` and `outside` to cut it open and close it up, `apart` and `together` to take it apart and put it back, and `back`, `next` and `all` for its steps |
 | `place` | Where it stands, as for the car |
 | `view` | Where the camera starts and what it looks at |
 | `hotspots` | The parts, with the same settings as the car's |
-| `inside` | The engine cut open: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, the `slow` note shown while it runs, its `view` and its own `hotspots`, and the `apart` view the camera goes to when it is taken apart. Leave out `apart` for no button to take it apart, or all of `inside` for an engine without a cutaway. |
+| `inside` | The engine cut open: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, the `slow` note shown while it runs, its `view` and its own `hotspots`. Leave it out for an engine without a cutaway. |
+| `apart` | The engine taken apart: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, `ready` (shown while it is lifted off its stand, still whole), `count` (which step it is, with `{step}` and `{steps}` filled in), a `title` for each of its `steps`, and a card for each of its `parts`: `id` (the piece's name in the model), `title`, `text` and `specs`. `npm run check` makes sure that the model has as many steps as there are titles, and that every piece in it has a card. Leave it out for no button to take it apart. |
 
 **Place a hotspot** and **renew the still** as for the car: open the engine with `?edit`, then move `poster-wide.jpg` and `poster-tall.jpg` to `scripts/model/engine/` and run `npm run media`.
 

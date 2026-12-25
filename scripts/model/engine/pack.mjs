@@ -20,14 +20,19 @@ const SHINY = /^(zinc|chrome|steel|pulley|goldzinc)$/;
 const RESHADED = /^(piston|forged|camshaft|bore|cut|soot)$/;
 const CREASE = Math.cos((40 * Math.PI) / 180);
 
-/** raw: the shapes from build.mjs. shading: what bake.mjs worked out. copy: 'full' or 'light'. keep(name): which parts go in, if not all. */
-export async function pack(raw, shading, output, copy = 'full', keep = null) {
+/**
+ * raw: the shapes from build.mjs. shading: what bake.mjs worked out. copy: 'full' or 'light'.
+ * keep(name): which parts go in, if not all. apart: for the engine in pieces, the shading worked
+ * out with every part where it ends up when the engine is taken apart, kept as _APART beside _AO.
+ */
+export async function pack(raw, shading, output, copy = 'full', keep = null, apart = null) {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
   const io = new NodeIO()
     .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
     .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
   const model = (await io.read(raw)).setLogger(new Logger(Logger.Verbosity.ERROR));
   const ao = JSON.parse(fs.readFileSync(shading, 'utf8'));
+  const away = apart && JSON.parse(fs.readFileSync(apart, 'utf8'));
   const limits = LIMITS[copy];
   if (keep) {
     for (const node of model.getRoot().listScenes()[0].listChildren()) {
@@ -42,10 +47,13 @@ export async function pack(raw, shading, output, copy = 'full', keep = null) {
     const part = node.getParentNode()?.getName() ?? node.getName();
     for (const primitive of mesh.listPrimitives()) {
       const key = `${part}|${primitive.getMaterial().getName()}`;
-      const shares = Uint8Array.from(atob(ao[key] ?? ''), (c) => c.charCodeAt(0));
       const count = primitive.getAttribute('POSITION').getCount();
-      if (shares.length !== count) throw new Error(`${key}: ${shares.length} shading values for ${count} points`);
-      primitive.setAttribute('_AO', model.createAccessor().setType('SCALAR').setArray(Float32Array.from(shares, (s) => s / 255)).setBuffer(primitive.getAttribute('POSITION').getBuffer()));
+      for (const [name, from] of [['_AO', ao], ['_APART', away]]) {
+        if (!from) continue;
+        const shares = Uint8Array.from(atob(from[key] ?? ''), (c) => c.charCodeAt(0));
+        if (shares.length !== count) throw new Error(`${key}: ${shares.length} shading values for ${count} points`);
+        primitive.setAttribute(name, model.createAccessor().setType('SCALAR').setArray(Float32Array.from(shares, (s) => s / 255)).setBuffer(primitive.getAttribute('POSITION').getBuffer()));
+      }
       const finish = primitive.getMaterial().getName();
       if (RESHADED.test(finish)) {
         thin(model, primitive, { ...limits, turn: 1 }, false); // the normals don't matter: they are made again
@@ -119,20 +127,22 @@ function reshade(model, part) {
 }
 
 function thin(model, part, { off, turn, shiny, shade }, polished) {
-  const [position, normal, shading] = ['POSITION', 'NORMAL', '_AO'].map((name) => part.getAttribute(name));
+  const [position, normal, shading, apart] = ['POSITION', 'NORMAL', '_AO', '_APART'].map((name) => part.getAttribute(name));
   const count = position.getCount();
+  const size = apart ? 5 : 4;
   const places = new Float32Array(count * 3);
-  const looks = new Float32Array(count * 4); // the way each point faces, and its shading
+  const looks = new Float32Array(count * size); // the way each point faces, and its shading, together and apart
   for (let i = 0; i < count; i++) {
     places.set(position.getElement(i, []), i * 3);
-    looks.set(normal.getElement(i, []), i * 4);
-    looks[i * 4 + 3] = shading.getElement(i, [])[0];
+    looks.set(normal.getElement(i, []), i * size);
+    looks[i * size + 3] = shading.getElement(i, [])[0];
+    if (apart) looks[i * size + 4] = apart.getElement(i, [])[0];
   }
   const scale = off / MeshoptSimplifier.getScale(places, 3);
   const bend = polished ? shiny : turn;
-  const weights = [scale / bend, scale / bend, scale / bend, scale / shade];
+  const weights = [scale / bend, scale / bend, scale / bend, scale / shade, scale / shade].slice(0, size);
   const corners = Uint32Array.from(part.getIndices().getArray());
-  const [kept] = MeshoptSimplifier.simplifyWithAttributes(corners, places, 3, looks, 4, weights, null, 0, off, ['ErrorAbsolute']);
+  const [kept] = MeshoptSimplifier.simplifyWithAttributes(corners, places, 3, looks, size, weights, null, 0, off, ['ErrorAbsolute']);
   part.setIndices(model.createAccessor().setType('SCALAR').setArray(kept).setBuffer(position.getBuffer()));
   compactPrimitive(part);
 }

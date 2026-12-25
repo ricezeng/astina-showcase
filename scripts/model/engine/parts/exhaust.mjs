@@ -37,7 +37,7 @@ export function exhaust(model, letters) {
 
 // The shield's side view, from its top lip to its lower edge: [z, y]. Across, it is TOP metres wide
 // at the top and BOTTOM at the lower edge.
-const PROFILE = [[0.108, 0.337], [0.14, 0.336], [0.172, 0.326], [0.197, 0.299], [0.207, 0.258], [0.208, 0.21], [0.203, 0.16], [0.192, 0.114], [0.178, 0.078], [0.166, 0.058]];
+const PROFILE = [[0.108, 0.346], [0.14, 0.345], [0.172, 0.331], [0.197, 0.299], [0.207, 0.258], [0.208, 0.21], [0.203, 0.16], [0.192, 0.114], [0.178, 0.078], [0.166, 0.058]];
 const TOP = 0.4;
 const BOTTOM = 0.236;
 

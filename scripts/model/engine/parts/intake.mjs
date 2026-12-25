@@ -3,13 +3,13 @@
 
 import { box, cylinder, rod, subtract, union, pipe } from '../sdf.mjs';
 import { aim, at, bolt, chain, clamp, cylinder as plainCylinder, hose, lathe, nut, roundBox, tube, turn } from '../kit.mjs';
-import { APART, CYLINDERS, HEAD, PORTS } from '../dims.mjs';
+import { CYLINDERS, HEAD, PORTS } from '../dims.mjs';
 
 const PLENUM = { y: 0.3, z: -0.258 };
 const THROTTLE = { x0: 0.236, x1: 0.29, y: 0.318, z: -0.246, r: 0.0265 };
 
 export function intake(model) {
-  const part = model.part('intake', null, { extras: { apart: APART.intake } });
+  const part = model.part('intake');
   const face = -HEAD.z;
   const runners = CYLINDERS.map((x) => pipe([
     [x, PORTS.y, face - 0.004],
@@ -55,8 +55,8 @@ export function intake(model) {
   fuel(part, face);
 
   // The breather hose from the cam cover to the plenum, and the brake booster's vacuum hose
-  part.add('hose', hose([[0.17, 0.363, -0.13], [0.172, 0.368, -0.165], [0.172, 0.36, -0.21], [0.166, PLENUM.y + 0.05, PLENUM.z + 0.012]], 0.0078));
-  part.add('zinc', clamp(0.0078, 0.006), aim([0.17, 0.3635, -0.14], [0, 0.1, -1]));
+  part.add('hose', hose([[0.17, HEAD.top + 0.031, -0.13], [0.172, HEAD.top + 0.036, -0.165], [0.172, HEAD.top + 0.028, -0.21], [0.166, PLENUM.y + 0.05, PLENUM.z + 0.012]], 0.0078));
+  part.add('zinc', clamp(0.0078, 0.006), aim([0.17, HEAD.top + 0.0315, -0.14], [0, 0.1, -1]));
   part.add('hose', hose([[0.12, PLENUM.y + 0.05, PLENUM.z - 0.017], [0.122, PLENUM.y + 0.075, PLENUM.z - 0.035], [0.15, PLENUM.y + 0.08, PLENUM.z - 0.06], [0.2, PLENUM.y + 0.074, PLENUM.z - 0.07]], 0.0085));
   part.add('zinc', clamp(0.0085, 0.007), aim([0.121, PLENUM.y + 0.058, PLENUM.z - 0.022], [0.05, 1, -0.5]));
   // A thin vacuum line with the green fitting from the photos

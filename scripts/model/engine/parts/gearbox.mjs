@@ -7,7 +7,8 @@ import { BELLHOUSING } from '../dims.mjs';
 export const DIFF = { y: -0.07, z: -0.165, r: 0.085, x0: 0.214, x1: 0.405 };
 const CASE = { x0: 0.29, x1: 0.5 };
 
-export function gearbox(model) {
+/** hollow: with the bell round the clutch open, for the engine in pieces, where it comes off. */
+export function gearbox(model, { hollow = false } = {}) {
   const part = model.part('gearbox');
   const x0 = BELLHOUSING;
   const bosses = [];
@@ -36,7 +37,8 @@ export function gearbox(model) {
     ...bosses,
     ...ribs,
   );
-  part.cast('gearcase', subtract(0.002, casting, cylinder([DIFF.x0 - 0.02, DIFF.y, DIFF.z], [DIFF.x0 + 0.004, DIFF.y, DIFF.z], 0.024), cylinder([DIFF.x1 + 0.004, DIFF.y, DIFF.z], [DIFF.x1 + 0.04, DIFF.y, DIFF.z], 0.024)), 0.0026);
+  const bell = subtract(0.004, rod([x0 - 0.01, 0, 0], [x0 + 0.07, 0.002, -0.01], 0.156, 0.134), cylinder([DIFF.x0 - 0.02, DIFF.y, DIFF.z], [DIFF.x1, DIFF.y, DIFF.z], DIFF.r + 0.006));
+  part.cast('gearcase', subtract(0.002, casting, cylinder([DIFF.x0 - 0.02, DIFF.y, DIFF.z], [DIFF.x0 + 0.004, DIFF.y, DIFF.z], 0.024), cylinder([DIFF.x1 + 0.004, DIFF.y, DIFF.z], [DIFF.x1 + 0.04, DIFF.y, DIFF.z], 0.024), ...(hollow ? [bell] : [])), 0.0026);
 
   // The bolts round the bell, and the outputs' seals
   for (let k = 0; k < 9; k++) {

@@ -144,7 +144,12 @@ export function createSun(renderer, { way, light, size }, angle, { sharp = 2048,
  */
 function plainCar(car) {
   car.updateMatrixWorld(true);
-  const seen = (mesh) => mesh.isMesh && mesh.visible && mesh.parent.visible;
+  // Only what is drawn: nothing hidden, nor inside anything hidden, such as the engine while its model in pieces stands in for it.
+  const showing = (node) => {
+    for (; node && node !== car; node = node.parent) if (!node.visible) return false;
+    return true;
+  };
+  const seen = (mesh) => mesh.isMesh && showing(mesh);
   const solid = [];
   const panes = [];
   car.traverse((mesh) => seen(mesh) && (mesh.material.transparent ? panes : solid).push(mesh));
@@ -153,7 +158,7 @@ function plainCar(car) {
   const parts = [];
   if (car.userData.moves) {
     car.traverse((node) => {
-      if (!node.userData.part || !node.visible) return;
+      if (!node.userData.part || !showing(node)) return;
       const meshes = [];
       node.traverse((mesh) => seen(mesh) && !mesh.material.transparent && meshes.push(mesh));
       if (!meshes.length) return;

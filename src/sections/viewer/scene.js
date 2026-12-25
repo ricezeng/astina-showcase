@@ -12,6 +12,8 @@ import { createEngine } from './engine.js';
 const WIDE = { shape: 16 / 9, angle: 26 };
 const TALL = { shape: 4 / 5, angle: 43 };
 const SEAT = { lens: 62, tall: 56, closest: 22, widest: 75 };
+// Taken apart, the engine spreads out to nearly two metres across: the camera may go further back, with a wider lens.
+const APART = { lens: 30, far: 7 };
 
 const tangent = (angle) => Math.tan(MathUtils.degToRad(angle / 2));
 const angleOf = (tan) => MathUtils.radToDeg(2 * Math.atan(tan));
@@ -20,7 +22,7 @@ const SEAT_TALL = tangent(SEAT.tall) / tangent(SEAT.lens);
 // A phone gets the lighter copy of the model, if there is one: it downloads faster and draws with less heat.
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 
-export async function createScene(root, { onProgress }) {
+export async function createScene(root, { onProgress, onChoose = null }) {
   const canvas = root.querySelector('.stage-canvas');
   const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 700);
   const { paint, flecks, plate, plateSide, tyre, place: address, placeTurn, brightness } = root.dataset;
@@ -32,6 +34,8 @@ export async function createScene(root, { onProgress }) {
   const eye = point(root.dataset.eye); // the driver's
   // The engine can be cut open. What is inside is a model of its own, downloaded the first time someone asks to see it.
   const insideModel = (PHONE && root.dataset.insidePhoneModel) || root.dataset.insideModel;
+  // It can also be taken apart. That is another model, of the whole engine in pieces: see teardown.js.
+  const piecesModel = (PHONE && root.dataset.apartPhoneModel) || root.dataset.apartModel;
   const status = root.querySelector('.stage-status');
   const stage = createStage(canvas, camera, { place: address, turn: Number(placeTurn) || 0, phone: PHONE, eye });
   const { car } = await loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, {
@@ -55,8 +59,7 @@ export async function createScene(root, { onProgress }) {
   const door = eye && eye.clone().add(new Vector3(eye.x > 0 ? 1.55 : -1.55, 0.07, 0.12)); // outside the driver's window
   const seat = eye && { mode: 'inside', inside: true, camera: eye, target: point(root.dataset.look), lens: SEAT.lens, via: door };
   const cutaway = insideModel && { mode: 'inside', camera: point(root.dataset.insideCamera), target: point(root.dataset.insideTarget), lens: WIDE.angle };
-  const apart = insideModel && root.dataset.apartCamera && { mode: 'inside', camera: point(root.dataset.apartCamera), target: point(root.dataset.apartTarget), lens: WIDE.angle }; // taken apart, further back
-  const roundAll = new Set([whole, cutaway, apart]); // views that turn all the way round, outside what is there
+  const roundAll = new Set([whole, cutaway]); // views that turn all the way round, outside what is there, as the views of the engine taken apart do
   const views = [...root.querySelectorAll('.pin')].map((pin) => {
     const at = point(pin.dataset.position);
     const mode = pin.dataset.for;
@@ -100,6 +103,12 @@ export async function createScene(root, { onProgress }) {
   let engine = null; // the engine running, if this is one
   let opened = false; // the engine, cut open
   let insides = null; // what is inside it, on its way or here
+  let pieces = null; // the engine in pieces, on its way or here
+  let teardown = null; // taking it apart, once it has been
+  let parted = false; // taken apart, or on the way
+  let parting = Promise.resolve(); // taking it apart or putting it back together, one after the other
+  let waiting = null; // for the parts to get back together
+  let session = 0; // one for each time the stage is opened: what was on its way when it closed is let go
   let framing = null; // zooming and making room for a card in the driver's seat
   let after = null; // a part picked on the way into the car
   let lastFrame = 0;
@@ -113,6 +122,8 @@ export async function createScene(root, { onProgress }) {
   stage.onFrame = (now) => {
     const milliseconds = Math.min(100, now - (lastFrame || now));
     lastFrame = now;
+    const coming = teardown?.update(milliseconds); // its parts, coming off or going back, before the sun's shadows follow them
+    teardown?.follow();
     const turning = engine?.update(milliseconds); // its pulleys, and later its insides
     if (!flight && view.inside) {
       if (look.update(milliseconds)) {
@@ -125,7 +136,7 @@ export async function createScene(root, { onProgress }) {
     }
     placePins();
     takeAim(eye ? 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8) : 0); // only a car has a cabin to look into
-    return Boolean(flight || head?.isActive() || framing?.isActive() || turning);
+    return Boolean(flight || head?.isActive() || framing?.isActive() || turning || coming);
   };
   controls.addEventListener('change', stage.redraw);
   place(false);
@@ -189,14 +200,14 @@ export async function createScene(root, { onProgress }) {
 
   /** Free to turn round the whole car, or the engine cut open or apart. Close to a part, only a look from the sides. */
   function limit() {
-    const close = !roundAll.has(view);
+    const close = !roundAll.has(view) && !view.apart;
     const way = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     controls.minAzimuthAngle = close ? way.theta - 0.7 : -Infinity;
     controls.maxAzimuthAngle = close ? way.theta + 0.7 : Infinity;
     controls.minPolarAngle = close ? Math.max(0.2, way.phi - 0.4) : 0.15;
     controls.maxPolarAngle = close ? Math.min(1.54, way.phi + 0.3) : 1.54;
-    controls.minDistance = close ? way.radius * 0.6 : Math.min(1, near * 2);
-    controls.maxDistance = close ? way.radius * 1.5 : far; // further away from the car, the camera would leave the ground it stands on
+    controls.minDistance = close ? way.radius * 0.6 : view.apart ? near : Math.min(1, near * 2);
+    controls.maxDistance = close ? way.radius * 1.5 : view.apart ? APART.far : far; // further away from the car, the camera would leave the ground it stands on
     controls.enablePan = !close;
   }
 
@@ -228,13 +239,14 @@ export async function createScene(root, { onProgress }) {
     stage.redraw();
   }
 
-  /** Stops the camera from going through the bodywork, and keeps the car in reach. */
+  /** Stops the camera from going through the bodywork, and keeps the car in reach. Taken apart, it may go in among the parts. */
   function keepOutside() {
-    if (!roundAll.has(view)) return;
+    if (!roundAll.has(view) && !view.apart) return;
     const { target } = controls;
     const kept = target.clone().clamp(box.min, box.max);
     camera.position.add(kept.clone().sub(target));
     target.copy(kept);
+    if (view.apart) return;
     const out = camera.position.clone().sub(target).normalize();
     const edge = new Ray(target.clone().addScaledVector(out, 20), out.clone().negate()).intersectBox(box, new Vector3());
     controls.minDistance = (edge ? edge.distanceTo(target) : 0) + near;
@@ -250,6 +262,7 @@ export async function createScene(root, { onProgress }) {
       pin.classList.toggle('is-hidden', !seen || spot.z > 1 || Math.abs(spot.x) > 1.1 || Math.abs(spot.y) > 1.1);
       pin.style.transform = `translate(${((spot.x + 1) / 2) * width}px, ${((1 - spot.y) / 2) * height}px)`;
     }
+    if (parted) teardown?.placeLabels(camera, width, height);
   }
 
   /** Points on the way round the car from a to b, never through it. */
@@ -338,8 +351,8 @@ export async function createScene(root, { onProgress }) {
     stage.redraw();
   }
 
-  /** Where the camera goes back to from a part: round the whole car or engine, the driver's seat, or round the engine cut open. */
-  const home = () => (root.dataset.mode === 'inside' ? seat ?? (engine?.apart ? apart : cutaway) : whole);
+  /** Where the camera goes back to from a part: round the whole car or engine, the driver's seat, round the engine cut open, or to the step it has been taken apart to. */
+  const home = () => (parted && teardown ? viewOf(teardown.step) : root.dataset.mode === 'inside' ? seat ?? cutaway : whole);
 
   /** Cuts the engine open and goes round to look in, or closes it up and goes back. */
   async function openUp(open) {
@@ -376,9 +389,10 @@ export async function createScene(root, { onProgress }) {
     return insides;
   }
 
-  /** What the camera stays out of: the engine cut open has no front, and the stand doesn't count, so the camera can come up to the cut. */
+  /** What the camera stays out of: the engine cut open has no front, and the stand doesn't count, so the camera can come up to the cut. Taken apart, what it stays near. */
   function measure() {
-    if (opened) {
+    if (parted && teardown) box.copy(teardown.reach());
+    else if (opened) {
       box.makeEmpty();
       car.traverseVisible((node) => node.isMesh && !onStand(node) && box.expandByObject(node));
     } else box.copy(closed);
@@ -424,17 +438,7 @@ export async function createScene(root, { onProgress }) {
   await ready;
   if (running) {
     const setting = await stage.place;
-    engine = createEngine(car, {
-      place: setting,
-      root,
-      still: calm,
-      onApart: (on) => fly(on ? apart : cutaway),
-      // Where the parts are now, the shadows are worked out again, as the sun sees them all, and the camera stays out of them.
-      onSettle: () => {
-        setting.shade(car);
-        measure();
-      },
-    });
+    engine = createEngine(car, { place: setting, root, still: calm });
   }
   document.addEventListener('visibilitychange', () => document.hidden && engine?.halt());
 
@@ -448,6 +452,16 @@ export async function createScene(root, { onProgress }) {
     },
     stop() {
       engine?.halt();
+      session++;
+      waiting?.();
+      if (parted) {
+        parted = false;
+        teardown?.reset();
+        if (pieces) pieces.then((model) => (model.visible = false)).catch(() => {});
+        engine.hide(false);
+        stage.place.then((setting) => setting.shade(car));
+        measure();
+      }
       if (opened) {
         opened = false;
         engine.cutaway(null);
@@ -458,7 +472,6 @@ export async function createScene(root, { onProgress }) {
       stage.stop();
     },
     show(index) {
-      if (views[index] && engine?.apart) engine.takeApart(false, { quiet: true }); // a part is shown where it belongs
       const next = views[index] ?? home();
       if (next.inside && view.inside) {
         if (flight) after = next === seat ? null : next; // finish getting in first
@@ -468,14 +481,175 @@ export async function createScene(root, { onProgress }) {
       }
       if (next !== view || flight) fly(next);
     },
-    /** Gets into the driver's seat, or back out to the whole car. The engine: cuts it open, or closes it up. */
-    go(inside) {
+    /**
+     * mode: outside, inside or apart. Gets into the driver's seat, or back out to the whole car. The
+     * engine: cuts it open or closes it up, or takes it apart or puts it back together.
+     */
+    go(mode) {
+      const inside = mode === 'inside';
+      if (piecesModel) return inOrder(async () => {
+        if (mode === 'apart') return separate();
+        await together();
+        if (cutaway) await openUp(inside);
+      });
       if (cutaway) return openUp(inside);
       if (!seat || inside === Boolean(view.inside)) return;
       root.classList.add('is-switching');
       fly(inside ? seat : whole);
     },
   };
+  /** Taken apart: lights up a piece, the one whose card is open, and turns to it, or with null goes back. */
+  scene.choose = (piece) => {
+    if (!teardown) return;
+    teardown.choose(piece);
+    const box = piece && teardown.placeOf(piece);
+    if (!box || !parted) {
+      framing?.kill();
+      framing = animate(frame, { x: 0, y: 0 }, aim);
+      stage.redraw();
+      return;
+    }
+    const target = box.getCenter(new Vector3());
+    fly({ mode: 'apart', apart: true, camera: camera.position.clone().add(target).sub(controls.target), target, lens: frame.lens });
+  };
+  Object.defineProperty(scene, 'teardown', { get: () => teardown });
+
+  /** One change after another: the next starts when the last has finished. */
+  function inOrder(change) {
+    const done = parting.then(change);
+    parting = done.catch(() => {});
+    return done;
+  }
+
+  /** The engine in pieces, downloaded once. If that fails, the next try starts again. */
+  function loadPieces() {
+    const progress = (share) => (status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`);
+    pieces ??= loadCar(piecesModel, { place: stage.place, onProgress: progress }).then(({ car: model }) => model).finally(() => (status.textContent = ''));
+    pieces.catch(() => (pieces = null));
+    return pieces;
+  }
+
+  /** Takes it apart: it stops, closes up if it was cut open, and its model in pieces takes its place, to be lifted off the stand and taken apart. */
+  async function separate() {
+    if (parted || !engine) return;
+    const mine = session;
+    engine.halt(); // it stops at once, while its parts come
+    root.classList.add('is-switching');
+    try {
+      const [model, { createTeardown }] = await Promise.all([loadPieces(), import('./teardown.js')]);
+      if (mine !== session) return; // the stage was closed meanwhile
+      if (!teardown) {
+        model.visible = false;
+        car.add(model);
+        teardown = createTeardown(model, { root, scene: stage.scene, still: calm, onStep: (step) => fly(viewOf(step)), onSettle: settled });
+      }
+      parted = true;
+      engine.hide(true);
+      if (opened) {
+        opened = false;
+        engine.cutaway(null);
+      }
+      model.visible = true;
+      (await stage.place).shade(car);
+      measure();
+      await stage.film.prepare(stage.scene, camera);
+      if (mine === session) teardown.go(1);
+    } catch (error) {
+      if (mine !== session) return;
+      parted = false;
+      engine.hide(false);
+      const model = await pieces?.catch(() => null);
+      if (model) model.visible = false;
+      root.classList.remove('is-switching');
+      throw error;
+    }
+  }
+
+  /** Puts it all back together and down on its stand, where the whole engine takes its place again. */
+  async function together() {
+    if (!parted) return;
+    const mine = session;
+    root.classList.add('is-switching');
+    const down = new Promise((resolve) => (waiting = resolve));
+    teardown.go(-1);
+    await down;
+    waiting = null;
+    if (mine !== session) return; // closed on the way, and put back already
+    parted = false;
+    (await pieces).visible = false;
+    engine.hide(false);
+    (await stage.place).shade(car);
+    measure();
+    stage.redraw();
+  }
+
+  /** The parts have stopped where they were going: the shadows are worked out again, as the sun sees them all, and the camera stays near them. */
+  async function settled(step) {
+    if (step === -1) return waiting?.(); // back on its stand: the whole engine takes its place, and is shaded then
+    (await stage.place).shade(car);
+    measure();
+    stage.redraw();
+  }
+
+  /** Where the camera goes for a step: round the parts that come off in it, all of them in view. Back on its stand, round the whole engine. */
+  function viewOf(step) {
+    if (step < 0) return whole;
+    const { boxes, way } = teardown.view(step);
+    const { target, distance } = fit(boxes, way, APART.lens);
+    return { mode: 'apart', apart: true, camera: target.clone().addScaledVector(way, distance), target, lens: APART.lens };
+  }
+
+  /**
+   * Where to look, and how far back the camera has to be, looking the way given with this lens, for
+   * every corner of the boxes to be in the picture, in the middle of it, with room above and below
+   * for the buttons. It is worked out three times, moving the middle to the middle of what is seen.
+   */
+  function fit(boxes, way, lens) {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const wide = width > height;
+    const high = 0.86 * tangent(lens) * (wide ? Math.max(1, (height * WIDE.shape) / width) : OUT_TALL * Math.max(1, (height * TALL.shape) / width));
+    const across = (0.92 / 0.86) * high * (width / height);
+    const right = new Vector3().crossVectors(new Vector3(0, 1, 0), way).normalize();
+    const up = new Vector3().crossVectors(way, right);
+    const corners = [];
+    for (const { min, max } of boxes) for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) corners.push(new Vector3(x, y, z));
+    const target = boxes.reduce((all, box) => all.union(box), new Box3()).getCenter(new Vector3());
+    const from = new Vector3();
+    let distance = near;
+    for (let pass = 0; pass < 3; pass++) {
+      distance = near;
+      for (const corner of corners) {
+        from.subVectors(corner, target);
+        const toward = from.dot(way);
+        distance = Math.max(distance, toward + Math.abs(from.dot(right)) / across, toward + Math.abs(from.dot(up)) / high);
+      }
+      const seen = { left: Infinity, right: -Infinity, low: Infinity, top: -Infinity };
+      for (const corner of corners) {
+        from.subVectors(corner, target);
+        const depth = distance - from.dot(way);
+        const x = from.dot(right) / depth;
+        const y = from.dot(up) / depth;
+        seen.left = Math.min(seen.left, x);
+        seen.right = Math.max(seen.right, x);
+        seen.low = Math.min(seen.low, y);
+        seen.top = Math.max(seen.top, y);
+      }
+      target.addScaledVector(right, ((seen.left + seen.right) / 2) * distance).addScaledVector(up, ((seen.low + seen.top) / 2) * distance);
+    }
+    return { target, distance: Math.min(APART.far, distance) };
+  }
+
+  // Taken apart, a tap on a piece opens its card, and a tap beside the parts closes it. A drag turns the engine, as always.
+  let press = null;
+  canvas.addEventListener('pointerdown', (event) => (press = event.isPrimary ? { x: event.clientX, y: event.clientY, time: event.timeStamp } : null));
+  canvas.addEventListener('pointerup', (event) => {
+    const tap = press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 6 && event.timeStamp - press.time < 400;
+    press = null;
+    if (!tap || !parted || !teardown) return;
+    const area = canvas.getBoundingClientRect();
+    onChoose?.(teardown.pick(((event.clientX - area.left) / area.width) * 2 - 1, 1 - ((event.clientY - area.top) / area.height) * 2, camera));
+  });
+
   if (new URLSearchParams(location.search).has('edit')) {
     const { startEditing } = await import('./edit.js');
     const lens = (shape) => (shape === 'wide' ? frame.lens : angleOf(tangent(frame.lens) * frame.tall));

@@ -1,44 +1,47 @@
-// The inside of the engine, for the cutaway: the castings cut open, with the bores, ports,
-// combustion chambers and the camshafts' room in them, and the parts that move. The cut faces are
-// painted red, as on a show cutaway. Everything here goes in a file of its own, which the site
-// only loads when someone asks to see inside. Each part says in its extras how it moves: see
-// src/sections/viewer/inside.js.
+// The inside of the engine: the castings with the bores, ports, combustion chambers and the
+// camshafts' room in them, and the parts that move. Two files are made from these: the engine cut
+// open, its cut faces painted red as on a show cutaway, which the site only loads when someone asks
+// to see inside; and the engine in pieces (see pieces.mjs), each one whole. Each part of the cutaway
+// says in its extras how it moves: see src/sections/viewer/engine.js.
 //
 // Where it is cut: the block and the sump straight down the middle, through the bores; the head
 // along the exhaust valves, so that they show whole in their guides; the cam cover down the middle.
 
-import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Path, Shape, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, ExtrudeGeometry, LatheGeometry, Path, Shape, Vector2, Vector3 } from 'three';
 import { below, box, cylinder, intersect, mesh as triangles, offset, pipe, prism, roundRect, subtract, union } from '../sdf.mjs';
-import { aim, at, bolt, chain, cylinder as plainCylinder, lathe, tube, turn } from '../kit.mjs';
-import { APART, BLOCK, BORE, CAMS, COVER, CYLINDERS, DECK, HEAD, PAN, ROD, STROKE } from '../dims.mjs';
+import { aim, at, bolt, creased, cylinder as plainCylinder, lathe, merge, tube } from '../kit.mjs';
+import { BELT_X, BLOCK, BORE, BUCKET, CAMS, COVER, CYLINDERS, DECK, FACE, HEAD, IDLER, LOBE, MAINS, PAN, ROD, SPRING, STEM, STROKE, TENSIONER, TILT, beltCircles } from '../dims.mjs';
 import { blockPieces, blockShape, panBody, sumpPieces, sumpShape } from './block.mjs';
 import { convexHull } from './front.mjs';
 import { coverPieces, coverShape, headPieces, headShape } from './top.mjs';
 
-const R = STROKE / 2; // the crank's throw
-const MAINS = [-0.184, -0.092, 0, 0.092, 0.184]; // the main bearings, between the cylinders
-const THROWS = [0, Math.PI, Math.PI, 0]; // which way each crankpin points with number 1 at the top
-const FIRES = [0, 3, 1, 2].map((k) => k * Math.PI); // when each cylinder fires, in crankshaft radians: 1-3-4-2
-const TILT = (22 * Math.PI) / 180; // the valves lean this far out from upright
-const REACH = 0.098; // from a valve's face up to its camshaft's axis
-// The cam lobes: a base circle and a nose circle, and the outline that hugs both. With a flat
-// tappet that gives 8 mm of lift for 240° of the crankshaft.
-export const LOBE = { base: 0.018, nose: 0.01, reach: 0.016 };
+export const R = STROKE / 2; // the crank's throw
+export const THROWS = [0, Math.PI, Math.PI, 0]; // which way each crankpin points with number 1 at the top
+export const FIRES = [0, 3, 1, 2].map((k) => k * Math.PI); // when each cylinder fires, in crankshaft radians: 1-3-4-2
 // Each side's valves: which way z is, their size, how far apart a cylinder's two are, and when they
 // are open furthest, in crankshaft degrees after the cylinder fires.
-const SIDES = {
+export const SIDES = {
   intake: { sign: -1, r: 0.0155, apart: 0.0165, widest: 470 },
   exhaust: { sign: 1, r: 0.0135, apart: 0.0155, widest: 250 },
 };
-const BELT_X = -0.243; // the timing belt's middle, inside the covers
-const SPRING = { seat: 0.037, top: 0.068 }; // up a valve from its face: the spring's seat and its top, under the retainer
-const BUCKET = { bottom: 0.056, top: REACH - LOBE.base };
-const STEM = 0.077; // the valve's length, face to tip
+export { BELT_X, IDLER, TENSIONER, beltCircles };
+// The bearing shells, 1.5 mm thick: round the main journals (50 mm across in the manual) in the
+// block and its caps, and round the crankpins (45 mm) in the rods.
+export const MAIN = { r: 0.025, bore: 0.0265, width: 0.018 };
+export const PIN = { r: 0.0225, bore: 0.024, width: 0.0188 };
+// The main bearing caps: the lower half of each bearing's wall, bolted up into the block.
+export const CAP = { half: 0.0105, bottom: BLOCK.bottom - 0.005, z: 0.05, bolts: 0.036 };
+// The ten head bolts, in two rows between the camshafts, as in the manual's drawing.
+export const HEAD_BOLTS = MAINS.flatMap((x) => [[x, 0.036], [x, -0.036]]);
+export const HEAD_BOLT = { top: 0.27, length: 0.112, r: 0.0052 }; // its head sits on the floor of the camshafts' room
+// The camshafts' caps: five on each, with a bolt either side of the camshaft.
+export const CAM_CAP = { half: 0.0085, height: 0.021, z: 0.0235, bolts: 0.0172 };
+export const GUIDE_TOP = SPRING.seat + 0.0186; // the manual: a valve guide stands 18.3 to 18.9 mm above the spring's seat
 const CUT = 'cut'; // the paint on the cut faces
 
-const up = ({ sign }) => [0, Math.cos(TILT), sign * Math.sin(TILT)]; // up a valve, towards its camshaft
-const faceOf = (x, { sign }) => [x, CAMS.y - REACH * Math.cos(TILT), sign * (CAMS.z - REACH * Math.sin(TILT))];
-const along = (p, way, d) => p.map((v, k) => v + way[k] * d);
+export const up = ({ sign }) => [0, Math.cos(TILT), sign * Math.sin(TILT)]; // up a valve, towards its camshaft
+export const faceOf = (x, { sign }) => [x, FACE.y, sign * FACE.z];
+export const along = (p, way, d) => p.map((v, k) => v + way[k] * d);
 const inside = (extras = {}) => ({ extras: { inside: true, ...extras } });
 
 // What stays of each casting when it is cut: the shapes of what is kept.
@@ -60,7 +63,7 @@ export function insideParts(model, letters) {
   CYLINDERS.forEach((x, i) => pistonAndRod(model, x, i));
   camshafts(model);
   valves(model);
-  plugs(model);
+  plugs(model, { flames: true });
   timingBelt(model);
 }
 
@@ -68,51 +71,99 @@ export function insideParts(model, letters) {
 
 function castings(model, letters) {
   const block = model.part('blockCut', null, inside());
-  const honed = (p) => p.y > 0.072 && p.y < DECK - 0.0008 && CYLINDERS.some((x) => Math.abs(Math.hypot(p.x - x, p.z) - BORE / 2) < 0.0005);
-  cast(block, 'iron', subtract(0.001, blockShape(), ...blockRooms()), FRONT, 0.0022, (p) => (honed(p) ? 'bore' : 'iron'));
+  cast(block, 'iron', subtract(0.001, blockShape(), ...blockRooms()), FRONT, 0.0022, blockFinish);
   blockPieces(only(block, (c) => c.z < 0));
+  for (const x of MAINS) block.add('bearing', bearingShell(MAIN, Math.PI, 2 * Math.PI), at(x, 0, 0)); // the back halves of the shells
 
-  const sump = model.part('sumpCut', null, inside({ apart: APART.sump }));
-  cast(sump, 'pan', subtract(0, sumpShape(), offset(panBody(), -0.0025), box([0, BLOCK.bottom - 0.01, 0], [0.19, 0.014, 0.0985], 0.01)), FRONT, 0.0018);
+  const sump = model.part('sumpCut', null, inside());
+  cast(sump, 'pan', hollowSump(), FRONT, 0.0018);
   sumpPieces(only(sump, (c) => c.z < 0));
-  oilPickup(sump);
+  sump.add('plastic', oilStrainer());
 
-  const head = model.part('headCut', null, inside({ apart: APART.head }));
-  const chamber = (p, n) => n.y < -0.2 && p.y > DECK + 0.0003 && p.y < DECK + 0.03 && CYLINDERS.some((x) => Math.hypot(p.x - x, p.z) < BORE / 2 - 0.0002);
-  cast(head, 'casting', subtract(0.0008, headShape(), ...headRooms()), ALONG_VALVES, 0.0018, (p, n) => (chamber(p, n) ? 'soot' : 'casting'));
+  const head = model.part('headCut', null, inside());
+  cast(head, 'casting', subtract(0.0008, headShape(), ...headRooms()), ALONG_VALVES, 0.0018, headFinish);
   headPieces(only(head, (c) => ALONG_VALVES.d(c.x, c.y, c.z) < 0), { gasket: false });
-  head.add('gasket', gasketSheet());
+  head.add('gasket', headGasket({ cut: true }));
+  for (const [x, z] of HEAD_BOLTS) if (z < 0) head.add('steeldark', headBolt(), at(x, HEAD_BOLT.top, z)); // those behind the cut
+  for (const x of MAINS) for (const z of [CAMS.z, -CAMS.z]) camCap(head, x, z);
 
-  const cover = model.part('coverCut', null, inside({ apart: APART.cover }));
+  const cover = model.part('coverCut', null, inside());
   cast(cover, 'casting', subtract(0.001, coverShape(), ...coverRooms()), FRONT, 0.0016);
   coverPieces(only(cover, (c, size, material) => c.z < 0.001 || material === 'lead' || material === 'boot'), letters); // the leads stay whole
 }
 
-/** The block's bores, water jacket and crankcase, and the holes for the crankshaft's ends. */
-function blockRooms() {
+/** The bores are honed bright; the rest of the block is bare iron. */
+export function blockFinish(p) {
+  const honed = p.y > 0.072 && p.y < DECK - 0.0008 && CYLINDERS.some((x) => Math.abs(Math.hypot(p.x - x, p.z) - BORE / 2) < 0.0005);
+  return honed ? 'bore' : 'iron';
+}
+
+/** The combustion chambers are black with carbon; the rest of the head is bare aluminium. */
+export function headFinish(p, n) {
+  const chamber = n.y < -0.2 && p.y > DECK + 0.0003 && p.y < DECK + 0.03 && CYLINDERS.some((x) => Math.hypot(p.x - x, p.z) < BORE / 2 - 0.0002);
+  return chamber ? 'soot' : 'casting';
+}
+
+/** The sump's pressed steel, hollow and open at the top. */
+export function hollowSump() {
+  return subtract(0, sumpShape(), offset(panBody(), -0.0025), box([0, BLOCK.bottom - 0.01, 0], [0.19, 0.014, 0.0985], 0.01));
+}
+
+/**
+ * The block's bores, water jacket and crankcase, and the holes for the crankshaft's ends.
+ * whole: for the engine in pieces, also the head bolts' holes and room for the main bearing caps.
+ */
+export function blockRooms({ whole = false } = {}) {
   const bores = CYLINDERS.map((x) => cylinder([x, 0.07, 0], [x, DECK + 0.01, 0], BORE / 2));
   const jacket = subtract(0,
     union(0, ...CYLINDERS.map((x) => cylinder([x, 0.118, 0], [x, DECK - 0.005, 0], BORE / 2 + 0.0125, 0.003))),
     ...CYLINDERS.map((x) => cylinder([x, 0.1, 0], [x, DECK, 0], BORE / 2 + 0.0055)),
   );
   // Between the cylinders, walls hold the main bearings: the crankcase is cut away round them.
-  const walls = MAINS.slice(1, -1).map((x) => subtract(0, box([x, -0.005, 0], [0.0105, 0.085, 0.09]), cylinder([x - 0.02, 0, 0], [x + 0.02, 0, 0], 0.0262)));
+  const walls = MAINS.slice(1, -1).map((x) => subtract(0, box([x, -0.005, 0], [0.0105, 0.085, 0.09]), cylinder([x - 0.02, 0, 0], [x + 0.02, 0, 0], MAIN.bore)));
   const crankcase = subtract(0, union(0.004,
     cylinder([MAINS[0] - 0.0115, 0, 0], [MAINS[4] + 0.0115, 0, 0], 0.08, 0.004),
     box([0, -0.075, 0], [MAINS[4] + 0.0115, 0.02, 0.08], 0.004), // open below, into the sump
   ), ...walls);
-  return [
+  const rooms = [
     ...bores,
     jacket,
     crankcase,
-    cylinder([BLOCK.x0 - 0.03, 0, 0], [MAINS[0], 0, 0], 0.0262), // the oil pump and the front main bearing
-    cylinder([MAINS[4], 0, 0], [BLOCK.x1 + 0.01, 0, 0], 0.0262),
+    cylinder([BLOCK.x0 - 0.03, 0, 0], [MAINS[0], 0, 0], MAIN.bore), // the oil pump and the front main bearing
+    cylinder([MAINS[4], 0, 0], [BLOCK.x1 + 0.01, 0, 0], MAIN.bore),
     cylinder([BLOCK.x1 - 0.016, 0, 0], [BLOCK.x1 + 0.01, 0, 0], 0.043), // the oil seal round the flange
+  ];
+  if (!whole) return rooms;
+  return [
+    ...rooms,
+    ...HEAD_BOLTS.map(([x, z]) => cylinder([x, DECK - 0.06, z], [x, DECK + 0.01, z], HEAD_BOLT.r)),
+    ...MAINS.map((x) => offset(capRoom(x), 0.0004)),
   ];
 }
 
-/** The head's combustion chambers, ports, valve guides, tappet bores, camshafts' room and plug holes. */
-function headRooms() {
+/** The room a main bearing cap fills: the lower part of its wall, below the crankshaft. */
+function capRoom(x) {
+  return box([x, CAP.bottom / 2, 0], [CAP.half, -CAP.bottom / 2, CAP.z], 0.0015);
+}
+
+/** A main bearing cap at x: the lower half of its wall round the bearing, and the two bolts up into the block. */
+export function mainCap(part, x) {
+  part.cast('iron', subtract(0.001, capRoom(x), cylinder([x - 0.02, 0, 0], [x + 0.02, 0, 0], MAIN.bore)), 0.0012);
+  for (const z of [CAP.bolts, -CAP.bolts]) part.add('steeldark', bolt(0.01, { length: 0.075 }), aim([x, CAP.bottom, z], [0, -1, 0]));
+}
+
+/**
+ * Part of a bearing shell round the x axis, from angle a0 to a1 (0 is up, π/2 towards the
+ * exhaust side): r inside, bore outside.
+ */
+export function bearingShell({ r, bore, width }, a0, a1) {
+  const outline = [[r, -width / 2], [bore, -width / 2], [bore, width / 2], [r, width / 2], [r, -width / 2]].map(([u, v]) => new Vector2(u, v));
+  const g = creased(new LatheGeometry(outline, 32, a0, a1 - a0), 40);
+  return g.rotateZ(-Math.PI / 2).rotateX(-Math.PI / 2); // the lathe's axis along x
+}
+
+/** The head's combustion chambers, ports, valve guides, tappet bores, camshafts' room and plug holes. whole: and the head bolts' holes. */
+export function headRooms({ whole = false } = {}) {
   const rooms = [];
   for (const x of CYLINDERS) {
     // A pent roof over each cylinder, square to the valves on either side
@@ -135,11 +186,12 @@ function headRooms() {
     // The plug's hole, threaded into the top of the chamber
     rooms.push(cylinder([x, DECK + 0.005, 0], [x, 0.242, 0], 0.0073), cylinder([x, 0.24, 0], [x, HEAD.top + 0.02, 0], 0.0125));
   }
-  // The camshafts' room, with a bearing for each camshaft between the cylinders and tubes for the plugs
+  // The camshafts' room, with a saddle for each camshaft between the cylinders, up to its middle,
+  // where its cap sits on it, and tubes for the plugs
   const bearings = [];
   for (const z of [CAMS.z, -CAMS.z]) {
     for (const x of MAINS) {
-      bearings.push(subtract(0, box([x, (0.27 + CAMS.y + 0.023) / 2, z], [0.008, (CAMS.y + 0.023 - 0.27) / 2, 0.022], 0.002), cylinder([x - 0.01, CAMS.y, z], [x + 0.01, CAMS.y, z], 0.0132)));
+      bearings.push(subtract(0, box([x, (0.27 + CAMS.y) / 2, z], [CAM_CAP.half - 0.0005, (CAMS.y - 0.27) / 2, CAM_CAP.z - 0.0015], 0.002), cylinder([x - 0.01, CAMS.y, z], [x + 0.01, CAMS.y, z], 0.0132)));
     }
   }
   const tubes = CYLINDERS.map((x) => cylinder([x, 0.26, 0], [x, HEAD.top + 0.01, 0], 0.0175));
@@ -147,11 +199,32 @@ function headRooms() {
   // The camshafts' ends: out to their pulleys, and the exhaust camshaft on to the distributor
   for (const z of [CAMS.z, -CAMS.z]) rooms.push(cylinder([HEAD.x0 - 0.03, CAMS.y, z], [HEAD.x0 + 0.03, CAMS.y, z], 0.0132));
   rooms.push(cylinder([HEAD.x1 - 0.03, CAMS.y, CAMS.z], [HEAD.x1 + 0.03, CAMS.y, CAMS.z], 0.012));
+  if (whole) for (const [x, z] of HEAD_BOLTS) rooms.push(cylinder([x, DECK - 0.01, z], [x, HEAD_BOLT.top + 0.01, z], HEAD_BOLT.r + 0.0006));
   return rooms;
 }
 
+/** A head bolt, its head on y = 0 and its shank down. */
+export function headBolt() {
+  const l = HEAD_BOLT.length;
+  return lathe([[0, -l], [0.0045, -l], [0.005, -l + 0.001], [0.005, -0.002], [0.0085, -0.002], [0.0085, 0], [0.0062, 0.0005], [0.0062, 0.009], [0, 0.009]], 24);
+}
+
+/** A camshaft's cap at x over the camshaft at z, and its two bolts. */
+export function camCap(part, x, z) {
+  const top = CAMS.y + CAM_CAP.height;
+  const body = subtract(0.0012,
+    union(0.002,
+      box([x, CAMS.y + CAM_CAP.height / 2, z], [CAM_CAP.half, CAM_CAP.height / 2, CAM_CAP.z], 0.002),
+      ...[1, -1].map((s) => cylinder([x, CAMS.y + 0.001, z + s * CAM_CAP.bolts], [x, top - 0.002, z + s * CAM_CAP.bolts], 0.0068, 0.0015)),
+    ),
+    cylinder([x - 0.02, CAMS.y, z], [x + 0.02, CAMS.y, z], 0.0131),
+  );
+  part.cast('casting', body, 0.001);
+  for (const s of [1, -1]) part.add('zinc', bolt(0.007, { length: 0.03 }), at(x, top - 0.002, z + s * CAM_CAP.bolts));
+}
+
 /** The cam cover's hollow, with the plug tubes through it. */
-function coverRooms() {
+export function coverRooms() {
   const base = HEAD.top;
   const len = COVER.x1 - COVER.x0, mid = (COVER.x0 + COVER.x1) / 2, w = COVER.z * 2;
   const hollow = prism(roundRect(mid, 0, len - 0.032, w - 0.032, 0.014), { origin: [0, base, 0], x: [1, 0, 0], y: [0, 0, -1], from: -0.01, to: 0.03, round: 0.004 });
@@ -159,34 +232,48 @@ function coverRooms() {
   return [subtract(0.002, hollow, ...tubes), ...CYLINDERS.map((x) => cylinder([x, base - 0.02, 0], [x, base + 0.08, 0], 0.0128))];
 }
 
-/** The oil pump's pickup: a pipe down from the pump into the deep end of the sump, and its strainer. */
-function oilPickup(part) {
+/**
+ * The oil pump's pickup: a pipe down from the pump into the deep end of the sump, and its strainer,
+ * in black plastic as on the plainer front-drive version of this engine.
+ */
+export function oilStrainer() {
   const end = [-0.09, PAN.bottom + 0.016, -0.02];
-  part.add('steeldark', tube([[BLOCK.x0 + 0.008, -0.045, -0.035], [-0.16, -0.075, -0.035], [-0.11, -0.12, -0.028], [end[0], end[1] + 0.02, end[2]]], 0.0075, { radial: 14 }));
-  part.add('steeldark', lathe([[0, 0], [0.034, 0], [0.036, 0.004], [0.03, 0.012], [0.009, 0.018], [0, 0.018]], 40), at(...end));
+  return merge([
+    tube([[BLOCK.x0 + 0.008, -0.045, -0.035], [-0.16, -0.075, -0.035], [-0.11, -0.12, -0.028], [end[0], end[1] + 0.02, end[2]]], 0.0075, { radial: 14 }),
+    lathe([[0, 0], [0.034, 0], [0.036, 0.004], [0.03, 0.012], [0.009, 0.018], [0, 0.018]], 40).applyMatrix4(at(...end)),
+  ]);
 }
 
 // ---- The crankshaft, pistons and rods
 
 function crankshaft(model) {
-  const part = model.part('crank', [0, 0, 0], inside({ turns: 1, apart: APART.crank }));
-  const pin = (i) => [R * Math.cos(THROWS[i]), R * Math.sin(THROWS[i])]; // y, z
+  const part = model.part('crank', [0, 0, 0], inside({ turns: 1 }));
+  castSplit(part, crankShape(), 0.0011, crankFinish);
+  part.add('steeldark', sprocket(0.0275, 20, 0.02), at(BELT_X + 0.01, 0, 0));
+}
+
+const pinAt = (i) => [R * Math.cos(THROWS[i]), R * Math.sin(THROWS[i])]; // each crankpin's y, z
+
+/** The crankshaft: five main journals, four crankpins, the webs with their counterweights, the nose and the flange. */
+export function crankShape() {
+  const pin = pinAt;
   const pieces = [
-    ...MAINS.map((x) => cylinder([x - 0.012, 0, 0], [x + 0.012, 0, 0], 0.025, 0.0008)),
-    ...CYLINDERS.map((x, i) => cylinder([x - 0.0125, ...pin(i)], [x + 0.0125, ...pin(i)], 0.0225, 0.0008)),
+    ...MAINS.map((x) => cylinder([x - 0.012, 0, 0], [x + 0.012, 0, 0], MAIN.r, 0.0008)),
+    ...CYLINDERS.map((x, i) => cylinder([x - 0.0125, ...pin(i)], [x + 0.0125, ...pin(i)], PIN.r, 0.0008)),
     ...CYLINDERS.flatMap((x, i) => [web(x - 0.0345, x - 0.0115, THROWS[i]), web(x + 0.0115, x + 0.0345, THROWS[i])]),
     cylinder([-0.215, 0, 0], [MAINS[0] - 0.01, 0, 0], 0.021, 0.001), // the nose, for the oil pump, the timing belt's sprocket and the pulley
     cylinder([-0.27, 0, 0], [-0.213, 0, 0], 0.0165, 0.001),
-    cylinder([MAINS[4] + 0.01, 0, 0], [0.2085, 0, 0], 0.041, 0.002), // the flange the flywheel is bolted to
+    cylinder([MAINS[4] + 0.01, 0, 0], [FLANGE, 0, 0], 0.041, 0.002), // the flange the flywheel is bolted to
   ];
-  const turned = (p) => {
-    // The journals are ground bright; the rest stays as it was forged.
-    const onMain = MAINS.some((x) => Math.abs(p.x - x) < 0.0112 && Math.abs(Math.hypot(p.y, p.z) - 0.025) < 0.0005);
-    const onPin = CYLINDERS.some((x, i) => Math.abs(p.x - x) < 0.0117 && Math.abs(Math.hypot(p.y - pin(i)[0], p.z - pin(i)[1]) - 0.0225) < 0.0005);
-    return onMain || onPin ? 'steel' : 'forged';
-  };
-  castSplit(part, union(0.003, ...pieces), 0.0011, turned);
-  part.add('steeldark', sprocket(0.0275, 20, 0.02), at(BELT_X + 0.01, 0, 0));
+  return union(0.003, ...pieces);
+}
+export const FLANGE = 0.2085; // the end of the crankshaft, where the flywheel is bolted on
+
+/** The journals are ground bright; the rest stays as it was cast. */
+export function crankFinish(p) {
+  const onMain = MAINS.some((x) => Math.abs(p.x - x) < 0.0112 && Math.abs(Math.hypot(p.y, p.z) - MAIN.r) < 0.0005);
+  const onPin = CYLINDERS.some((x, i) => Math.abs(p.x - x) < 0.0117 && Math.abs(Math.hypot(p.y - pinAt(i)[0], p.z - pinAt(i)[1]) - PIN.r) < 0.0005);
+  return onMain || onPin ? 'steel' : 'forged';
 }
 
 /** One of the crank's webs, from x0 to x1: round the crankpin at angle a, with a counterweight opposite. */
@@ -204,28 +291,49 @@ function web(x0, x1, a) {
   return prism(convexHull(points), { origin: [x1, 0, 0], x: [0, 0, 1], y: [0, 1, 0], from: 0, to: x1 - x0, round: 0.0012 });
 }
 
-const pinHeight = (a) => R * Math.cos(a) + Math.sqrt(ROD * ROD - (R * Math.sin(a)) ** 2); // the gudgeon pin, above the crankshaft
+export const pinHeight = (a) => R * Math.cos(a) + Math.sqrt(ROD * ROD - (R * Math.sin(a)) ** 2); // the gudgeon pin, above the crankshaft
 let made = null; // the piston and rod are worked out once and copied
 
+/**
+ * A piston and what it carries, round its gudgeon pin at the origin: [what, material, geometry].
+ * Two compression rings, the oil ring of two thin rails either side of a spacer, and the gudgeon
+ * pin, held by a clip at each end.
+ */
+export function pistonParts() {
+  made ??= { piston: pistonShape(), rod: rodShapes() };
+  const list = made.piston.map(([material, g]) => ['piston', material, g]);
+  const ring = (y, h, r0 = 0.0391) => lathe([[r0, y - h / 2], [0.04145, y - h / 2], [0.04145, y + h / 2], [r0, y + h / 2], [r0, y - h / 2]], 72);
+  list.push(['rings', 'steeldark', ring(0.0245, 0.0011)], ['rings', 'steeldark', ring(0.0205, 0.0011)]);
+  list.push(['rings', 'steel', ring(0.0167, 0.0005)], ['rings', 'steeldark', ring(0.0158, 0.0011, 0.0396)], ['rings', 'steel', ring(0.0149, 0.0005)]);
+  list.push(['pin', 'steel', lathe([[0.006, -0.034], [0.0101, -0.034], [0.0101, 0.034], [0.006, 0.034], [0.006, -0.034]], 32).rotateZ(Math.PI / 2)]);
+  for (const s of [1, -1]) list.push(['pin', 'steeldark', lathe([[0.0088, -0.0005], [0.0104, -0.0005], [0.0104, 0.0005], [0.0088, 0.0005], [0.0088, -0.0005]], 24).rotateZ(Math.PI / 2).translate(s * 0.0332, 0, 0)]);
+  return list;
+}
+
+/** A connecting rod round its gudgeon pin at the origin, the crankpin ROD below: the rod, its cap and their bolts, and the bearing shells. */
+export function rodParts() {
+  made ??= { piston: pistonShape(), rod: rodShapes() };
+  const list = [['rod', 'forged', made.rod.rod], ['rodCap', 'forged', made.rod.cap]];
+  for (const s of [1, -1]) list.push(['rodCap', 'steel', bolt(0.008).applyMatrix4(aim([0, -ROD - 0.0185, s * 0.0262], [0, -1, 0]))]);
+  list.push(['rod', 'bearing', bearingShell(PIN, -Math.PI / 2, Math.PI / 2).translate(0, -ROD, 0)]); // the upper shell, in the rod
+  list.push(['rodCap', 'bearing', bearingShell(PIN, Math.PI / 2, 1.5 * Math.PI).translate(0, -ROD, 0)]); // and the lower, in the cap
+  return list;
+}
+
 function pistonAndRod(model, x, i) {
-  made ??= { piston: pistonShape(), rod: rodShape() };
-  const pinAt = [x, pinHeight(THROWS[i]), 0];
+  const pin = [x, pinHeight(THROWS[i]), 0];
   const motion = { throw: THROWS[i], stroke: R, rod: ROD };
-  const piston = model.part(`piston${i + 1}`, pinAt, inside({ piston: motion, apart: APART.pistons }));
-  for (const [material, g] of made.piston) piston.add(material, g, at(...pinAt));
-  // Its rings, and the gudgeon pin through it
-  for (const [y, h] of [[0.0245, 0.0011], [0.0205, 0.0011], [0.0158, 0.0024]]) piston.add('steeldark', lathe([[0.0391, y - h / 2], [0.04145, y - h / 2], [0.04145, y + h / 2], [0.0391, y + h / 2], [0.0391, y - h / 2]], 72), at(...pinAt));
-  piston.add('steel', lathe([[0.006, -0.034], [0.0101, -0.034], [0.0101, 0.034], [0.006, 0.034], [0.006, -0.034]], 32), chain(at(...pinAt), turn('z', Math.PI / 2)));
-  const rod = model.part(`rod${i + 1}`, pinAt, inside({ rod: motion, apart: APART.pistons }));
-  rod.add('forged', made.rod, at(...pinAt));
-  for (const s of [1, -1]) rod.add('steel', bolt(0.008), aim([x, pinAt[1] - ROD - 0.0185, s * 0.0262], [0, -1, 0]));
+  const piston = model.part(`piston${i + 1}`, pin, inside({ piston: motion }));
+  for (const [, material, g] of pistonParts()) piston.add(material, g, at(...pin));
+  const rod = model.part(`rod${i + 1}`, pin, inside({ rod: motion }));
+  for (const [, material, g] of rodParts()) rod.add(material, g, at(...pin));
 }
 
 /** A piston round its gudgeon pin: crown, ring grooves, a skirt cut back on the pin's sides, and hollow below. */
 function pistonShape() {
   const top = 0.031, low = -0.016, r = 0.0414;
   const valveCuts = [];
-  for (const side of Object.values(SIDES)) for (const dx of [-side.apart, side.apart]) valveCuts.push(cylinder([dx, top - 0.0011, side.sign * 0.0193], [dx, top + 0.01, side.sign * 0.0193], side.r + 0.001));
+  for (const side of Object.values(SIDES)) for (const dx of [-side.apart, side.apart]) valveCuts.push(cylinder([dx, top - 0.0011, side.sign * FACE.z], [dx, top + 0.01, side.sign * FACE.z], side.r + 0.001));
   const bosses = [-1, 1].map((s) => cylinder([s * 0.0105, 0, 0], [s * 0.034, 0, 0], 0.0142, 0.001));
   const hollow = subtract(0.002, cylinder([0, low - 0.01, 0], [0, top - 0.0085, 0], r - 0.0048, 0.003), ...bosses);
   const flats = [-1, 1].map((s) => box([s * 0.06, (low + 0.0115) / 2 - 0.005, 0], [0.0255, (0.0115 - low) / 2 + 0.005, 0.05]));
@@ -236,18 +344,21 @@ function pistonShape() {
   return split(positions, normals, indices, (p, n) => (n.y > 0.6 && p.y > top - 0.0016 ? 'soot' : 'piston'));
 }
 
-/** A connecting rod, the gudgeon pin at the origin and the crankpin ROD below. */
-function rodShape() {
+/** A connecting rod, the gudgeon pin at the origin and the crankpin ROD below, split where its cap is bolted on. */
+function rodShapes() {
   const w = 0.0105;
   const body = union(0.004,
     cylinder([-w, 0, 0], [w, 0, 0], 0.0145, 0.001),
-    cylinder([-w, -ROD, 0], [w, -ROD, 0], 0.033, 0.0015),
+    cylinder([-w, -ROD, 0], [w, -ROD, 0], 0.0335, 0.0015),
     prism([[-0.0088, -0.01], [0.0088, -0.01], [0.0135, -ROD + 0.02], [-0.0135, -ROD + 0.02]], { origin: [w, 0, 0], x: [0, 0, 1], y: [0, 1, 0], from: 0, to: 2 * w, round: 0.001 }),
     ...[1, -1].map((s) => box([0, -ROD - 0.003, s * 0.026], [w, 0.0155, 0.0068], 0.002)), // where the cap's bolts go
   );
   const channels = [1, -1].map((s) => box([s * w, -ROD / 2 - 0.004, 0], [0.0028, ROD / 2 - 0.036, 0.0062], 0.002));
-  const shape = subtract(0, subtract(0.0012, body, ...channels), cylinder([-0.02, 0, 0], [0.02, 0, 0], 0.0101), cylinder([-0.02, -ROD, 0], [0.02, -ROD, 0], 0.0226));
-  return geometry(triangles(shape, 0.0007));
+  const whole = subtract(0, subtract(0.0012, body, ...channels), cylinder([-0.02, 0, 0], [0.02, 0, 0], 0.0101), cylinder([-0.02, -ROD, 0], [0.02, -ROD, 0], PIN.bore));
+  return {
+    rod: geometry(triangles(intersect(0, whole, below([0, -ROD - 0.0002, 0], [0, -1, 0])), 0.0007)),
+    cap: geometry(triangles(intersect(0, whole, below([0, -ROD - 0.0006, 0], [0, 1, 0])), 0.0007)),
+  };
 }
 
 // ---- The camshafts and the valves
@@ -255,7 +366,23 @@ function rodShape() {
 function camshafts(model) {
   for (const [name, side] of Object.entries(SIDES)) {
     const z = side.sign * CAMS.z;
-    const part = model.part(`${name}Cam`, [0, CAMS.y, z], inside({ turns: 0.5, apart: APART.cams }));
+    const part = model.part(`${name}Cam`, [0, CAMS.y, z], inside({ turns: 0.5 }));
+    part.cast('camshaft', camShape(name), 0.0008);
+    camPulley(part, z);
+  }
+}
+
+/** A camshaft's toothed pulley and the bolt that holds it on, on the camshaft at z. */
+export function camPulley(part, z) {
+  part.add('steeldark', sprocket(0.054, 40, 0.02, true), at(BELT_X + 0.01, CAMS.y, z));
+  part.add('steel', bolt(0.01), aim([BELT_X - 0.011, CAMS.y, z], [-1, 0, 0]));
+}
+
+/** A camshaft: its journals, its lobes turned for the firing order, and on the exhaust one, the tang that turns the distributor. */
+export function camShape(name) {
+  {
+    const side = SIDES[name];
+    const z = side.sign * CAMS.z;
     const towards = Math.atan2(-side.sign * Math.sin(TILT), -Math.cos(TILT)); // from the camshaft down to its tappets
     const end = name === 'exhaust' ? HEAD.x1 + 0.028 : HEAD.x1 - 0.02;
     const pieces = [
@@ -268,9 +395,7 @@ function camshafts(model) {
       for (const dx of [-side.apart, side.apart]) pieces.push(lobe(x + dx, z, a));
     });
     if (name === 'exhaust') pieces.push(box([end + 0.002, CAMS.y, z], [0.004, 0.0035, 0.009], 0.001)); // the tang that turns the distributor
-    part.cast('camshaft', union(0.0025, ...pieces), 0.0008);
-    part.add('steeldark', sprocket(0.054, 40, 0.02, true), at(BELT_X + 0.01, CAMS.y, z));
-    part.add('steel', bolt(0.01), aim([BELT_X - 0.011, CAMS.y, z], [-1, 0, 0]));
+    return union(0.0025, ...pieces);
   }
 }
 
@@ -290,33 +415,52 @@ function lobe(x, z, a) {
   return prism(points, { origin: [x + 0.007, CAMS.y, z], x: [0, 0, 1], y: [0, 1, 0], from: 0, to: 0.014, round: 0.0006 });
 }
 
+/**
+ * One valve and what sits on it, made up +y from the middle of its face: [what, material, geometry].
+ * r: the valve head's radius. The spring's seat, the stem seal on top of the guide, the spring, its
+ * retainer and the split keepers that lock it to the stem, and the tappet over the end.
+ */
+export function valveParts(r) {
+  return [
+    ['valve', 'soot', lathe([[0, 0], [r - 0.0009, 0], [r, 0.0007], [r, 0.0016], [r - 0.0034, 0.0046], [0.0062, 0.0085], [0.0042, 0.013], [0, 0.013]], 48)],
+    ['valve', 'valve', lathe([[0, 0.0125], [0.0042, 0.0125], [0.0031, 0.02], [0.003, STEM - 0.006], [0.0025, STEM - 0.0055], [0.0025, STEM - 0.0045], [0.003, STEM - 0.004], [0.003, STEM - 0.0004], [0.0026, STEM], [0, STEM]], 20)],
+    ['seat', 'steel', lathe([[0.0058, SPRING.seat - 0.0008], [0.0118, SPRING.seat - 0.0008], [0.0118, SPRING.seat], [0.0058, SPRING.seat], [0.0058, SPRING.seat - 0.0008]], 32)],
+    ['seal', 'rubber', lathe([[0.0031, GUIDE_TOP - 0.004], [0.0068, GUIDE_TOP - 0.004], [0.0068, GUIDE_TOP + 0.003], [0.0056, GUIDE_TOP + 0.0045], [0.0031, GUIDE_TOP + 0.0042], [0.0031, GUIDE_TOP - 0.004]], 24)],
+    ['spring', 'spring', coil(SPRING.top - SPRING.seat).translate(0, SPRING.seat, 0)],
+    ['retainer', 'steel', lathe([[0.0042, SPRING.top], [0.0112, SPRING.top + 0.0012], [0.0112, SPRING.top + 0.0026], [0.0068, SPRING.top + 0.0042], [0.0056, SPRING.top + 0.0042], [0.0042, SPRING.top]], 32)],
+    ['keepers', 'steeldark', lathe([[0.0025, SPRING.top + 0.0004], [0.0042, SPRING.top + 0.0004], [0.0055, SPRING.top + 0.0074], [0.0025, SPRING.top + 0.0074], [0.0025, SPRING.top + 0.0004]], 24)],
+    ['tappet', 'steel', lathe([[0, BUCKET.top - 0.003], [BUCKET.r - 0.0012, BUCKET.top - 0.003], [BUCKET.r - 0.0012, BUCKET.bottom + 0.0005], [BUCKET.r - 0.0006, BUCKET.bottom], [BUCKET.r, BUCKET.bottom + 0.0006], [BUCKET.r, BUCKET.top - 0.0006], [BUCKET.r - 0.0006, BUCKET.top], [0, BUCKET.top]], 48)],
+  ];
+}
+
+/** A valve guide, pressed into the head: the part of it that stands up round the stem above the spring's seat. */
+export function guide() {
+  return lathe([[0.0031, SPRING.seat - 0.004], [0.0054, SPRING.seat - 0.004], [0.0054, GUIDE_TOP - 0.0045], [0.0047, GUIDE_TOP - 0.004], [0.0031, GUIDE_TOP - 0.004], [0.0031, SPRING.seat - 0.004]], 24);
+}
+
 function valves(model) {
   for (const [name, side] of Object.entries(SIDES)) {
     const way = up(side);
+    const parts = valveParts(side.r);
     CYLINDERS.forEach((x, i) => {
       const motion = { phase: (side.widest * Math.PI) / 180 + FIRES[i], ...LOBE };
       const face = faceOf(x, side);
-      const group = model.part(`${name}Valves${i + 1}`, face, { way, ...inside({ valve: motion, apart: APART.head }) });
+      const group = model.part(`${name}Valves${i + 1}`, face, { way, ...inside({ valve: motion }) });
       for (const dx of [-side.apart, side.apart]) {
-        const f = faceOf(x + dx, side);
-        const v = side.r;
-        group.add('soot', lathe([[0, 0], [v - 0.0009, 0], [v, 0.0007], [v, 0.0016], [v - 0.0034, 0.0046], [0.0062, 0.0085], [0.0042, 0.013], [0, 0.013]], 48), aim(f, way));
-        group.add('valve', lathe([[0, 0.0125], [0.0042, 0.0125], [0.0031, 0.02], [0.003, STEM - 0.006], [0.0025, STEM - 0.0055], [0.0025, STEM - 0.0045], [0.003, STEM - 0.004], [0.003, STEM - 0.0004], [0.0026, STEM], [0, STEM]], 20), aim(f, way));
-        group.add('steel', lathe([[0.0034, SPRING.top], [0.0112, SPRING.top + 0.0012], [0.0112, SPRING.top + 0.0026], [0.0068, SPRING.top + 0.0042], [0.0034, SPRING.top + 0.0042], [0.0034, SPRING.top]], 32), aim(f, way)); // the retainer
-        group.add('steel', lathe([[0, BUCKET.top - 0.003], [0.0137, BUCKET.top - 0.003], [0.0137, BUCKET.bottom + 0.0005], [0.0143, BUCKET.bottom], [0.0149, BUCKET.bottom + 0.0006], [0.0149, BUCKET.top - 0.0006], [0.0143, BUCKET.top], [0, BUCKET.top]], 48), aim(f, way)); // the tappet
+        for (const [what, material, g] of parts) if (['valve', 'retainer', 'keepers', 'tappet'].includes(what)) group.add(material, g, aim(faceOf(x + dx, side), way));
       }
       // The exhaust springs show, cut through; the intake ones never do.
       if (name !== 'exhaust') return;
       const seat = along(face, way, SPRING.seat);
-      const springs = model.part(`exhaustSprings${i + 1}`, seat, { way, ...inside({ spring: { ...motion, length: SPRING.top - SPRING.seat }, apart: APART.head }) });
-      for (const dx of [-side.apart, side.apart]) springs.add('spring', coil(SPRING.top - SPRING.seat), aim(along(faceOf(x + dx, side), way, SPRING.seat), way));
+      const springs = model.part(`exhaustSprings${i + 1}`, seat, { way, ...inside({ spring: { ...motion, length: SPRING.top - SPRING.seat } }) });
+      for (const dx of [-side.apart, side.apart]) springs.add('spring', parts.find(([what]) => what === 'spring')[2], aim(faceOf(x + dx, side), way));
     });
   }
 }
 
 /** A valve spring of this length along +y, its end turns closed up. Short enough not to bind at full lift. */
-function coil(length) {
-  const turns = 5.5, r = 0.0105, wire = 0.0017, closed = 0.75;
+export function coil(length) {
+  const turns = 6, r = 0.0105, wire = 0.0017, closed = 0.75;
   const tight = 2 * wire; // a closed turn rises by the wire's thickness
   const open = (length - 2 * wire - 2 * closed * tight) / (turns - 2 * closed);
   const height = (n) => wire + Math.min(n, closed) * tight + Math.max(0, Math.min(n, turns - closed) - closed) * open + Math.max(0, n - (turns - closed)) * tight;
@@ -329,32 +473,45 @@ function coil(length) {
   return tube(points, wire, { radial: 7, step: 0.0028 });
 }
 
-function plugs(model) {
+/** The four spark plugs, each with the long rubber boot that reaches down its tube: [material, geometry]. */
+export function plugGeometries() {
   const tip = DECK + 0.0105; // the electrodes, just into the top of the chamber
-  // Where each cylinder's flame shows, a little in front of the plug, and when it fires
-  const flames = CYLINDERS.map((x, i) => [x, DECK + 0.006, 0.009, FIRES[i]]);
-  const part = model.part('plugs', null, inside({ flames, apart: APART.head }));
+  const list = [];
   for (const x of CYLINDERS) {
-    part.add('steel', plainCylinder(0.0011, 0.004, 8), at(x, tip, 0)); // the centre electrode
-    part.add('steel', lathe([[0, 0], [0.0072, 0], [0.0072, 0.019], [0, 0.019]], 24), at(x, tip + 0.004, 0)); // the thread
-    part.add('zinc', plainCylinder(0.0092, 0.011, 6), at(x, tip + 0.023, 0)); // the hex
-    part.add('ceramic', lathe([[0, 0], [0.0074, 0], [0.0074, 0.004], [0.0058, 0.006], [0.0058, 0.044], [0.0052, 0.047], [0, 0.047]], 32), at(x, tip + 0.034, 0));
-    part.add('steel', lathe([[0, 0], [0.0028, 0], [0.0028, 0.009], [0, 0.009]], 12), at(x, tip + 0.081, 0)); // the terminal
-    part.add('boot', lathe([[0, 0], [0.0094, 0], [0.0094, HEAD.top + 0.026 - (tip + 0.075)], [0, HEAD.top + 0.026 - (tip + 0.075)]], 28), at(x, tip + 0.075, 0)); // the long boot down the tube
+    list.push(['steel', plainCylinder(0.0011, 0.004, 8).applyMatrix4(at(x, tip, 0))]); // the centre electrode
+    list.push(['steel', lathe([[0, 0], [0.0072, 0], [0.0072, 0.019], [0, 0.019]], 24).applyMatrix4(at(x, tip + 0.004, 0))]); // the thread
+    list.push(['zinc', plainCylinder(0.0092, 0.011, 6).applyMatrix4(at(x, tip + 0.023, 0))]); // the hex
+    list.push(['ceramic', lathe([[0, 0], [0.0074, 0], [0.0074, 0.004], [0.0058, 0.006], [0.0058, 0.044], [0.0052, 0.047], [0, 0.047]], 32).applyMatrix4(at(x, tip + 0.034, 0))]);
+    list.push(['steel', lathe([[0, 0], [0.0028, 0], [0.0028, 0.009], [0, 0.009]], 12).applyMatrix4(at(x, tip + 0.081, 0))]); // the terminal
+    const boot = HEAD.top + 0.026 - (tip + 0.075);
+    list.push(['boot', lathe([[0, 0], [0.0094, 0], [0.0094, boot], [0, boot]], 28).applyMatrix4(at(x, tip + 0.075, 0))]); // the long boot down the tube
   }
+  return list;
 }
 
-/** The toothed timing belt round the crankshaft's sprocket, the camshafts' pulleys and the tensioner. */
+function plugs(model, { flames: lit = false } = {}) {
+  // Where each cylinder's flame shows, a little in front of the plug, and when it fires
+  const flames = lit ? CYLINDERS.map((x, i) => [x, DECK + 0.006, 0.009, FIRES[i]]) : undefined;
+  const part = model.part('plugs', null, inside({ flames }));
+  for (const [material, g] of plugGeometries()) part.add(material, g);
+}
+
+/** The toothed timing belt, and the tensioner and idler that its back runs on. */
 function timingBelt(model) {
-  const part = model.part('timingBelt', null, inside({ apart: APART.belt }));
-  const tensioner = { z: -0.064, y: 0.15, r: 0.018 };
-  const circles = [{ z: 0, y: 0, r: 0.0275 }, { z: CAMS.z, y: CAMS.y, r: 0.054 }, { z: -CAMS.z, y: CAMS.y, r: 0.054 }, tensioner];
-  part.add('vbelt', toothedBelt(circles, BELT_X, 0.019));
-  part.add('steel', lathe([[0, 0], [0.018, 0], [0.0186, 0.001], [0.0186, 0.019], [0.018, 0.02], [0, 0.02]], 40), aim([BELT_X + 0.01, tensioner.y, tensioner.z], [-1, 0, 0]));
-  part.add('steeldark', lathe([[0, 0], [0.008, 0], [0.008, 0.026], [0, 0.026]], 20), aim([BELT_X + 0.016, tensioner.y, tensioner.z], [-1, 0, 0]));
+  const part = model.part('timingBelt', null, inside());
+  part.add('vbelt', toothedBelt(beltCircles(), BELT_X, 0.019));
+  for (const wheel of [TENSIONER, IDLER]) for (const [material, g] of idlerPulley(wheel)) part.add(material, g);
 }
 
-function toothedBelt(circles, x, width) {
+/** A plain pulley on its bolt, for the belt's back to run on: the tensioner or the idler. [material, geometry]. */
+export function idlerPulley({ y, z, r }) {
+  return [
+    ['steel', lathe([[0, 0], [r, 0], [r + 0.0006, 0.001], [r + 0.0006, 0.019], [r, 0.02], [0, 0.02]], 40).applyMatrix4(aim([BELT_X + 0.01, y, z], [-1, 0, 0]))],
+    ['steeldark', lathe([[0, 0], [0.008, 0], [0.008, 0.026], [0, 0.026]], 20).applyMatrix4(aim([BELT_X + 0.016, y, z], [-1, 0, 0]))],
+  ];
+}
+
+export function toothedBelt(circles, x, width) {
   const points = [];
   for (const { y, z, r } of circles) for (let k = 0; k < 400; k++) points.push([z + r * Math.cos((k / 400) * Math.PI * 2), y + r * Math.sin((k / 400) * Math.PI * 2)]);
   const hull = convexHull(points);
@@ -400,7 +557,7 @@ function toothedBelt(circles, x, width) {
 }
 
 /** A toothed pulley of radius r with n teeth, width w, made along -x from x = 0. holes: lightening holes round it. */
-function sprocket(r, n, w, holes = false) {
+export function sprocket(r, n, w, holes = false) {
   const outline = new Shape();
   const depth = 0.0019;
   for (let k = 0; k < n; k++) {
@@ -417,31 +574,46 @@ function sprocket(r, n, w, holes = false) {
       outline.holes.push(new Path().absarc(r * 0.55 * Math.cos(a), r * 0.55 * Math.sin(a), r * 0.2, 0, Math.PI * 2, true));
     }
   }
+  outline.holes.push(new Path().absarc(0, 0, holes ? 0.0105 : 0.0165, 0, Math.PI * 2, true)); // round the shaft
   const g = new ExtrudeGeometry(outline, { depth: w, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0004, bevelSegments: 1, curveSegments: 12 });
   return g.rotateY(-Math.PI / 2); // the outline's x along the engine's z, and pushed out towards -x
 }
 
-/** The head gasket, cut down the middle: a thin sheet with a round hole for each cylinder. */
-function gasketSheet() {
-  const outline = new Shape();
+/**
+ * The head gasket: a thin sheet with a hole for each cylinder, ringed with steel, and holes for the
+ * head bolts and the water. cut: only the back half, for the cutaway.
+ */
+export function headGasket({ cut = false } = {}) {
   const r = BORE / 2 + 0.0012;
-  const [x0, x1, back] = [HEAD.x0 - 0.002, HEAD.x1 + 0.002, -(HEAD.z + 0.001)];
+  const [x0, x1, back, front] = [HEAD.x0 - 0.002, HEAD.x1 + 0.002, -(HEAD.z + 0.001), HEAD.z + 0.001];
+  const outline = new Shape();
   outline.moveTo(x0, back);
   outline.lineTo(x1, back);
-  outline.lineTo(x1, 0);
-  for (const x of [...CYLINDERS].reverse()) {
-    outline.lineTo(x + r, 0);
-    outline.absarc(x, 0, r, 0, -Math.PI, true);
+  if (cut) {
+    outline.lineTo(x1, 0);
+    for (const x of [...CYLINDERS].reverse()) {
+      outline.lineTo(x + r, 0);
+      outline.absarc(x, 0, r, 0, -Math.PI, true);
+    }
+    outline.lineTo(x0, 0);
+  } else {
+    outline.lineTo(x1, front);
+    outline.lineTo(x0, front);
+    for (const x of CYLINDERS) outline.holes.push(new Path().absarc(x, 0, r, 0, Math.PI * 2, true));
   }
-  outline.lineTo(x0, 0);
-  const g = new ExtrudeGeometry(outline, { depth: 0.0014, bevelEnabled: false, curveSegments: 24 });
-  return g.rotateX(Math.PI / 2).translate(0, DECK + 0.0007, 0); // the outline's y along the engine's z, pushed down
+  const holes = [...HEAD_BOLTS.map(([x, z]) => [x, z, HEAD_BOLT.r + 0.001]), ...CYLINDERS.flatMap((x) => [[x - 0.03, 0.058, 0.004], [x + 0.03, -0.058, 0.004], [x, 0.06, 0.0028], [x, -0.06, 0.0028]])];
+  for (const [x, z, hr] of holes) if (!cut || z < -hr) outline.holes.push(new Path().absarc(x, z, hr, 0, Math.PI * 2, true));
+  const sheet = new ExtrudeGeometry(outline, { depth: 0.0014, bevelEnabled: false, curveSegments: 24 });
+  sheet.rotateX(Math.PI / 2).translate(0, DECK + 0.0007, 0); // the outline's y along the engine's z, pushed down
+  if (cut) return sheet;
+  const rings = CYLINDERS.map((x) => lathe([[r, -0.0009], [r + 0.0022, -0.0009], [r + 0.0022, 0.0009], [r, 0.0009], [r, -0.0009]], 64).applyMatrix4(at(x, DECK, 0)));
+  return merge([sheet, ...rings]);
 }
 
 // ---- Turning shapes into parts
 
 /** A part that only keeps the pieces wanted(middle, size, material) asks for, whole. */
-function only(part, wanted) {
+export function only(part, wanted) {
   return {
     add(material, geometry, m = null) {
       const g = geometry.clone();
@@ -458,7 +630,7 @@ function only(part, wanted) {
  * A triangle is on the cut when it lies on it and faces the way the cut does, so that the paint
  * ends cleanly along the edge. finish(point, normal): the finish of the rest, at each corner.
  */
-function cast(part, material, shape, keep, cell, finish = () => material) {
+export function cast(part, material, shape, keep, cell, finish = () => material) {
   const { positions, normals, indices } = triangles(intersect(0, shape, keep), cell);
   const p = new Vector3(), n = new Vector3();
   const finishes = Array.from({ length: positions.length / 3 }, (_, v) => finish(p.fromArray(positions, v * 3), n.fromArray(normals, v * 3)));
@@ -484,13 +656,13 @@ function cast(part, material, shape, keep, cell, finish = () => material) {
 }
 
 /** A shape in two finishes, by which() of each triangle's corners. */
-function castSplit(part, shape, cell, which) {
+export function castSplit(part, shape, cell, which) {
   const { positions, normals, indices } = triangles(shape, cell);
   for (const [name, g] of split(positions, normals, indices, which)) part.add(name, g);
 }
 
 /** Sorts the triangles by finish: which(middle, normal) of each triangle, so that a finish ends along a clean line. */
-function split(positions, normals, indices, which) {
+export function split(positions, normals, indices, which) {
   const [a, b, c, mid, face] = Array.from({ length: 5 }, () => new Vector3());
   const lists = new Map();
   for (let t = 0; t < indices.length; t += 3) {
@@ -506,7 +678,7 @@ function split(positions, normals, indices, which) {
   return [...lists].map(([name, list]) => [name, geometry({ positions, normals, indices: Uint32Array.from(list) })]);
 }
 
-function geometry({ positions, normals, indices }) {
+export function geometry({ positions, normals, indices }) {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(positions, 3));
   g.setAttribute('normal', new BufferAttribute(normals, 3));

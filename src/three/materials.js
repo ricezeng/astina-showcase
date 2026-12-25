@@ -122,6 +122,9 @@ const FINISHES = {
   camshaft: { color: '#8f9192', roughness: 0.28, metalness: 0.95 },
   valve: { color: '#9b968f', roughness: 0.32, metalness: 0.9 },
   ceramic: { color: '#ece9e1', roughness: 0.22, clearcoat: 0.4 },
+  // Taken apart: the bearing shells' soft lining, and the clutch disc's friction facings
+  bearing: { color: '#b5a47e', roughness: 0.36, metalness: 0.9 },
+  clutch: { color: '#3b3631', roughness: 0.92 },
 };
 
 // Finishes that differ in the daylight of a real place. There, lamps show what is behind their glass.

@@ -213,8 +213,11 @@
             "rev": { "type": "string", "description": "Held down, it opens the throttle" },
             "inside": { "type": "string", "description": "Cuts it open, if it has an inside" },
             "outside": { "type": "string", "description": "Closes it up again" },
-            "apart": { "type": "string", "description": "Takes it apart, once it is cut open" },
-            "together": { "type": "string", "description": "Puts it back together" }
+            "apart": { "type": "string", "description": "Takes it apart, if it has a model in pieces" },
+            "together": { "type": "string", "description": "Puts it back together, on its stand" },
+            "back": { "type": "string", "description": "Taken apart: puts the last step's parts back" },
+            "next": { "type": "string", "description": "Taken apart: the next step" },
+            "all": { "type": "string", "description": "Taken apart: every step at once" }
           }
         },
         "poster": {
@@ -237,8 +240,46 @@
             "hint": { "type": "string", "description": "How to move round it, shown until it is touched" },
             "slow": { "type": "string", "description": "Shown while it runs cut open: its insides move slower than they really would" },
             "view": { "$ref": "#/properties/viewer/properties/view" },
-            "apart": { "$ref": "#/properties/viewer/properties/view", "description": "Where the camera goes when it is taken apart. Leave it out for no button to take it apart." },
             "hotspots": { "$ref": "#/properties/viewer/properties/hotspots" }
+          }
+        },
+        "apart": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The engine taken apart, a step at a time in the order of the workshop manual, or all at once. Its model, the whole engine in pieces made by scripts/model/engine, is only downloaded when someone asks to take it apart.",
+          "required": ["model", "alt", "hint", "ready", "count", "steps", "parts"],
+          "properties": {
+            "model": { "$ref": "#/properties/viewer/properties/model" },
+            "phoneModel": { "$ref": "#/properties/viewer/properties/phoneModel" },
+            "alt": { "$ref": "#/definitions/text", "description": "What the engine taken apart looks like, for people who can't see it" },
+            "hint": { "type": "string", "description": "How to find out what a part is, shown until the engine is touched" },
+            "ready": { "type": "string", "description": "Shown in place of a step when it is off its stand but still whole" },
+            "count": { "type": "string", "pattern": "\\{step\\}.*\\{steps\\}", "description": "Which step it is: {step} and {steps} are filled in" },
+            "steps": {
+              "type": "array",
+              "description": "One for each step in the model, in order",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title"],
+                "properties": { "title": { "type": "string", "description": "What comes off" } }
+              }
+            },
+            "parts": {
+              "type": "array",
+              "description": "A card for each piece in the model: id is its userData.piece",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "title", "text"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "specs": { "$ref": "#/properties/viewer/properties/hotspots/items/properties/specs" }
+                }
+              }
+            }
           }
         }
       }

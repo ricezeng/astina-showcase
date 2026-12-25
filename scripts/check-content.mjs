@@ -1,7 +1,7 @@
 // Checks content.json before every build, and on its own with: npm run check
 // Problems stop the build. Notes are only for information.
 
-import { existsSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,13 +62,14 @@ function check(content, media, schema) {
     viewer.hotspots.forEach((part, i) => part.image && needImage(part.image, `viewer.hotspots[${i}]`));
   }
   if (engine) {
-    for (const file of [engine.model, engine.phoneModel, engine.inside?.model, engine.inside?.phoneModel].filter(Boolean)) {
+    for (const file of [engine.model, engine.phoneModel, engine.inside?.model, engine.inside?.phoneModel, engine.apart?.model, engine.apart?.phoneModel].filter(Boolean)) {
       if (!existsSync(path.join(root, 'public', file))) problems.push(`engine: public/${file} doesn't exist. See scripts/model/README.md.`);
     }
     for (const shape of ['wide', 'tall']) needImage(`${engine.poster}-${shape}`, 'engine.poster');
     engine.hotspots.forEach((part, i) => part.image && needImage(part.image, `engine.hotspots[${i}]`));
     const place = engine.place.image;
     if (!media.places?.[place]) problems.push(`engine.place: there is no place called "${place}" under "places" in scripts/media.config.json, or npm run media hasn't been run.`);
+    if (engine.apart) checkApart(engine.apart, problems);
   }
   if (interior && !viewer) problems.push('interior: Step inside sits in the 3D car, so it needs viewer as well.');
   else if (interior) {
@@ -109,5 +110,35 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
+  }
+}
+
+/** The engine taken apart: a step and a card for each in its model, and no card for a piece that isn't in it. */
+function checkApart(apart, problems) {
+  for (const file of [apart.model, apart.phoneModel].filter(Boolean)) {
+    const model = path.join(root, 'public', file);
+    if (!existsSync(model)) continue; // said already
+    const { scenes, nodes = [] } = glbJson(model);
+    const steps = scenes?.[0]?.extras?.steps;
+    if (steps !== apart.steps.length) problems.push(`engine.apart.steps: public/${file} comes apart in ${steps} steps, but there are titles for ${apart.steps.length}.`);
+    const pieces = new Set(nodes.map((node) => node.extras?.piece).filter(Boolean));
+    const cards = new Set(apart.parts.map((part) => part.id));
+    for (const piece of pieces) if (!cards.has(piece)) problems.push(`engine.apart.parts: public/${file} has a piece "${piece}" with no card.`);
+    for (const card of cards) if (!pieces.has(card)) problems.push(`engine.apart.parts: there is a card for "${card}", which isn't a piece in public/${file}.`);
+  }
+}
+
+/** The description at the start of a .glb file, without reading the rest of it. */
+function glbJson(file) {
+  const handle = openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(20);
+    readSync(handle, head, 0, 20, 0);
+    const length = head.readUInt32LE(12);
+    const json = Buffer.alloc(length);
+    readSync(handle, json, 0, length, 20);
+    return JSON.parse(json.toString('utf8'));
+  } finally {
+    closeSync(handle);
   }
 }

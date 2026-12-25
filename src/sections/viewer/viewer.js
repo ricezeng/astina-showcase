@@ -1,18 +1,20 @@
 import { calm } from '../../lib/motion.js';
 
-// Opens a 3D stage, outside the car or in the driver's seat, or round the engine, and its
-// info cards. Three.js, the model and everything else in scene.js are downloaded the first
+// Opens a 3D stage, outside the car or in the driver's seat, or round the engine, whole, cut open
+// or taken apart, and its info cards. Three.js, the model and everything else in scene.js are downloaded the first
 // time someone opens the stage or is about to.
 
 export function startStage(stage) {
   const status = stage.querySelector('.stage-status');
   const canvas = stage.querySelector('.stage-canvas');
-  const cards = [...stage.querySelectorAll('.stage-card')];
+  const cards = [...stage.querySelectorAll('.stage-card[data-card]')];
+  const pieceCards = new Map([...stage.querySelectorAll('.stage-card[data-piece-card]')].map((card) => [card.dataset.pieceCard, card]));
   const buttons = [...stage.querySelectorAll('.stage-parts button')];
   const openers = [...document.querySelectorAll(`[data-open][data-stage="${stage.dataset.stage}"]`)];
   let loading = null;
   let scene = null;
   let current = null;
+  let piece = null; // the piece of the engine taken apart whose card is open
   let opener = openers[0];
   const inside = () => stage.dataset.mode === 'inside';
 
@@ -22,7 +24,7 @@ export function startStage(stage) {
 
   function load() {
     loading ??= import('./scene.js')
-      .then(({ createScene }) => createScene(stage, { onProgress: progress }))
+      .then(({ createScene }) => createScene(stage, { onProgress: progress, onChoose: (chosen) => choose(chosen) }))
       .then((ready) => {
         scene = ready;
         status.textContent = '';
@@ -44,11 +46,11 @@ export function startStage(stage) {
     document.startViewTransition(change);
   }
 
-  /** Outside the car or in the driver's seat. Each has its own parts, still and hint. */
+  /** Outside the car or in the driver's seat, or the engine cut open or taken apart. Each has its own parts, still and hint. */
   function setMode(mode) {
     stage.dataset.mode = mode;
     stage.classList.remove('is-touched');
-    canvas.setAttribute('aria-label', mode === 'inside' ? stage.dataset.altInside : stage.dataset.altOutside);
+    canvas.setAttribute('aria-label', { inside: stage.dataset.altInside, apart: stage.dataset.altApart }[mode] ?? stage.dataset.altOutside);
   }
 
   function open(mode, index, from) {
@@ -67,6 +69,7 @@ export function startStage(stage) {
 
   /** Shows one card and goes to its part, or goes back with null. */
   function select(index, { move = true } = {}) {
+    if (piece) choose(null);
     current = index;
     cards.forEach((card, i) => (card.hidden = i !== index));
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
@@ -80,12 +83,28 @@ export function startStage(stage) {
     if (move) scene?.show(index);
   }
 
-  /** Gets in or out of the car, or cuts the engine open or closes it up, without leaving the stage. */
+  /** Taken apart: shows the card of a piece and lights it up, or closes it with null. */
+  function choose(id) {
+    if (id && current !== null) select(null, { move: false });
+    piece = pieceCards.has(id) ? id : null;
+    for (const [key, card] of pieceCards) card.hidden = key !== piece;
+    if (current === null) stage.classList.toggle('has-card', piece !== null);
+    for (const label of stage.querySelectorAll('.apart-label')) label.setAttribute('aria-pressed', String(label.dataset.piece === piece));
+    const card = pieceCards.get(piece);
+    if (card) {
+      card.scrollTop = 0;
+      card.focus({ preventScroll: true });
+    }
+    scene?.choose(piece);
+  }
+
+  /** Gets in or out of the car, or cuts the engine open, takes it apart or puts it back together, without leaving the stage. */
   function go(mode) {
     select(null, { move: false });
+    choose(null);
     setMode(mode);
-    Promise.resolve(scene?.go(mode === 'inside')).catch((error) => {
-      console.error(error); // the engine's inside didn't load: back outside, and say so for a while
+    Promise.resolve(scene?.go(mode)).catch((error) => {
+      console.error(error); // the engine's inside or its parts didn't load: back outside, and say so for a while
       setMode('outside');
       status.textContent = status.dataset.failed;
       setTimeout(() => status.textContent === status.dataset.failed && (status.textContent = ''), 5000);
@@ -103,24 +122,28 @@ export function startStage(stage) {
   }
   stage.addEventListener('click', ({ target }) => {
     const part = target.closest('[data-part]');
+    const label = target.closest('[data-piece]');
     const way = target.closest('[data-go]');
     if (part) select(Number(part.dataset.part) === current ? null : Number(part.dataset.part));
+    else if (label) choose(label.dataset.piece === piece ? null : label.dataset.piece);
     else if (way) go(way.dataset.go);
-    else if (target.closest('.card-close')) select(null);
+    else if (target.closest('.card-close')) (piece ? choose(null) : select(null));
     else if (target.closest('.stage-close')) morph(() => stage.close());
   });
-  // Taking the engine apart closes the card first, before the camera goes back to see all of it.
-  stage.addEventListener('click', ({ target }) => target.closest('[data-engine="apart"]') && select(null, { move: false }), true);
+  // Another step closes the card first.
+  stage.addEventListener('click', ({ target }) => target.closest('[data-step]') && piece && choose(null), true);
   // Escape closes the card first, then the stage.
   stage.addEventListener('cancel', (event) => {
-    if (current === null) return;
+    if (current === null && piece === null) return;
     event.preventDefault();
-    select(null);
+    if (piece) choose(null);
+    else select(null);
   });
   stage.addEventListener('close', () => {
     document.documentElement.classList.remove('is-locked');
     scene?.stop();
     select(null);
+    choose(null);
     opener.focus({ preventScroll: true });
   });
 }

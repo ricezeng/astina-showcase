@@ -1,11 +1,11 @@
-// The timing belt end: the black timing belt covers, the crankshaft pulley, the alternator, the air
-// conditioning compressor and the power steering pump, and the two ribbed belts that drive them.
-// The pulleys are parts of their own, so that they can turn.
+// The timing belt end: the black timing belt covers, the crankshaft pulley, the water pump's pulley,
+// the alternator, the air conditioning compressor and the power steering pump, and the three ribbed
+// belts that drive them. The pulleys are parts of their own, so that they can turn.
 
-import { box, cylinder, prism, subtract, union } from '../sdf.mjs';
+import { below, box, cylinder, intersect, prism, subtract, union } from '../sdf.mjs';
 import { aim, at, bolt, chain, cylinder as plainCylinder, hose, lathe, roundBox, turn } from '../kit.mjs';
 import { BufferAttribute, BufferGeometry } from 'three';
-import { BELT_PLANES, CAMS, HEAD } from '../dims.mjs';
+import { BELT_PLANES, CAMS, HEAD, beltCircles } from '../dims.mjs';
 
 const OUT = [-1, 0, 0]; // away from the engine, along the crankshaft
 export const PULLEYS = {
@@ -13,33 +13,61 @@ export const PULLEYS = {
   alternator: { y: 0.074, z: 0.168, r: 0.03 },
   compressor: { y: -0.088, z: 0.176, r: 0.058 },
   steering: { y: 0.13, z: -0.165, r: 0.054 },
+  water: { y: 0.125, z: 0.012, r: 0.045 }, // the water pump's, on the alternator's belt, as in the manual's drawing
 };
-const COVER = { x0: -0.224, x1: -0.262 };
+// The timing covers: where they meet the engine, their faces (the lower one is set back), the back
+// of the lower one, just clear of the oil pump, the line between them and the walls' thickness.
+const COVER = { x0: -0.224, upper: -0.268, lower: -0.259, back: -0.2335 };
+const SPLIT = 0.192;
+const WALL = 0.003;
 
-export function timingCovers(model) {
+export function timingCovers(model, { hollow = false } = {}) {
   const part = model.part('timing', null, { extras: { cutaway: 'hide' } }); // off in the cutaway, to show the timing belt
   // Outlines in the end view: x is the engine's z, y its y. Pushed out from the engine towards -x.
   const plane = { origin: [COVER.x0, 0, 0], x: [0, 0, 1], y: [0, 1, 0] };
-  const depth = COVER.x0 - COVER.x1;
-  const disc = (cz, cy, r) => Array.from({ length: 40 }, (_, i) => [cz + r * Math.cos((i / 40) * Math.PI * 2), cy + r * Math.sin((i / 40) * Math.PI * 2)]);
-  const upper = union(0.03,
-    prism(disc(CAMS.z, CAMS.y, 0.066), { ...plane, from: 0, to: depth, round: 0.007 }),
-    prism(disc(-CAMS.z, CAMS.y, 0.066), { ...plane, from: 0, to: depth, round: 0.007 }),
-    prism([[-0.062, 0.2], [0.062, 0.2], [0.062, 0.3], [-0.062, 0.3]], { ...plane, from: 0, to: depth, round: 0.007 }),
+  // Round the timing belt and all it runs on, with room for the belt and the cover's wall.
+  const outline = (inset) => convexHull(beltCircles().flatMap(({ z, y, r }, i) => {
+    const out = r + (i === 0 ? 0.0125 : r > 0.04 ? 0.012 : 0.01) - inset;
+    return Array.from({ length: 24 }, (_, k) => [z + out * Math.cos((k / 24) * Math.PI * 2), y + out * Math.sin((k / 24) * Math.PI * 2)]);
+  }));
+  // The upper cover stands out further than the lower, which the crankshaft's pulley sits in front of.
+  // Hollow, as a cover taken off shows it, each is open towards the engine.
+  const covers = (inset, open) => union(0,
+    intersect(0, prism(outline(inset), { ...plane, from: open ? -0.02 : 0, to: COVER.x0 - COVER.upper - inset, round: 0.007 - inset }), below([0, SPLIT, 0], [0, -1, 0])),
+    intersect(0, prism(outline(inset), { ...plane, from: open ? -0.02 : COVER.x0 - COVER.back, to: COVER.x0 - COVER.lower - inset, round: 0.007 - inset }), below([0, SPLIT, 0], [0, 1, 0])),
   );
-  const lower = union(0.03,
-    prism([[-0.05, -0.012], [0.05, -0.012], [0.066, 0.188], [-0.06, 0.188]], { ...plane, from: 0.004, to: depth - 0.006, round: 0.007 }),
-    prism(disc(0, 0.0, 0.05), { ...plane, from: 0.004, to: depth - 0.006, round: 0.007 }),
-  );
-  // Moulded ribs across the faces
+  // Moulded ribs across the upper one's face: the lower one's is behind the pulleys
   const ribs = [];
-  for (const y of [0.24, 0.28]) ribs.push(box([COVER.x1 - 0.002, y, 0], [0.003, 0.003, 0.05], 0.0015));
-  for (const y of [0.06, 0.12]) ribs.push(box([COVER.x1 + 0.004, y, 0.005], [0.003, 0.003, 0.045], 0.0015));
-  ribs.push(box([COVER.x1 - 0.002, CAMS.y, 0], [0.003, 0.05, 0.003], 0.0015));
-  const covers = subtract(0.002, union(0.004, upper, lower, ...ribs), box([COVER.x1 - 0.01, 0.192, 0], [0.03, 0.0025, 0.1])); // a gap where the two covers meet
-  part.cast('plastic', covers, 0.002);
-  for (const [z, y] of [[0.105, 0.3], [-0.105, 0.3], [0.07, 0.22], [-0.07, 0.22], [0.062, 0.12], [-0.058, 0.1], [0.052, 0.02]]) part.add('zinc', bolt(0.006), aim([COVER.x1 + (y < 0.19 ? 0.006 : 0), y, z], OUT));
+  for (const y of [0.24, 0.28]) ribs.push(box([COVER.upper - 0.001, y, 0], [0.003, 0.003, 0.05], 0.0015));
+  ribs.push(box([COVER.upper - 0.001, CAMS.y, 0], [0.003, 0.05, 0.003], 0.0015));
+  let shell = subtract(0.002, union(0.004, covers(0, false), ...ribs), box([COVER.x0 - 0.03, SPLIT, 0], [0.06, 0.0025, 0.2])); // a gap where the two covers meet
+  if (hollow) {
+    const { water } = PULLEYS;
+    shell = subtract(0.001, shell, covers(WALL, true),
+      cylinder([COVER.x0, 0, 0], [COVER.lower - 0.01, 0, 0], 0.021), // the crankshaft's nose
+      cylinder([COVER.x0, water.y, water.z], [COVER.lower - 0.01, water.y, water.z], 0.011)); // the water pump's shaft
+  }
+  part.cast('plastic', shell, hollow ? 0.0015 : 0.002);
+  // Bolts round the edges, into the head, the block and the oil pump
+  const edge = outline(0.007);
+  for (const [z, y] of [[0.14, 0.37], [-0.14, 0.37], [0.11, 0.24], [-0.11, 0.24], [0.09, 0.12], [-0.095, 0.115]]) {
+    const [bz, by] = nearestOn(edge, [z, y]);
+    part.add('zinc', bolt(0.006), aim([by > SPLIT ? COVER.upper : COVER.lower, by, bz], OUT));
+  }
   return part;
+}
+
+/** The nearest point to p on the outline of a polygon. */
+function nearestOn(polygon, [px, py]) {
+  let best = null;
+  polygon.forEach(([ax, ay], i) => {
+    const [bx, by] = polygon[(i + 1) % polygon.length];
+    const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+    const q = [ax + t * (bx - ax), ay + t * (by - ay)];
+    const d = Math.hypot(q[0] - px, q[1] - py);
+    if (!best || d < best[0]) best = [d, q];
+  });
+  return best[1];
 }
 
 /** A pulley with grooves for ribbed belts, made along +y from its back face. */
@@ -56,7 +84,7 @@ function pulley(r, width, ribs, { hub = 0.02, depth = 0.002 } = {}) {
 const turns = (groove, r) => ({ extras: { turns: groove / r } });
 
 export function pulleys(model) {
-  const { crank, alternator, compressor, steering } = PULLEYS;
+  const { crank, alternator, compressor, steering, water } = PULLEYS;
   const crankPart = model.part('crankPulley', [BELT_PLANES[0] + 0.012, crank.y, crank.z], turns(1, 1));
   crankPart.add('pulley', pulley(crank.r, 0.012, 3, { hub: 0.024 }), aim([BELT_PLANES[0] + 0.01, crank.y, crank.z], OUT));
   crankPart.add('pulley', pulley(crank.r - 0.004, 0.015, 4, { hub: 0.024 }), aim([BELT_PLANES[1] + 0.01, crank.y, crank.z], OUT));
@@ -81,6 +109,13 @@ export function pulleys(model) {
     comp.add('steel', plainCylinder(0.004, 0.003, 12), aim([BELT_PLANES[1] - 0.019, compressor.y + Math.cos(a) * 0.028, compressor.z + Math.sin(a) * 0.028], OUT));
   }
   comp.add('steeldark', bolt(0.008), aim([BELT_PLANES[1] - 0.018, compressor.y, compressor.z], OUT));
+
+  const pump = model.part('waterPumpPulley', [BELT_PLANES[0], water.y, water.z], turns(crank.r, water.r));
+  pump.add('pulley', pulley(water.r, 0.012, 3, { hub: 0.016 }), aim([BELT_PLANES[0] + 0.01, water.y, water.z], OUT));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.4;
+    pump.add('steeldark', bolt(0.006), aim([BELT_PLANES[0] - 0.008, water.y + Math.cos(a) * 0.011, water.z + Math.sin(a) * 0.011], OUT));
+  }
 
   const ps = model.part('steeringPulley', [BELT_PLANES[2], steering.y, steering.z], turns(crank.r - 0.012, steering.r));
   ps.add('pulley', pulley(steering.r, 0.012, 3, { hub: 0.018 }), aim([BELT_PLANES[2] + 0.008, steering.y, steering.z], OUT));
@@ -147,8 +182,8 @@ export function accessories(model) {
 /** The three ribbed belts, each from the crank to what it drives. */
 export function belts(model) {
   const part = model.part('belts');
-  const { crank, alternator, compressor, steering } = PULLEYS;
-  part.add('vbelt', belt([crank, alternator], BELT_PLANES[0] - 0.004, 0.0115, 0.0016));
+  const { crank, alternator, compressor, steering, water } = PULLEYS;
+  part.add('vbelt', belt([crank, water, alternator], BELT_PLANES[0] - 0.004, 0.0115, 0.0016));
   part.add('vbelt', belt([{ ...crank, r: crank.r - 0.004 }, compressor], BELT_PLANES[1] - 0.005, 0.0145, 0.0016));
   part.add('vbelt', belt([{ ...crank, r: crank.r - 0.012 }, steering], BELT_PLANES[2] - 0.004, 0.0115, 0.0016));
   return part;
