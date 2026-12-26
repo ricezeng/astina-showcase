@@ -13,7 +13,7 @@ const LIMITS = {
   full: { off: 0.0002, turn: 0.05, shiny: 0.012, shade: 0.04 },
   light: { off: 0.0005, turn: 0.12, shiny: 0.03, shade: 0.07 },
 };
-const SHINY = /^(zinc|chrome|steel|pulley|goldzinc)$/;
+const SHINY = /^(zinc|chrome|steel|pulley|goldzinc|gear|brass)$/;
 // Polished surfaces made from shapes (see sdf.mjs) for the cutaway: thinning leaves long triangles
 // whose corners sit on rounded edges, which smears the light across flat faces. So their normals
 // are worked out again from the triangles that are left, sharp where faces meet at more than CREASE.

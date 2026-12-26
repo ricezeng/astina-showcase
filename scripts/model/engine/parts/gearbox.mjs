@@ -1,15 +1,31 @@
 // The five-speed gearbox bolted to the block, with the differential in the same case, and the starter.
+// Its case is in three pieces: the clutch housing bolted to the engine, the gear case over the
+// shafts, and the end cover over fifth gear. What is inside it is in transaxle.mjs.
 
-import { box, cylinder, rod, subtract, union } from '../sdf.mjs';
+import { Vector3 } from 'three';
+import { box, cylinder, intersect, rod, subtract, union } from '../sdf.mjs';
 import { aim, at, bolt, chain, cylinder as plainCylinder, hose, lathe, roundBox, turn } from '../kit.mjs';
 import { BELLHOUSING } from '../dims.mjs';
+import { DIFF, J1, J2, bores, rooms } from './transaxle.mjs';
 
-export const DIFF = { y: -0.07, z: -0.165, r: 0.085, x0: 0.214, x1: 0.405 };
-const CASE = { x0: 0.29, x1: 0.5 };
+export { DIFF };
+const CASE = { x0: 0.29, x1: 0.5 }; // the case round the shafts
+const CELL = 0.0024;
 
-/** hollow: with the bell round the clutch open, for the engine in pieces, where it comes off. */
-export function gearbox(model, { hollow = false } = {}) {
-  const part = model.part('gearbox');
+/**
+ * The outside of the case, solid: the bell round the clutch, the case round the shafts with the end
+ * cover over fifth gear, and the differential's housing below and behind them. It is drawn to leave
+ * a wall round every room inside (see rooms in transaxle.mjs): 3.8 mm at the thinnest, at the end
+ * cover's far corners, and mostly much more. At each joint, a ring of bosses for the bolts that hold
+ * the pieces together.
+ */
+export function caseShape() {
+  const bosses = joints().flatMap(({ x0, x1, places }) => places.map(([y, z]) => cylinder([x0, y, z], [x1, y, z], 0.0085, 0.002)));
+  return union(0.012, outside(), ...bosses);
+}
+
+/** The case without its bosses. */
+export function outside() {
   const x0 = BELLHOUSING;
   const bosses = [];
   for (let k = 0; k < 9; k++) {
@@ -22,11 +38,11 @@ export function gearbox(model, { hollow = false } = {}) {
     ribs.push(box([x, 0.0, 0.074], [0.004, 0.085, 0.006], 0.002));
     ribs.push(box([x, 0.115, -0.03], [0.004, 0.006, 0.08], 0.002));
   }
-  const casting = union(0.016,
+  return union(0.016,
     cylinder([x0, 0, 0], [x0 + 0.012, 0, 0], 0.172, 0.003), // the flange on the block
     rod([x0 + 0.006, 0, 0], [CASE.x0 + 0.02, 0.004, -0.02], 0.164, 0.118), // the bell round the clutch
-    box([(CASE.x0 + CASE.x1) / 2, 0.005, -0.028], [(CASE.x1 - CASE.x0) / 2, 0.11, 0.102], 0.036), // round the shafts
-    box([CASE.x1 + 0.012, 0.005, -0.028], [0.014, 0.096, 0.09], 0.02), // the end cover
+    box([(CASE.x0 + CASE.x1) / 2, 0.0025, -0.032], [(CASE.x1 - CASE.x0) / 2, 0.1125, 0.106], 0.036), // round the shafts
+    box([0.4895, 0.0075, -0.035], [0.0365, 0.0975, 0.097], 0.02), // the end cover over fifth gear
     cylinder([DIFF.x0, DIFF.y, DIFF.z], [DIFF.x1, DIFF.y, DIFF.z], DIFF.r, 0.02), // round the differential
     cylinder([DIFF.x0 - 0.01, DIFF.y, DIFF.z], [DIFF.x0 + 0.02, DIFF.y, DIFF.z], 0.046, 0.004), // its right output
     cylinder([DIFF.x1 - 0.02, DIFF.y, DIFF.z], [DIFF.x1 + 0.022, DIFF.y, DIFF.z], 0.046, 0.004), // and its left
@@ -37,17 +53,78 @@ export function gearbox(model, { hollow = false } = {}) {
     ...bosses,
     ...ribs,
   );
-  const bell = subtract(0.004, rod([x0 - 0.01, 0, 0], [x0 + 0.07, 0.002, -0.01], 0.156, 0.134), cylinder([DIFF.x0 - 0.02, DIFF.y, DIFF.z], [DIFF.x1, DIFF.y, DIFF.z], DIFF.r + 0.006));
-  part.cast('gearcase', subtract(0.002, casting, cylinder([DIFF.x0 - 0.02, DIFF.y, DIFF.z], [DIFF.x0 + 0.004, DIFF.y, DIFF.z], 0.024), cylinder([DIFF.x1 + 0.004, DIFF.y, DIFF.z], [DIFF.x1 + 0.04, DIFF.y, DIFF.z], 0.024), ...(hollow ? [bell] : [])), 0.0026);
+}
 
+/**
+ * The joints between the case's pieces, and where their bolts go round them: fifteen between the
+ * clutch housing and the gear case, nine round the end cover, as the manual has them. Each bolt is
+ * just inside the edge of the case, found by going out from the middle until it ends.
+ */
+let found = null;
+function joints() {
+  if (found) return found;
+  const shape = outside();
+  const ring = (x, [cy, cz], count, turnBy) => Array.from({ length: count }, (_, k) => {
+    const a = (k / count) * Math.PI * 2 + turnBy;
+    let r = 0.02;
+    while (r < 0.5 && shape.d(x, cy + r * Math.cos(a), cz + r * Math.sin(a)) < 0) r += 0.001;
+    return [cy + (r - 0.0035) * Math.cos(a), cz + (r - 0.0035) * Math.sin(a)];
+  });
+  found = [
+    { x0: J1 - 0.008, x1: J1 + 0.013, head: J1 + 0.013, size: 0.008, places: ring(J1 + 0.006, [-0.045, -0.075], 15, 0.15) },
+    { x0: J2 - 0.006, x1: J2 + 0.01, head: J2 + 0.01, size: 0.006, places: ring(J2 + 0.005, [-0.012, -0.04], 9, 0.35) },
+  ];
+  return found;
+}
+
+/** The holes the drive shafts come out of, either side of the differential. */
+export const outputBores = () => [
+  cylinder([DIFF.x0 - 0.02, DIFF.y, DIFF.z], [DIFF.x0 + 0.004, DIFF.y, DIFF.z], 0.024),
+  cylinder([DIFF.x1 + 0.004, DIFF.y, DIFF.z], [DIFF.x1 + 0.04, DIFF.y, DIFF.z], 0.024),
+];
+
+/** The gearbox in one piece, as it is bolted to the engine. */
+export function gearbox(model) {
+  const part = model.part('gearbox');
+  part.cast('gearcase', subtract(0.002, caseShape(), ...outputBores()), 0.0026);
+  gearboxDetails(part);
+  return part;
+}
+
+/**
+ * The case in its three pieces, hollow, for the engine in pieces: the clutch housing, the gear case
+ * and the end cover, each the parts given, with what is bolted on each.
+ */
+export function gearboxPieces({ housing, gearCase, cover }) {
+  const hollow = subtract(0.0015, caseShape(), ...rooms(), ...bores(), ...outputBores());
+  const slab = (a, b) => box([(a + b) / 2, 0, -0.05], [(b - a) / 2, 0.3, 0.35]);
+  housing.cast('gearcase', intersect(0, hollow, slab(0.17, J1)), CELL);
+  gearCase.cast('gearcase', intersect(0, hollow, slab(J1, J2)), CELL);
+  cover.cast('gearcase', intersect(0, hollow, slab(J2, 0.56)), CELL);
+  const centre = new Vector3();
+  gearboxDetails({
+    add(material, geometry, m = null) {
+      const g = geometry.clone();
+      if (m) g.applyMatrix4(m);
+      g.computeBoundingBox();
+      const { x } = g.boundingBox.getCenter(centre);
+      (x < J1 ? housing : x < J2 ? gearCase : cover).add(material, g);
+      return this;
+    },
+  });
+}
+
+/** What is bolted on round the case. part: anything with add(material, geometry, matrix). */
+export function gearboxDetails(part) {
+  const x0 = BELLHOUSING;
   // The bolts round the bell, and the outputs' seals
   for (let k = 0; k < 9; k++) {
     const a = -0.5 + (k / 8) * (Math.PI * 2 - 1.3);
     part.add('zinc', bolt(0.01), aim([x0 + 0.03, Math.cos(a) * 0.164, Math.sin(a) * 0.164], [1, 0, 0]));
   }
   for (const [x, way] of [[DIFF.x0 - 0.01, -1], [DIFF.x1 + 0.022, 1]]) part.add('rubber', lathe([[0.024, 0], [0.04, 0], [0.04, 0.004], [0.024, 0.006]], 48), aim([x, DIFF.y, DIFF.z], [way, 0, 0]));
-  // Bolts round the end cover, and the drain and filler plugs
-  for (const [y, z] of [[0.09, 0.05], [0.09, -0.1], [-0.08, 0.05], [-0.08, -0.1], [0.005, 0.064], [0.005, -0.115]]) part.add('zinc', bolt(0.008), aim([CASE.x1 + 0.026, y, z], [1, 0, 0]));
+  // The bolts round the joints between the pieces of the case, and the drain and filler plugs
+  for (const { head, size, places } of joints()) for (const [y, z] of places) part.add('zinc', bolt(size), aim([head, y, z], [1, 0, 0]));
   part.add('zinc', bolt(0.016), aim([0.36, DIFF.y - DIFF.r + 0.004, DIFF.z], [0, -1, 0]));
   part.add('zinc', bolt(0.016), aim([0.47, -0.04, 0.076], [0, 0, 1]));
 

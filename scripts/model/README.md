@@ -49,7 +49,9 @@ It leaves triangles out only where that moves a surface by less than 0.4 mm and 
 
 It also builds the engine cut open, `engine-inside.glb` and `engine-inside-light.glb`, which the site loads only when someone asks to see inside: the block, sump, head and cam cover cut through, with the bores, water jacket, ports, combustion chambers and camshafts' room in them and the cut faces painted red, and the parts that move: crankshaft, pistons, rods, camshafts, valves with their tappets and springs, spark plugs and the timing belt. The cutaway's soft shading is worked out among the outside parts that stay on, but only its own parts go in the file. The gearbox and starter take their shading from the engine cut open too, because their faces against the block only show then.
 
-And it builds the engine in pieces, `engine-parts.glb` and `engine-parts-light.glb`, which the site loads only when someone asks to take it apart: every part of the engine, whole, without cuts, made from the same parts as the outside and the cutaway, as 77 nodes. Each node is one of 47 pieces, the names on the site's cards, such as `camshafts` or `headBolts`. `parts/pieces.mjs` says how each part comes off, in the 14 steps of the workshop manual. Its soft shading is worked out twice, with the engine whole and with every part where it ends up taken apart, and both go in the file, so that the site can go from one to the other as the part comes off. Taken apart, each piece is shaded by itself, with nothing else round it, as the site shows it on its own; `bake.js` does that when its page is opened with `?alone`, with depth pictures as sharp as each piece needs. The timing belt covers are hollow shells, open at the back, so that the belt and its pulleys come out from under them.
+And it builds the engine in pieces, `engine-parts.glb` and `engine-parts-light.glb`, which the site loads only when someone asks to take it apart: every part of the engine, whole, without cuts, made from the same parts as the outside and the cutaway, as 100 nodes. Each node is one of 56 pieces, the names on the site's cards, such as `camshafts` or `headBolts`. `parts/pieces.mjs` says how each part comes off, in the 14 steps of the engine's workshop manual and then 5 of the gearbox's overhaul manual. Its soft shading is worked out twice, with the engine whole and with every part where it ends up taken apart, and both go in the file, so that the site can go from one to the other as the part comes off. Taken apart, each piece is shaded by itself, with nothing else round it, as the site shows it on its own; `bake.js` does that when its page is opened with `?alone`, with depth pictures as sharp as each piece needs. The timing belt covers are hollow shells, open at the back, so that the belt and its pulleys come out from under them.
+
+In pieces, the gearbox is opened up as well. Its case comes in the three pieces it is cast in: the clutch housing, the gear case and the end cover, joined by rings of bolts. Inside, from `parts/transaxle.mjs`, is the G25M-R's layout, from its overhaul manual: the primary shaft, with first, second and reverse cut into it, third and fourth free on it with their synchromesh between them, and fifth on its end under the end cover; the secondary shaft below it, with the small gear that turns the differential, first and second free on it with theirs, third and fourth fixed, and fifth with the fifth and reverse synchromesh; a tapered roller bearing at each end of each shaft; three shift rods with their forks; the reverse idler; and the differential, with its ring gear, two bevel pinions on their pin and the two side gears, in its own bearings. The gears are helical, with true involute teeth. Mazda doesn't publish the tooth counts, so they are picked to give the real ratios: 43:13, 44:24, 38:29, 34:33 and 35:44, and 78:19 for the final drive. The case is hollowed out round them by `rooms()`, each opening towards the end it comes off from, so that each piece slides off over what is inside it, and the casting leaves a wall round every room, about 4 mm at the thinnest. Put together, the gearbox's insides would be shaded black inside their case, so `bake.js` shades a part with `opened` in its node's extras with those parts taken away: the gearbox's insides, without the gear case and end cover. Each part that rides on another also has `on`, the part it rides on in the end, so that the site frames a step whose parts all ride on one part (the valves on the head, the gearbox's insides on its clutch housing) round that part, not the whole engine.
 
 `node build.mjs check` tries every step without building: points every 3 mm on every part, and every part, taken apart, at least 5 mm from every other; and on the way, at nine points in each step, nothing comes within 3 mm of a part it wasn't touching when the step began. Parts that move together, such as a piston and its pin, don't count. It prints each pair that is too close, with how close, or nothing when all is well.
 
@@ -57,11 +59,13 @@ You need Node and Google Chrome. Python with fontTools is only needed for a new 
 
 ```
 cd scripts/model/engine
-node build.mjs          # everything, about three and a half minutes on an M1
+node build.mjs          # everything, about nine minutes on an M1, or six with inside and parts side by side, then whole
 node build.mjs inside   # only the cutaway
 node build.mjs outside  # the engine and the cutaway, without the engine in pieces
 node build.mjs parts    # only the engine in pieces
-node build.mjs check    # only whether any of the pieces runs into another, taken apart
+node build.mjs whole    # only the engine put together, once the cutaway is built: run inside and parts side by side, then this
+node build.mjs check    # only whether any of the pieces runs into another, taken apart: about five minutes
+node build.mjs check 15-19   # the same for some steps only, and with the last, taken apart: ranges can run side by side
 node build.mjs shapes   # only the shapes, in work/raw.glb and work/raw-inside.glb, to look at quickly
 PYTHON=path/to/python node build.mjs   # a Python other than ../.venv/bin/python, for the lettering
 ```
@@ -74,7 +78,8 @@ PYTHON=path/to/python node build.mjs   # a Python other than ../.venv/bin/python
 | `parts/intake.mjs` | Intake runners and plenum, throttle body, fuel rail and injectors, hoses |
 | `parts/exhaust.mjs` | Exhaust manifold and its heat shield with the HOT sign |
 | `parts/front.mjs` | Timing covers, pulleys, alternator, air-conditioning compressor, power steering pump, belts |
-| `parts/gearbox.mjs` | Gearbox and differential case, gear change, clutch slave cylinder, starter motor |
+| `parts/gearbox.mjs` | Gearbox and differential case, whole or in its three pieces, gear change, clutch slave cylinder, starter motor |
+| `parts/transaxle.mjs` | Inside the gearbox: the shafts, gears, synchromesh, bearings, shift forks, reverse idler and differential, and the rooms and bores the case needs round them |
 | `parts/stand.mjs` | The stand on castors |
 | `parts/inside.mjs` | The cutaway: the castings cut open, and the parts that move |
 | `parts/pieces.mjs` | The engine in pieces: which piece each part is, how it comes off in each step, and the check |

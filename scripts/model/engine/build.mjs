@@ -5,7 +5,11 @@
 //   node build.mjs shapes    only the shapes, into work/raw.glb, work/raw-inside.glb and work/raw-parts.glb
 //   node build.mjs inside    only the inside, all the way
 //   node build.mjs parts     only the engine in pieces, all the way
+//   node build.mjs whole     only the engine put together, all the way, once the inside is done
+//                            (it borrows shading from it): inside and parts can run side by side
 //   node build.mjs check     only whether any of the pieces runs into another, taken apart
+//   node build.mjs check 15-19   the same for those steps only (and, with the last, taken apart):
+//                            ranges can be checked side by side
 // The lettering needs the same Python as the car (see ../README.md), and the shading needs Google Chrome.
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -67,11 +71,12 @@ function outside(model, covering = true) {
 const only = process.argv[2];
 const jobs = [];
 if (only === 'check') {
-  check(engineInPieces(letters));
+  const [from, to] = (process.argv[3] ?? '').split('-').map(Number);
+  check(engineInPieces(letters), from || 1, to || from || STEPS);
   process.exit();
 }
 // The inside is shaded among the outside parts that stay on, but only its own parts are kept.
-if (only !== 'parts') {
+if (only !== 'parts' && only !== 'whole') {
   const cutOpen = new Model();
   outside(cutOpen, false);
   const theirs = new Set(cutOpen.parts.map((part) => part.name));
@@ -145,10 +150,10 @@ function hoist(model) {
  * Whether any piece runs into another: where they all end up, and on the way, a few times through
  * each step. Parts that touch when a step starts, or ride together, are let be.
  */
-function check(model) {
+function check(model, from, to) {
   const points = samples(model);
-  console.log(`${model.parts.length} parts, ${Math.round(points.reduce((sum, [, p]) => sum + p.length / 3, 0) / 1000)} thousand points, ${time()}`);
-  for (const line of layout(points)) console.log(line);
+  console.log(`${model.parts.length} parts, ${Math.round(points.reduce((sum, [, p]) => sum + p.length / 3, 0) / 1000)} thousand points, steps ${from} to ${to}, ${time()}`);
+  for (const line of layout(points, from, to)) console.log(line);
   console.log(`checked, ${time()}`);
 }
 

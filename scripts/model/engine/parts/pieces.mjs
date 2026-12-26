@@ -6,7 +6,9 @@
 // on. Everything goes up, down or out along the way it comes off, so that taken apart, the engine
 // stands as an exploded drawing: the head and what was above it stacked up over the block, the
 // crankshaft and sump below, the timing belt end out to one side and the gearbox to the other.
-// The site lifts the engine off its stand first, by the hoist kept in the file.
+// Then the gearbox comes apart, in the order of its own overhaul manual: its case off, and the
+// shafts, their gears and the differential spread out beside it. The site lifts the engine off its
+// stand first, by the hoist kept in the file.
 
 import { ExtrudeGeometry, Path, Shape, Vector3 } from 'three';
 import { aim, at, bolt, cylinder as plainCylinder, lathe, merge, Model, roundBox, tube } from '../kit.mjs';
@@ -15,7 +17,8 @@ import { BELT_PLANES, BLOCK, CAMS, COVER, CYLINDERS, HEAD, MAINS, PORTS } from '
 import { blockPieces, blockShape, sumpPieces } from './block.mjs';
 import { exhaust } from './exhaust.mjs';
 import { PULLEYS, accessories, belts, pulleys, timingCovers } from './front.mjs';
-import { gearbox, starter } from './gearbox.mjs';
+import { gearboxPieces, starter } from './gearbox.mjs';
+import { insides } from './transaxle.mjs';
 import {
   BELT_X, FLANGE, HEAD_BOLT, HEAD_BOLTS, IDLER, MAIN, SIDES, TENSIONER, THROWS, bearingShell, beltCircles,
   blockFinish, blockRooms, camCap, camPulley, camShape, castSplit, coverRooms, crankFinish, crankShape, faceOf, guide, headBolt,
@@ -48,6 +51,11 @@ const valveGear = (side) => {
     [`${side}Valves`]: { piece: 'valves', ride: 'head', moves: [go(10, [0, -0.11, 0], 0.6, 1)] },
   };
 };
+// The gearbox's insides ride on its clutch housing, and are shaded as they are once the case is off.
+const inside = (parts) => Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, { ...part, ride: 'gearbox', opened: ['gearCase', 'endCover'] }]));
+const OUT = [go(17, [0.1, 0, 0], 0, 0.45), go(17, [0, 0, 0.38], 0.45, 1)];
+const DOWN = go(19, [0, -0.14, 0], 0.35, 0.6);
+const spread = (by) => go(19, [by, 0, 0], 0.6, 0.9);
 const level = (pair) => (THROWS[pair === '14' ? 0 : 1] === 0 ? 0 : 0.085); // pistons 2 and 3 start a stroke lower
 const pistonGroup = (pair) => ({
   [`rodCaps${pair}`]: { piece: 'rods', moves: [go(13, [0, -0.2275 - (0.085 - level(pair)), 0], 0, 0.45)] },
@@ -126,8 +134,46 @@ export const PLAN = {
   mainShellsLower: { piece: 'bearings', ride: 'mainCaps' },
   crank: { piece: 'crankshaft', moves: [go(14, [0, -0.15, 0], 0.35, 0.7), go(14, [0, 0, 0.2], 0.7, 1)] }, // down out of the block, then forward, clear of its caps
   mainShellsUpper: { piece: 'bearings', moves: [go(14, [0, -0.12, 0], 0.75, 1)] },
+  // The gearbox, opened up. Everything in it rides on the clutch housing, which came off in step 11,
+  // and is shaded as it is with the case off.
+  // 15. The end cover, then the lock nuts, fifth gear's synchromesh and fork, and fifth gear itself:
+  // each off the ends of the shafts, then up
+  endCover: { piece: 'gearbox', ride: 'gearbox', moves: [go(15, [0.24, 0, 0], 0, 0.25), go(15, [0, 0.28, 0], 0.25, 0.4)] },
+  ...inside({
+    lockNuts: { piece: 'fifthGear', moves: [go(15, [0.17, 0, 0], 0.3, 0.45), go(15, [0, 0.25, 0], 0.45, 0.55)] },
+    fifthSynchro: { piece: 'fifthGear', moves: [go(15, [0.13, 0, 0], 0.45, 0.6), go(15, [0, 0.25, 0], 0.6, 0.7)] },
+    fifthFork: { piece: 'fifthGear', moves: [go(15, [0.13, 0, 0], 0.45, 0.6), go(15, [0, 0.25, 0], 0.6, 0.7)] },
+    fifthGears: { piece: 'fifthGear', moves: [go(15, [0.09, 0, 0], 0.6, 0.75), go(15, [0, 0.25, 0], 0.75, 0.9)] },
+  }),
+  // 16. The gear case, off over the shafts, then down. Its end shows once the end cover is off, so it is shaded without it.
+  gearCase: { piece: 'gearbox', ride: 'gearbox', opened: ['endCover', 'lockNuts', 'fifthSynchro', 'fifthFork', 'fifthGears'], moves: [go(16, [0.23, 0, 0], 0, 0.55), go(16, [0, -0.275, 0], 0.55, 1)] },
+  // 17. The shafts, the forks, the reverse idler and the differential lift out of the clutch housing together, then come forward.
+  // 18. The differential, a little away from the pinion, then down. 19. The shafts taken apart: the forks up, the
+  // idler out, the secondary down, and each shaft drawn out of its gears, which spread along it.
+  ...inside({
+    differential: { piece: 'differential', moves: [...OUT, go(18, [0, -0.03, -0.012], 0, 0.3), go(18, [0, -0.24, 0], 0.3, 1)] },
+    shiftForks: { piece: 'shiftForks', moves: [...OUT, go(19, [0, 0.15, 0], 0, 0.25)] },
+    reverseIdler: { piece: 'reverseIdler', moves: [...OUT, go(19, [0, -0.07, 0.07], 0.15, 0.4)] },
+    primaryShaft: { piece: 'primaryShaft', moves: [...OUT, spread(-0.25)] },
+    primaryBearingClutch: { piece: 'gearboxBearings', moves: [...OUT, spread(-0.34)] },
+    thirdGear: { piece: 'gears', moves: OUT },
+    synchro34: { piece: 'synchros', moves: [...OUT, spread(0.025)] },
+    fourthGear: { piece: 'gears', moves: [...OUT, spread(0.05)] },
+    primaryBearingEnd: { piece: 'gearboxBearings', moves: [...OUT, spread(0.075)] },
+    secondaryShaft: { piece: 'secondaryShaft', moves: [...OUT, DOWN, spread(-0.22)] },
+    secondaryBearingClutch: { piece: 'gearboxBearings', moves: [...OUT, DOWN, spread(-0.25)] },
+    firstGear: { piece: 'gears', moves: [...OUT, DOWN] },
+    synchro12: { piece: 'synchros', moves: [...OUT, DOWN, spread(0.02)] },
+    secondGear: { piece: 'gears', moves: [...OUT, DOWN, spread(0.04)] },
+    thirdDriven: { piece: 'gears', moves: [...OUT, DOWN, spread(0.06)] },
+    fourthDriven: { piece: 'gears', moves: [...OUT, DOWN, spread(0.08)] },
+    secondaryBearingEnd: { piece: 'gearboxBearings', moves: [...OUT, DOWN, spread(0.1)] },
+  }),
 };
 export const STEPS = Math.max(...Object.values(PLAN).flatMap(({ moves = [] }) => moves.map(({ step }) => step)));
+
+/** What a part rides on, in the end: the part that carries it and all that ride with it. */
+const rootOf = (name) => (PLAN[name].ride ? rootOf(PLAN[name].ride) : name);
 
 /** Each part's moves, its own after those of what it rides on. */
 export function movesOf(name) {
@@ -217,7 +263,8 @@ export function engineInPieces(letters) {
   };
   accessories(routed((_, material, c) => nearest(c)));
   belts(routed((_, material, c) => ['alternatorBelt', 'compressorBelt', 'steeringBelt'][[0, 1, 2].reduce((a, b) => (Math.abs(c.x - BELT_PLANES[b]) < Math.abs(c.x - BELT_PLANES[a]) ? b : a))]));
-  gearbox(routed(() => 'gearbox'), { hollow: true });
+  gearboxPieces({ housing: get('gearbox'), gearCase: get('gearCase'), cover: get('endCover') });
+  insides(get);
   starter(routed(() => 'starter'));
   flywheel(get('flywheel'));
   clutch(get('clutchDisc'), get('pressurePlate'));
@@ -257,7 +304,8 @@ export function engineInPieces(letters) {
 
   for (const part of model.parts) {
     if (!PLAN[part.name]) throw new Error(`${part.name}: not in the plan`);
-    part.extras = { piece: PLAN[part.name].piece, moves: movesOf(part.name) };
+    const { piece, opened } = PLAN[part.name];
+    part.extras = { piece, moves: movesOf(part.name), ...(opened && { opened }), ...(PLAN[part.name].ride && { on: rootOf(part.name) }) };
   }
   const missing = Object.keys(PLAN).filter((name) => !found.has(name));
   if (missing.length) throw new Error(`no parts made for ${missing.join(', ')}`);
@@ -459,7 +507,7 @@ export function samples(model, spacing = 0.003, most = 60000) {
  * bolts. On the way, nothing should pass within 3 mm of what it wasn't touching already: the
  * points are about 3 mm apart, so parts that went through each other would come that close.
  */
-export function layout(points) {
+export function layout(points, from = 1, to = STEPS) {
   const lines = [];
   const report = (title, pairs) => {
     if (!pairs.length) return;
@@ -469,8 +517,8 @@ export function layout(points) {
   const names = points.map(([name]) => name);
   const relative = (a, b, step, t) => offsetAt(a, step, t).map((v, k) => v - offsetAt(b, step, t)[k]);
   const same = (u, v) => u.every((value, k) => Math.abs(value - v[k]) < 1e-6);
-  report('apart, too close', touching(points, (name) => offsetAt(name, Infinity), 0.005, { ignore: (a, b) => same(offsetAt(a, Infinity), offsetAt(b, Infinity)) }));
-  for (let step = 1; step <= STEPS; step++) {
+  if (to === STEPS) report('apart, too close', touching(points, (name) => offsetAt(name, Infinity), 0.005, { ignore: (a, b) => same(offsetAt(a, Infinity), offsetAt(b, Infinity)) }));
+  for (let step = from; step <= to; step++) {
     const moving = new Set(names.filter((name) => movesOf(name).some((move) => move.step === step)));
     const before = new Set(touching(points, (name) => offsetAt(name, step, 0), 0.003, { only: moving }).map(([a, b]) => `${a}|${b}`));
     for (const t of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) {

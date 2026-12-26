@@ -125,6 +125,9 @@ const FINISHES = {
   // Taken apart: the bearing shells' soft lining, and the clutch disc's friction facings
   bearing: { color: '#b5a47e', roughness: 0.36, metalness: 0.9 },
   clutch: { color: '#3b3631', roughness: 0.92 },
+  // Inside the gearbox: the gears' ground steel, wet with oil, and the synchromesh rings' brass
+  gear: { color: '#9c9d9b', roughness: 0.26, metalness: 1 },
+  brass: { color: '#b48f55', roughness: 0.34, metalness: 1 },
 };
 
 // Finishes that differ in the daylight of a real place. There, lamps show what is behind their glass.

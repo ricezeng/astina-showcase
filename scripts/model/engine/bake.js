@@ -2,7 +2,8 @@
 // engine from many directions, then checks for each point how many of those directions it can be
 // seen from. Runs in the page that build.mjs opens. Like ../shade.js, which does the car. Opened
 // with ?alone, it shades each piece of the engine in pieces by itself, as if nothing else were
-// there, with depth pictures as sharp as it needs.
+// there, with depth pictures as sharp as it needs. Otherwise, a part opened up by others (the
+// gearbox's insides, by its case: see opened in parts/pieces.mjs) is shaded with those others off.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -33,7 +34,8 @@ engine.traverse((mesh) => {
   while (part.parent !== engine) part = part.parent;
   const { position, normal } = mesh.geometry.attributes;
   const turned = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
-  const group = { key: `${part.name}|${mesh.material.name}`, piece: part.userData.piece ?? part.name, mesh, count: position.count, places: new Float32Array(position.count * 3), facings: new Float32Array(position.count * 3), open: new Float32Array(position.count), total: new Float32Array(position.count) };
+  mesh.userData.partName = part.name;
+  const group = { key: `${part.name}|${mesh.material.name}`, piece: part.userData.piece ?? part.name, opened: part.userData.opened ?? [], mesh, count: position.count, places: new Float32Array(position.count * 3), facings: new Float32Array(position.count * 3), open: new Float32Array(position.count), total: new Float32Array(position.count) };
   const place = new THREE.Vector3();
   const facing = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
@@ -58,7 +60,13 @@ if (alone) {
   }
 } else {
   const whole = new THREE.Box3().setFromObject(engine);
-  look(groups, whole.getCenter(new THREE.Vector3()), (whole.getSize(new THREE.Vector3()).length() / 2) * 1.01, SIZE);
+  const centre = whole.getCenter(new THREE.Vector3());
+  const radius = (whole.getSize(new THREE.Vector3()).length() / 2) * 1.01;
+  for (const [key, list] of Map.groupBy(groups, (group) => group.opened.join(','))) {
+    const off = new Set(key ? key.split(',') : []);
+    engine.traverse((mesh) => mesh.isMesh && (mesh.visible = !off.has(mesh.userData.partName)));
+    look(list, centre, radius, SIZE);
+  }
 }
 
 const result = Object.fromEntries(groups.map(({ key, count, open, total }) => {

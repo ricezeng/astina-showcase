@@ -53,7 +53,7 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
 
   /** What a part needs to move, be shaded and be found: its place, its moves and its box. */
   function adopt(node) {
-    const { piece = null, moves = [] } = node.userData;
+    const { piece = null, moves = [], on = null } = node.userData;
     node.userData.part = true; // each casts a shadow of its own, which follows it: see sun.js
     const meshes = [];
     node.traverse((mesh) => mesh.isMesh && meshes.push(mesh));
@@ -62,7 +62,7 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
     for (const mesh of meshes) box.expandByObject(mesh);
     box.translate(node.position.clone().negate()); // round its own place, wherever that goes
     const last = moves.length ? Math.max(...moves.map((move) => move.step)) : null;
-    return { node, piece, moves, last, rest: node.position.clone(), meshes, box, centre: box.getCenter(new Vector3()), shading: meshes.map(shading), share: -1 };
+    return { node, piece, moves, last, on, rest: node.position.clone(), meshes, box, centre: box.getCenter(new Vector3()), shading: meshes.map(shading), share: -1 };
   }
 
   /** The two shadings of a mesh, whole and apart, and the one to draw with, which goes between them. */
@@ -253,7 +253,9 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
 
   /**
    * What to show at a step: the boxes round the parts that come off in it, where they start and
-   * where they end up, and round what is left of the engine, and which way to look at them from. Lifted or back down, the whole engine.
+   * where they end up, and round what is left: of the engine, or if they all ride on one part (the
+   * valves on the head, the gearbox's insides on its clutch housing), of that part and what rides on
+   * it. And which way to look at them from. Lifted or back down, the whole engine.
    * way: from the side they come off towards, a little from the front and above, never from
    * straight above or below. All of it at once: every part where it ends up, from the front.
    */
@@ -268,7 +270,9 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
     if (whole) for (const part of parts) boxes.push(place(part, steps));
     else if (moving.length) {
       for (const part of moving) boxes.push(place(part, step - 1), place(part, step));
-      for (const part of parts) if (!moving.includes(part) && (part.last === null || part.last > step)) boxes.push(place(part, step)); // what is left of the engine
+      const on = moving.every((part) => part.on && part.on === moving[0].on) ? moving[0].on : null;
+      const left = (part) => (on ? part.node.name === on || (part.on === on && (part.last === null || part.last > step)) : part.last === null || part.last > step);
+      for (const part of parts) if (!moving.includes(part) && left(part)) boxes.push(place(part, step));
     }
     else for (const part of parts) boxes.push(place(part, Math.max(step, 0)));
     for (const part of moving) for (const move of part.moves) if (move.step === step) way.add(spot.fromArray(move.by).normalize());

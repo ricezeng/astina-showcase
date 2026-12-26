@@ -299,7 +299,7 @@
     "apart": {
       "model": "models/engine-parts.glb",
       "phoneModel": "models/engine-parts-light.glb",
-      "alt": "3D model of the Astina's engine coming apart into its parts, a step at a time, in the order of the workshop manual",
+      "alt": "3D model of the Astina's engine and gearbox coming apart into their parts, a step at a time, in the order of the workshop manuals",
       "hint": "Tap a part to see what it is. Drag to turn, pinch or scroll to zoom.",
       "ready": "Lifted off its stand, in one piece",
       "count": "Step {step} of {steps}",
@@ -314,7 +314,8 @@
         { "title": "Ignition", "parts": ["distributor", "leads", "plugs"] },
         { "title": "Oil", "parts": ["oilPump", "oilStrainer", "oilFilter", "sump"] },
         { "title": "Belts, and what they drive", "parts": ["crankPulley", "driveBelts", "alternator", "waterPump", "steeringPump", "compressor"] },
-        { "title": "Flywheel, clutch and gearbox", "parts": ["flywheel", "clutch", "gearbox", "starter"] }
+        { "title": "Flywheel, clutch and gearbox", "parts": ["flywheel", "clutch", "gearbox", "starter"] },
+        { "title": "Inside the gearbox", "parts": ["fifthGear", "primaryShaft", "secondaryShaft", "gears", "synchros", "gearboxBearings", "shiftForks", "reverseIdler", "differential"] }
       ],
       "steps": [
         { "title": "Drive belts, and what they drive" },
@@ -330,7 +331,12 @@
         { "title": "Starter, gearbox, clutch and flywheel" },
         { "title": "Sump, oil strainer, filter and pumps" },
         { "title": "Pistons and connecting rods" },
-        { "title": "Main bearings and crankshaft" }
+        { "title": "Main bearings and crankshaft" },
+        { "title": "Gearbox end cover and fifth gear" },
+        { "title": "Gear case" },
+        { "title": "Shafts, shift forks and differential" },
+        { "title": "Differential" },
+        { "title": "Shift forks, reverse idler, and the gears off their shafts" }
       ],
       "parts": [
         { "id": "block", "title": "Cylinder block",
@@ -414,8 +420,8 @@
         { "id": "starter", "title": "Starter motor",
           "text": "Turns the engine over to start it, through the ring gear round the flywheel." },
         { "id": "gearbox", "title": "Gearbox",
-          "text": "The five-speed manual gearbox and the differential share one aluminium case, bolted to the end of the engine. It drives the front wheels.",
-          "specs": [["Gears", "5 forward, 1 reverse"]] },
+          "text": "The five-speed manual gearbox and the differential share one aluminium case, bolted to the end of the engine. It drives the front wheels. The case comes apart in three: the clutch housing, the gear case over the shafts, and the end cover over fifth gear.",
+          "specs": [["Model", "Mazda G25M-R"], ["Gears", "5 forward, 1 reverse"], ["Oil", "2.7 L of 75W-90 gear oil"], ["Case bolts tightened to", "38–51 N·m"]] },
         { "id": "clutch", "title": "Clutch",
           "text": "The pressure plate's spring clamps the clutch disc against the flywheel, so that the engine turns the gearbox. Pressing the clutch pedal lets it go." },
         { "id": "flywheel", "title": "Flywheel",
@@ -448,7 +454,29 @@
           "text": "Thin steel shells lined with a soft bearing metal: one half in the block and one in each cap. The crankshaft turns on a film of oil between them." },
         { "id": "crankshaft", "title": "Crankshaft",
           "text": "Cast iron. It turns in five main bearings, and turns the pistons' push into a turn, with counterweights to balance them.",
-          "specs": [["Main journals", "49.938–49.956 mm"], ["Crankpins", "44.940–44.956 mm"], ["Stroke", "85 mm"]] }
+          "specs": [["Main journals", "49.938–49.956 mm"], ["Crankpins", "44.940–44.956 mm"], ["Stroke", "85 mm"]] },
+        { "id": "fifthGear", "title": "Fifth gear",
+          "text": "Outside the gear case, under the end cover, on the ends of both shafts. Its synchromesh also slows the shafts before reverse goes in, so the manual calls it the fifth and reverse synchromesh. A lock nut on each shaft holds it all on.",
+          "specs": [["Ratio", "0.795"], ["Lock nuts tightened to", "130–190 N·m"]] },
+        { "id": "primaryShaft", "title": "Primary shaft",
+          "text": "The clutch disc turns it, on the splines at its end. First, second and reverse gears are cut into the shaft itself, and fifth is splined on. Third and fourth turn freely on it until their synchromesh locks one of them to it." },
+        { "id": "secondaryShaft", "title": "Secondary shaft",
+          "text": "Below the primary shaft, and turned by it through whichever gear is in. The small gear cut into its clutch end turns the differential. First and second turn freely on it until their synchromesh locks one of them to it. Third and fourth are fixed to it." },
+        { "id": "gears", "title": "Gears",
+          "text": "Helical, so that the teeth take up the load gradually and run quietly. Each pair is always in mesh: a gear that turns freely on its shaft only drives once its synchromesh locks it there. Mazda doesn't publish the tooth counts, so the model's are picked to give the real ratios.",
+          "specs": [["1st", "3.307 (43:13 in the model)"], ["2nd", "1.833 (44:24)"], ["3rd", "1.310 (38:29)"], ["4th", "1.030 (34:33)"]] },
+        { "id": "synchros", "title": "Synchromesh",
+          "text": "A hub fixed to the shaft, a sleeve that slides on it, and a brass ring on each side. As the sleeve moves towards a gear, the ring's cone rubs on the gear's until the two turn at the same speed, and only then do their teeth lock together. One for first and second, and one for third and fourth.",
+          "specs": [["Gap, ring to gear", "1.50 mm new, 0.80 mm at the limit"]] },
+        { "id": "gearboxBearings", "title": "Shaft bearings",
+          "text": "Tapered roller bearings, one at each end of each shaft, set up with shims so that the shafts can't slide along themselves." },
+        { "id": "shiftForks", "title": "Shift forks",
+          "text": "The gear lever slides one of three rods, and the fork on it slides a synchromesh sleeve: first and second, third and fourth, or fifth and reverse." },
+        { "id": "reverseIdler", "title": "Reverse idler gear",
+          "text": "To go backwards, the wheels have to turn the other way. So in reverse this gear slides in between the reverse gear on the primary shaft and the teeth round the first and second synchromesh sleeve." },
+        { "id": "differential", "title": "Differential",
+          "text": "The ring gear, turned by the small gear on the secondary shaft, carries the case round with it. Inside, two small bevel gears on a pin drive a side gear for each front wheel, and let the wheels turn at different speeds round a corner.",
+          "specs": [["Final drive", "4.105 (78:19 in the model)"]] }
       ]
     }
   },
