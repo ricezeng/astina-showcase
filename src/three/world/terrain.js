@@ -30,6 +30,8 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
   let settled = false;
   let settle = null;
   const ready = new Promise((resolve) => (settle = resolve)).then(() => (settled = true));
+  let seabed = false; // whether the workers have the near map of the sea bed
+  const unswelled = new Set(); // squares built before they had it
   function arrive(node, data) {
     asked--;
     node.state = READY;
@@ -38,8 +40,26 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
     if (data.high >= -0.8) {
       node.mesh = makeMesh(data, node);
       group.add(node.mesh);
+      if (!data.swelled) unswelled.add(node);
     }
     if (!settled) update(view, 0); // nothing else asks for more until the drive starts
+  }
+  /** The swell for the squares built without it, a few at a time, once the workers can work it out. */
+  function swell() {
+    if (!seabed) return;
+    for (const node of unswelled) {
+      if (asked >= builder.room) break;
+      unswelled.delete(node);
+      if (nodes.get(node.key) !== node || !node.mesh) continue;
+      asked++;
+      builder.ask({ type: 'swell', x0: node.x0, z0: node.z0, size: node.size }).then(({ swell }) => {
+        asked--;
+        const attribute = node.mesh?.geometry.getAttribute('swell');
+        if (!attribute) return;
+        attribute.array.set(swell);
+        attribute.needsUpdate = true;
+      });
+    }
   }
 
   function nodeAt(level, x0, z0) {
@@ -109,6 +129,7 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
       builder.ask({ type: 'tile', x0: node.x0, z0: node.z0, size: node.size }).then((data) => arrive(node, data));
     }
     if (!missing.length && !asked) settle();
+    swell();
     forget();
   }
 
@@ -123,19 +144,22 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
       if (node.mesh) {
         group.remove(node.mesh);
         node.mesh.geometry.dispose();
+        node.mesh = null;
       }
+      unswelled.delete(node);
       nodes.delete(node.key);
       left--;
     }
   }
 
-  function makeMesh({ position, normal, cover, vary, tint, low, high }, node) {
+  function makeMesh({ position, normal, cover, vary, tint, swell, low, high }, node) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(position, 3));
     geometry.setAttribute('normal', new BufferAttribute(normal, 3, true));
     geometry.setAttribute('cover', new BufferAttribute(cover, 4, true));
     geometry.setAttribute('vary', new BufferAttribute(vary, 3, true));
     geometry.setAttribute('tint', new BufferAttribute(tint, 3, true));
+    geometry.setAttribute('swell', new BufferAttribute(swell, 2));
     geometry.setIndex(new BufferAttribute(triangles.slice(), 1));
     geometry.boundingBox = new Box3(new Vector3(node.x0, low, node.z0), new Vector3(node.x0 + node.size, high, node.z0 + node.size));
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new Sphere());
@@ -154,6 +178,11 @@ export function createTerrain(material, builder, { finest = 64, split = 1.25 } =
     update,
     /** Resolves once the land round the first place the camera was is all built. */
     ready,
+    /** Once the builder has shared the near map of the sea bed: the swell is put into the squares built before. */
+    swell() {
+      seabed = true;
+      swell();
+    },
     /** Goes up each time a square is shown or hidden. */
     get changes() {
       return changes;

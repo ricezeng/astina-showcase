@@ -1,9 +1,10 @@
-import { buildTile } from './tile.js';
+import { buildTile, tileSwell } from './tile.js';
 import { grassIn, plantsIn } from './growth.js';
+import { bakeSeabed } from './seabed.js';
 
-// Builds the squares of the land and the plants on them away from the page, in one or two
-// workers, so that driving stays smooth while the land round the car fills in. Where there are no
-// workers, they are built on the page, one at a time between frames.
+// Builds the squares of the land and the plants on them, and the maps of the sea bed, away from
+// the page, in one or two workers, so that driving stays smooth while the land round the car
+// fills in. Where there are no workers, they are built on the page, one at a time between frames.
 
 /** land: the page's own, for when there are no workers. */
 export function createBuilder(land) {
@@ -27,7 +28,14 @@ export function createBuilder(land) {
   const waiting = new Map();
   let id = 0;
   let local = Promise.resolve();
-  const page = { tile: ({ x0, z0, size }) => buildTile(land, x0, z0, size), plants: ({ cx, cz }) => plantsIn(land, cx, cz), grass: ({ cx, cz }) => grassIn(land, cx, cz) };
+  let near = null; // the near map of the sea bed, once it is made
+  const page = {
+    tile: ({ x0, z0, size }) => buildTile(land, x0, z0, size, near),
+    plants: ({ cx, cz }) => plantsIn(land, cx, cz),
+    grass: ({ cx, cz }) => grassIn(land, cx, cz),
+    sea: ({ name }) => (name === 'near' ? (near ??= bakeSeabed(land, 'near')) : bakeSeabed(land, name)),
+    swell: ({ x0, z0, size }) => ({ swell: tileSwell(x0, z0, size, near) }),
+  };
 
   return {
     /** How many jobs are under way. */
@@ -38,7 +46,11 @@ export function createBuilder(land) {
     get room() {
       return Math.max(1, workers.length) * 2;
     },
-    /** job: { type: 'tile', x0, z0, size }, or { type: 'plants' or 'grass', cx, cz }. Resolves with what was built. */
+    /**
+     * job: { type: 'tile', x0, z0, size }, { type: 'plants' or 'grass', cx, cz }, { type: 'sea',
+     * name } or, once the near map of the sea bed is shared, { type: 'swell', x0, z0, size } for a
+     * square built before it. Resolves with what was built.
+     */
     ask(job) {
       const message = { ...job, id: ++id };
       if (!workers.length) {
@@ -55,6 +67,11 @@ export function createBuilder(land) {
         waiting.set(message.id, done);
         worker.postMessage(message);
       });
+    },
+    /** The near map of the sea bed, as made by one worker, for every worker to build the swell into the squares from now on. */
+    share(bed) {
+      near = bed;
+      for (const worker of workers) worker.postMessage({ type: 'seabed', bed: { ...bed } });
     },
     dispose() {
       for (const worker of workers) worker.terminate();

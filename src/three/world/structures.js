@@ -24,7 +24,8 @@ export function createStructures(network, land, obstacles) {
   const darkConcrete = cast({ ...CONCRETE, color: '#9d978c' }, surface);
   const kerbConcrete = cast({ ...CONCRETE, color: '#a9a49a', flatShading: false }, surface);
   const steel = breathe(new MeshStandardMaterial(STEEL));
-  for (const road of network.roads) parts.push(...along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel }));
+  const standing = []; // where the bridge's piers stand in the water, for the sea
+  for (const road of network.roads) parts.push(...along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel, standing }));
   parts.push(...lookoutFence(land, obstacles));
 
   /** surfaces: from pictures.js. The photo fades in over a second. */
@@ -38,11 +39,11 @@ export function createStructures(network, land, obstacles) {
     };
     fade();
   }
-  return { parts: parts.filter(Boolean), dress };
+  return { parts: parts.filter(Boolean), dress, piers: standing };
 }
 
 /** What is built along one road. */
-function along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel }) {
+function along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel, standing }) {
   const parts = [];
   const h = road.half;
   const p = {};
@@ -68,7 +69,7 @@ function along(road, network, land, obstacles, { concrete, darkConcrete, kerbCon
     span.layers.enable(REFLECTED);
     parts.push(span, mesh(path, darkConcrete, 'footpath'), mesh(mergeGeometries(rails), steel, 'railing'));
     parts.push(posts(road, from, to, 1.6, h + 3.18, new BoxGeometry(0.05, 0.9, 0.05).translate(0, 0.22 + 0.45, 0), steel, 'balusters'));
-    parts.push(piers(road, land, from, to, concrete), lamps(road, from, to, steel));
+    parts.push(piers(road, land, from, to, concrete, standing), lamps(road, from, to, steel));
     barrier(from, to, h + 0.25, 0.17); // the barrier on the left, its face h + 0.08 from the middle
     barrier(from, to, -h - 0.6, 0.18); // the parapet on the right
   }
@@ -267,8 +268,12 @@ function instanced(geometry, material, matrices, name) {
   return result;
 }
 
-/** Tall, tapering piers from the sea bed to the underside of the deck, every 55 m or so. */
-function piers(road, land, from, to, material) {
+/**
+ * Tall, tapering piers from the sea bed to the underside of the deck, every 55 m or so. Those that
+ * stand in the sea go into standing: the middle of each, which way the road goes there, and how
+ * wide and long it is at the water.
+ */
+function piers(road, land, from, to, material, standing) {
   const length = to - from;
   const count = Math.max(1, Math.round((length - 90) / 55));
   const geometries = [];
@@ -277,7 +282,10 @@ function piers(road, land, from, to, material) {
     const s = from + 45 + ((length - 90) * k) / count;
     road.at(s, p);
     const top = p.y - 2.7;
-    const bottom = Math.min(land.natural(p.x, p.z), 0) - 2;
+    const ground = land.natural(p.x, p.z);
+    const bottom = Math.min(ground, 0) - 2;
+    const water = (0 - bottom) / (top - bottom); // how far up it the sea comes
+    if (ground < 0) standing.push({ x: p.x, z: p.z, tx: p.tx, tz: p.tz, width: 3.2 + 1.2 * water, length: 1.7 + 0.5 * water });
     const box = new BoxGeometry(1, 1, 1, 1, 1, 1).translate(0, 0.5, 0);
     const { position } = box.attributes;
     for (let i = 0; i < position.count; i++) {

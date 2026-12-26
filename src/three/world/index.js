@@ -14,6 +14,7 @@ import { createSea } from './sea.js';
 import { createFarShade } from './shade.js';
 import { LIGHT, createSky, skyAround, skyLight, usePhoto } from './sky.js';
 import { createStructures } from './structures.js';
+import { useSeabed } from './swell.js';
 import { createTerrain } from './terrain.js';
 import { createTown } from './town.js';
 
@@ -21,9 +22,11 @@ import { createTown } from './town.js';
 // beach and a small town, and a road up the escarpment and through the forest on top. Its shape is
 // all made here, from numbers (see network.js and land.js). Only the land round the camera is
 // built and drawn, finer near it, and the plants on it; workers build them while the car drives
-// (see terrain.js and plants.js). Its sky and the surfaces of its rock, scrub, grass, sand, gravel,
-// road and concrete are photos, which come later (see pictures.js): until then it has a plain sky
-// and plain colours.
+// (see terrain.js and plants.js). The swell comes in off the sea, and breaks on the beach and the
+// rocks, as maps of the sea bed worked out by the workers once the land round the start is built
+// have it (see seabed.js and sea.js). Its sky and the surfaces of its rock, scrub, grass, sand,
+// gravel, road and concrete are photos, which come later (see pictures.js): until then it has a
+// plain sky and plain colours.
 
 /** phone: a coarser shadow, fewer squares of land, and fewer plants, drawn less far. */
 export function createWorld(renderer, { phone = false } = {}) {
@@ -34,8 +37,8 @@ export function createWorld(renderer, { phone = false } = {}) {
   const cover = createCover();
   const terrain = createTerrain(cover.material, builder, { split: phone ? 1.05 : 1.3 });
   const flora = createFlora(builder, obstacles, { phone });
-  const sea = createSea();
   const built = createStructures(network, land, obstacles);
+  const sea = createSea({ piers: built.piers, phone });
   const town = createTown(land, obstacles);
   const roadway = createRoadway(network, renderer);
   const group = new Group();
@@ -73,6 +76,19 @@ export function createWorld(renderer, { phone = false } = {}) {
   }
   light();
 
+  // The maps of the sea bed, once the land and the plants round the start are built: the workers
+  // make them then, so as not to hold those up, and until they come the sea is deep everywhere and
+  // has no surf. The near one also says when each wave gets to the beach, for the squares of the
+  // land built from then on, and those built before.
+  Promise.all([terrain.ready, flora.ready]).then(() => Promise.all(['near', 'far'].map((name) => builder.ask({ type: 'sea', name }).then((bed) => {
+    if (name === 'near') {
+      builder.share(bed);
+      terrain.swell();
+    }
+    useSeabed(bed);
+  }))))
+    .catch((error) => console.warn('The sea has no shallows.', error));
+
   let before = 0;
   return {
     group,
@@ -98,11 +114,13 @@ export function createWorld(renderer, { phone = false } = {}) {
       fill.intensity = 0;
       fog.color.copy(LIGHT.horizon);
       fog.density = LIGHT.haze;
+      sea.relight();
       light();
     },
     /** The photographed surfaces, from loadCoast in pictures.js. */
     dress(surfaces) {
       cover.dress(surfaces);
+      sea.dress(surfaces);
       roadway.dress(surfaces);
       built.dress(surfaces);
     },
@@ -145,7 +163,6 @@ export function createWorld(renderer, { phone = false } = {}) {
       const since = Math.max(0, seconds - before);
       WIND.windTime.value = seconds;
       sea.update(seconds);
-      cover.update(seconds);
       if (eye) {
         terrain.update(eye, since);
         flora.update(eye);

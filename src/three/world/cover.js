@@ -1,12 +1,14 @@
 import { MeshStandardMaterial } from 'three';
 import { breathe } from './air.js';
 import { bushTile } from './bush.js';
+import { SEA, WAVES } from './swell.js';
 
 // What covers the land: sandstone where it is steep, in layers of lighter and darker rock; grass
 // and scrub on the slopes and tops, with patches of bare dirt; sand down by the sea; gravel along
 // the road and in the car parks. Each is a photographed surface (see pictures.js), laid on from the
 // sides where the land is steep, so that cliffs show no stretched streaks, and in hexagons where it
-// is gentle, so that it never repeats. Until the photos are here, each corner has its colour.
+// is gentle, so that it never repeats. Until the photos are here, each corner has its colour. Each
+// wave that reaches the shore runs up the beach and splashes up the rocks (see swell.js).
 
 /** GLSL shared with the road and the concrete. A relief picture holds the bumps in red and green and the roughness in blue. */
 export const SURFACE = /* glsl */ `
@@ -77,24 +79,28 @@ const NAMES = ['rock', 'hills', 'grass', 'sand', 'gravel'];
 
 /** The land's material. Its photos come later, with dress(). */
 export function createCover() {
-  const uniforms = { textured: { value: 0 }, time: { value: 0 }, bushMap: { value: bushTile() } };
+  const uniforms = { textured: { value: 0 }, bushMap: { value: bushTile() } };
   for (const name of NAMES) {
     uniforms[`${name}Map`] = { value: null };
     uniforms[`${name}Relief`] = { value: null };
   }
   const material = new MeshStandardMaterial({ roughness: 1, metalness: 0 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, { seaTime: SEA.seaTime, seaHow: SEA.seaHow });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 cover; attribute vec3 vary; attribute vec3 tint; varying vec4 vCover; varying vec3 vVary, vTint, vPlace, vFacing;')
+      .replace('#include <common>', `#include <common>\nattribute vec4 cover; attribute vec3 vary; attribute vec3 tint; attribute vec2 swell; varying vec4 vCover; varying vec3 vVary, vTint, vPlace, vFacing, vSea;\n${WAVES}`)
       // The land's squares pack the rock's bed at a third of its size, and the colour as its square root: see tile.js.
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCover = cover; vVary = vary * vec3(3.0, 1.0, 1.0); vTint = tint * tint; vPlace = (modelMatrix * vec4(position, 1.0)).xyz; vFacing = normalize(mat3(modelMatrix) * normal);');
+      // For the waves on the shore: when the swell gets here, how far it is to the water, and whether the square knows.
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vCover = cover; vVary = vary * vec3(3.0, 1.0, 1.0); vTint = tint * tint; vPlace = (modelMatrix * vec4(position, 1.0)).xyz; vFacing = normalize(mat3(modelMatrix) * normal);
+        vSea = vec3(swellTime(vPlace.xz, swell.x / 100.0), swell.y - 1000.0, step(500.0, swell.y) * seaHow.w);`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-        uniform sampler2D rockMap, rockRelief, hillsMap, hillsRelief, grassMap, grassRelief, sandMap, sandRelief, gravelMap, gravelRelief, bushMap; uniform float textured, time;
-        varying vec4 vCover; varying vec3 vVary, vTint, vPlace, vFacing;
+        uniform sampler2D rockMap, rockRelief, hillsMap, hillsRelief, grassMap, grassRelief, sandMap, sandRelief, gravelMap, gravelRelief, bushMap; uniform float textured;
+        varying vec4 vCover; varying vec3 vVary, vTint, vPlace, vFacing, vSea;
+        ${WAVES}
         ${SURFACE}
         // noise() of noise.js, the same to the last few digits, for the dirt that the tyres feel (see groundAt in land.js).
         float landHash(vec2 corner) {
@@ -184,8 +190,15 @@ export function createCover() {
             photo += share.y * green; tilt += share.y * hills.normal; matte += share.y * 0.95; sheen += share.y * shine;
           }
           if (share.z > 0.01) {
-            // Sand, darker where the waves wet it.
+            // Sand, darker where the waves wet it. Close by, the photo again four times smaller, so
+            // that its grains don't show as squares.
             Seen sand = tiled(sandMap, sandRelief, vPlace.xz, 9.0, dx, dy, facing);
+            float close = 1.0 - smoothstep(5.0, 25.0, far);
+            if (close > 0.0) {
+              Seen fine = tiled(sandMap, sandRelief, vPlace.xz + 3.7, 2.3, dx, dy, facing);
+              sand.colour = mix(sand.colour, fine.colour, 0.55 * close);
+              sand.normal = normalize(mix(sand.normal, fine.normal, close));
+            }
             photo += share.z * sand.colour * 2.2 * mix(0.55, 1.0, smoothstep(0.3, 2.0, vPlace.y)); tilt += share.z * sand.normal; matte += share.z * mix(0.4, sand.rough, smoothstep(0.3, 1.5, vPlace.y)); sheen += share.z;
           }
           if (share.w > 0.01) {
@@ -193,11 +206,31 @@ export function createCover() {
             Seen verge = tiled(gravelMap, gravelRelief, vPlace.xz, 2.4, dx, dy, facing);
             photo += share.w * verge.colour * 0.9; tilt += share.w * verge.normal; matte += share.w * verge.rough; sheen += share.w * 0.8;
           }
-          // Foam where the waves wash up, coming and going.
-          float wash = 0.32 + 0.24 * sin(time * 0.8 + vVary.x * 4.0 + vPlace.z * 0.07);
-          float foam = smoothstep(wash + 0.3, wash - 0.05, vPlace.y) * smoothstep(-0.4, -0.05, vPlace.y);
-          foam *= smoothstep(0.25, 0.65, texture2D(sandMap, vPlace.xz / 4.0 + time * 0.01).r / 0.45);
-          photo = mix(photo, vec3(0.78, 0.8, 0.8), foam * 0.85); matte = mix(matte, 0.3, foam);
+          // The swash: each wave that gets to the shore runs up the sand, its edge white with foam,
+          // and slides back down, leaving the sand wet and shining; up the rocks it splashes higher
+          // and drains faster. It comes when the wave gets here, as the sea has it (see sea.js).
+          if (vPlace.y < 2.2 && vSea.y > -40.0 && vSea.z > 0.0) {
+            float since = (seaTime - vSea.x) / PERIOD;
+            float n = floor(since);
+            float rocky = share.x;
+            float reach = mix(0.45, 1.5, rocky) * waveSize(n, vPlace.xz); // m above the sea it gets to
+            float up = (since - n) * PERIOD / mix(7.0, 4.0, rocky); // from 0 as it gets to the water's edge to 1 once it has gone back
+            float edge = reach * sin(3.14159 * clamp(up, 0.0, 1.0)) - 0.04;
+            float under = smoothstep(edge + 0.02, edge - 0.02, vPlace.y) * vSea.z;
+            // Its edge is white for half a metre or so, however steep the sand, while it runs up;
+            // as it drains away, threads of foam are left on it, in a new pattern for each wave.
+            float rise = sqrt(max(1.0 - facing.y * facing.y, 1e-4)) / max(facing.y, 0.2); // m up for each metre across
+            float field = landNoise(vPlace.xz * 1.9 + n * 7.31) + 0.55 * landNoise(vPlace.xz * 4.7 - n * 3.17);
+            float threads = 1.0 - smoothstep(0.0, 0.22, abs(field));
+            float width = (0.25 + 0.5 * (0.5 + 0.5 * landNoise(vPlace.xz * 0.6 - n * 1.9))) * rise + 0.008;
+            float rim = under * smoothstep(edge - width, edge - 0.004, vPlace.y) * (1.0 - smoothstep(0.3, 0.55, up));
+            float froth = max(rim * smoothstep(0.1, 0.6, threads + 0.6 * smoothstep(edge - width * 0.5, edge, vPlace.y)), under * 0.6 * threads * smoothstep(0.3, 0.75, up));
+            float wet = smoothstep(reach + 0.15, reach * 0.4, vPlace.y) * smoothstep(0.15, 0.45, vPlace.y) * vSea.z; // below 0.3 m the sand is wet anyway
+            photo *= mix(1.0, 0.85, wet) * mix(1.0, 0.92, under);
+            matte = mix(mix(matte, 0.3, wet), 0.14, under);
+            tilt = mix(tilt, facing, under * 0.85); // the water fills the hollows
+            photo = mix(photo, vec3(0.78, 0.8, 0.8), froth * 0.9); matte = mix(matte, 0.35, froth);
+          }
           colour = mix(colour, photo, textured); bent = normalize(mix(facing, tilt, textured) + facing * 1e-3); rough = mix(1.0, matte, textured); shiny = mix(1.0, sheen, textured);
         }
         diffuseColor.rgb = colour;
@@ -224,5 +257,5 @@ export function createCover() {
     };
     fade();
   }
-  return { material, dress, update: (seconds) => (uniforms.time.value = seconds) };
+  return { material, dress };
 }

@@ -1,5 +1,6 @@
 import { BRIDGE } from './network.js';
 import { FOOTPATH, dress } from './land.js';
+import { seabedAt } from './seabed.js';
 
 // One square of the land, as a grid of 65 × 65 corners, for the GPU: built by the worker in
 // tile-worker.js. Near the car the corners are a metre apart; further off, twice as far at each
@@ -36,9 +37,10 @@ export function roadsNear(land, x, z, spacing) {
 
 /**
  * The square from (x0, z0), size metres along each side: where each corner is, which way it faces,
- * what covers it and its colour, packed small. Also its lowest and highest points.
+ * what covers it and its colour, packed small; and the swell, from seabed if there is one (see
+ * tileSwell). Also its lowest and highest points.
  */
-export function buildTile(land, x0, z0, size) {
+export function buildTile(land, x0, z0, size, seabed = null) {
   const spacing = size / CELLS;
   // Heights with a ring of corners round the outside, for the way each corner faces.
   const ring = SIDE + 2;
@@ -102,7 +104,29 @@ export function buildTile(land, x0, z0, size) {
     vary[n * 3 + 2] = Math.round(Math.max(0, Math.min(1, varyRaw[from * 3 + 2])) * 127);
     for (let c = 0; c < 3; c++) tint[n * 3 + c] = Math.round(Math.sqrt(Math.min(1, Math.max(0, tintRaw[from * 3 + c]))) * 255);
   }
-  return { position, normal, cover, vary, tint, low: low - drop, high };
+  const swell = tileSwell(x0, z0, size, seabed);
+  return { position, normal, cover, vary, tint, swell, swelled: Boolean(seabed), low: low - drop, high };
+}
+
+/**
+ * For the waves on the shore, at each corner of the square from (x0, z0), size metres along each
+ * side, from seabed, the near map from bakeSeabed in seabed.js: when the swell gets there, in
+ * hundredths of a second after it would on the open sea, and 1000 m more than how far the corner
+ * is from the water's edge. 0, 0 off the map, or without one.
+ */
+export function tileSwell(x0, z0, size, seabed) {
+  const spacing = size / CELLS;
+  const swell = new Int16Array(CORNERS * 2);
+  if (!seabed) return swell;
+  const edges = skirtCorners();
+  const bed = {};
+  for (let n = 0; n < CORNERS; n++) {
+    const from = n < SIDE * SIDE ? n : edges[n - SIDE * SIDE];
+    if (!seabedAt(seabed, x0 + (from % SIDE) * spacing, z0 + Math.floor(from / SIDE) * spacing, bed)) continue;
+    swell[n * 2] = Math.round(Math.max(-300, Math.min(300, bed.late)) * 100);
+    swell[n * 2 + 1] = Math.round(1000 + Math.max(-100, Math.min(100, bed.reach)));
+  }
+  return swell;
 }
 
 let edgeList = null;
