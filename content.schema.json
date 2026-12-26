@@ -408,6 +408,18 @@
             "lookout": { "$ref": "#/definitions/text" }
           }
         },
+        "streets": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The names on the street signs in the drive's town, by road: see the roads in src/three/world/network.js (street1 is both halves of the first street, and so on). The places' names go on the brown signs to them. Leave a road out and its corners have no name for it.",
+          "properties": {
+            "ring": { "$ref": "#/definitions/text" },
+            "avenue": { "$ref": "#/definitions/text" },
+            "street1": { "$ref": "#/definitions/text" },
+            "street2": { "$ref": "#/definitions/text" },
+            "street3": { "$ref": "#/definitions/text" }
+          }
+        },
         "robot": {
           "type": "object",
           "additionalProperties": false,

@@ -19,7 +19,7 @@ const SPARSE = 16; // metres between corners from which roads are left out: too 
  */
 export function cornerHeight(land, x, z, spacing, count) {
   if (spacing >= SPARSE) return land.natural(x, z);
-  let h = land.built(x, z, land.natural(x, z), count);
+  let h = land.built(x, z, land.natural(x, z), count, true);
   if (spacing > 1.01) {
     for (let k = 0; k < count; k++) {
       const near = land.list[k];
@@ -101,7 +101,7 @@ export function buildTile(land, x0, z0, size, seabed = null) {
     for (let c = 0; c < 4; c++) cover[n * 4 + c] = Math.round(Math.min(1, Math.max(0, coverRaw[from * 4 + c])) * 255);
     vary[n * 3] = Math.round(Math.max(-1, Math.min(1, varyRaw[from * 3] / 3)) * 127);
     vary[n * 3 + 1] = Math.round(Math.max(0, Math.min(1, varyRaw[from * 3 + 1])) * 127);
-    vary[n * 3 + 2] = Math.round(Math.max(0, Math.min(1, varyRaw[from * 3 + 2])) * 127);
+    vary[n * 3 + 2] = Math.round(Math.max(-1, Math.min(1, varyRaw[from * 3 + 2])) * 127);
     for (let c = 0; c < 3; c++) tint[n * 3 + c] = Math.round(Math.sqrt(Math.min(1, Math.max(0, tintRaw[from * 3 + c]))) * 255);
   }
   const swell = tileSwell(x0, z0, size, seabed);

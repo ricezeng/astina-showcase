@@ -158,8 +158,9 @@ export function createCover() {
             float broad = texture2D(hillsMap, vPlace.xz / 410.0 + 0.37).g / 0.078;
             vec3 green = hills.colour * vec3(1.05, 1.0, 1.4) * (0.55 + 0.45 * broad);
             green *= sqrt(max(dot(vTint, vec3(0.333)), 0.0) / 0.068) * (0.8 + 0.4 * clamp(vVary.y, 0.0, 1.0));
-            // Bare dirt where the tyres find it.
-            float dirt = smoothstep(0.27, 0.43, landNoise(vPlace.xz / 31.0 + vec2(7.7, 0.0)));
+            // Bare dirt where the tyres find it, but not on the lawns in town.
+            float lawn = clamp(-vVary.z, 0.0, 1.0);
+            float dirt = smoothstep(0.27, 0.43, landNoise(vPlace.xz / 31.0 + vec2(7.7, 0.0))) * (1.0 - lawn);
             if (dirt > 0.01) {
               Seen ground = tiled(gravelMap, gravelRelief, vPlace.xz, 3.1, dx, dy, facing);
               green = mix(green, ground.colour * vec3(0.92, 0.8, 0.66) * (0.75 + 0.35 * clamp(vVary.y, 0.0, 1.0)), dirt);
@@ -170,6 +171,17 @@ export function createCover() {
               Seen near = above(grassMap, grassRelief, vPlace.xz / 1.9, facing);
               green *= mix(1.0, dot(near.colour, LUMA) / 0.232, 0.6 * close);
               hills.normal = normalize(mix(hills.normal, near.normal, close));
+            }
+            // Lawns: mown grass, greener and finer, a little patchy, browner where it is dry.
+            if (lawn > 0.01) {
+              Seen mown = tiled(grassMap, grassRelief, vPlace.xz, 2.4, dx, dy, facing);
+              float blades = dot(mown.colour, LUMA) / 0.232;
+              vec3 grass = max(vTint, 0.0) * vec3(0.93, 1.0, 0.78) * mix(1.0, blades, 0.65) * (0.82 + 0.3 * landNoise(vPlace.xz / 5.3) + 0.12 * landNoise(vPlace.xz / 1.3));
+              // Dry patches, as the summer leaves them.
+              float dry = smoothstep(0.15, 0.7, landNoise(vPlace.xz / 8.0 + vec2(3.1, 9.7)) + 0.35 * landNoise(vPlace.xz / 2.1));
+              grass = mix(grass, vec3(dot(grass, vec3(0.333))) * vec3(1.35, 1.1, 0.62), 0.45 * dry);
+              green = mix(green, grass, lawn);
+              hills.normal = normalize(mix(hills.normal, mown.normal, lawn * 0.7));
             }
             float shine = 0.7;
             // Bush: the crowns of shrubs, small trees and big ones, each a size of the same tile, lit by

@@ -67,10 +67,11 @@ export function createFilm(renderer, { count, before = null }) {
     renderer.render(develop, flat);
   }
 
-  /** Compiles the materials ahead of the first picture. Resolves once they are ready. */
-  function prepare(scene, camera) {
+  /** Compiles the materials ahead of the first picture. Resolves once they are ready. into: the
+   * scene that scene is to go into, for its lights, when scene is a group not yet in it. */
+  function prepare(scene, camera, into = null) {
     renderer.setRenderTarget(quick);
-    const ready = renderer.compileAsync(scene, camera);
+    const ready = renderer.compileAsync(scene, camera, into);
     renderer.setRenderTarget(null);
     return ready;
   }

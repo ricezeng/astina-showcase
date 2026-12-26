@@ -52,7 +52,7 @@ export async function createGame(root, { onProgress }) {
   });
   const coast = data.coast ? loadCoast(data.coast, { phone: PHONE, after: loading }) : null; // the surfaces after the car: driving can start without them
   await new Promise(requestAnimationFrame); // shows the status before the world is built
-  const world = createWorld(renderer, { phone: PHONE });
+  const world = createWorld(renderer, { phone: PHONE, words: data.signs ? JSON.parse(data.signs) : {} });
   // The land round the start is built while the car comes.
   const begin = world.network.byName.loop.at(START, {});
   world.view(new Vector3(begin.x - begin.tx * 6, begin.y + 2, begin.z - begin.tz * 6));
@@ -326,12 +326,18 @@ export async function createGame(root, { onProgress }) {
   // Nothing is shown until the land round the car is there.
   world.view(camera.position);
   await world.ready;
+  // The town is out of sight from the start, so it is left out until its programs are made, once
+  // the drive is showing: they would hold up the start.
+  const town = world.town.group;
+  const holder = town.parent;
+  holder.remove(town);
   world.update(time, camera.position, camera); // the far shadows
   reflect();
   dials.update(state, 1);
   for (const [name, value] of Object.entries(FILM)) film.look[name].value = value;
   await film.prepare(scene, camera);
   draw();
+  film.prepare(town, camera, scene).finally(() => holder.add(town));
 
   /** audio: an AudioContext made in the tap or click that opened the drive. */
   function start(audio) {

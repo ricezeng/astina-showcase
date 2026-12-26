@@ -6,12 +6,12 @@ import { FAR_SHADOW, REFLECTED } from '../layers.js';
 import { breathe } from './air.js';
 import { SURFACE } from './cover.js';
 import { BRIDGE, BUSH, CLIFF, FOREST, TOWN } from './network.js';
-import { FOOTPATH, KERB } from './land.js';
 
 // What is built along the roads: the bridge with its piers, footpath, barriers and railing,
-// guardrails where the ground falls away, guide posts in the bush, kerbs and footpaths in town,
-// and the fence at the lookout. The concrete is a photo (see pictures.js), laid on from all three
-// sides. The barriers, guardrails and fence stop the car: each goes into the obstacles.
+// guardrails where the ground falls away, guide posts in the bush, and the fence at the lookout.
+// The concrete is a photo (see pictures.js), laid on from all three sides; the kerbs and footpaths
+// in town use it too (see streets.js). The barriers, guardrails and fence stop the car: each goes
+// into the obstacles.
 
 const CONCRETE = { color: '#bdb7ab', roughness: 0.85, flatShading: true };
 const STEEL = { color: '#a9afb4', roughness: 0.45, metalness: 0.55 };
@@ -24,8 +24,10 @@ export function createStructures(network, land, obstacles) {
   const darkConcrete = cast({ ...CONCRETE, color: '#9d978c' }, surface);
   const kerbConcrete = cast({ ...CONCRETE, color: '#a9a49a', flatShading: false }, surface);
   const steel = breathe(new MeshStandardMaterial(STEEL));
+  // Driveways and paths, a little over the land.
+  const paving = cast({ ...CONCRETE, color: '#b3aea4', flatShading: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, surface);
   const standing = []; // where the bridge's piers stand in the water, for the sea
-  for (const road of network.roads) parts.push(...along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel, standing }));
+  for (const road of network.roads) parts.push(...along(road, network, land, obstacles, { concrete, darkConcrete, steel, standing }));
   parts.push(...lookoutFence(land, obstacles));
 
   /** surfaces: from pictures.js. The photo fades in over a second. */
@@ -39,11 +41,11 @@ export function createStructures(network, land, obstacles) {
     };
     fade();
   }
-  return { parts: parts.filter(Boolean), dress, piers: standing };
+  return { parts: parts.filter(Boolean), dress, piers: standing, paving, kerbConcrete };
 }
 
 /** What is built along one road. */
-function along(road, network, land, obstacles, { concrete, darkConcrete, kerbConcrete, steel, standing }) {
+function along(road, network, land, obstacles, { concrete, darkConcrete, steel, standing }) {
   const parts = [];
   const h = road.half;
   const p = {};
@@ -105,37 +107,7 @@ function along(road, network, land, obstacles, { concrete, darkConcrete, kerbCon
     }
   }
   if (!road.kerbs && road.paint !== 'none') parts.push(guidePosts(road, guarded));
-  if (road.kerbs) parts.push(...kerbs(road, network, kerbConcrete));
   return parts;
-}
-
-/**
- * Kerbs and footpaths along both sides of a town street, with gaps where other streets come in:
- * the kerb's face, its top and the footpath behind it, and a small face down to the lawns.
- */
-function kerbs(road, network, material) {
-  const h = road.half;
-  const list = [];
-  const parts = [];
-  const p = {};
-  for (const side of [1, -1]) {
-    // Not across another road.
-    const open = (i) => {
-      road.at(i * road.step, p);
-      const d = side * (h + 1.2);
-      const count = network.nearby(p.x + p.tz * d, p.z - p.tx * d, 12, list);
-      for (let k = 0; k < count; k++) if (list[k].road !== road && list[k].edge < 0.4) return false;
-      return true;
-    };
-    const shape = [[h, 0.01], [h, KERB], [h + 0.15, KERB], [h + FOOTPATH, KERB], [h + FOOTPATH, 0]].map(([d, up]) => [d * side, up]);
-    for (const [from, to] of spans(road, open)) {
-      if (to - from < 3) continue;
-      parts.push(sweep(road, from, to, side > 0 ? shape : shape.slice().reverse(), { step: 1 }));
-    }
-  }
-  if (!parts.length) return [];
-  const result = mesh(mergeGeometries(parts), material, `kerbs: ${road.name}`);
-  return [result];
 }
 
 /** A timber post-and-rail fence round the lookout's edge, where the land drops away. */
@@ -160,12 +132,13 @@ function cast(settings, surface) {
   const material = new MeshStandardMaterial(settings);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surface);
+    // joint: how far along, and how far apart the joints are, if it has them (see streets.js).
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 joint; varying vec3 vPlace; varying vec2 vJoint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz; vJoint = joint;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D concrete, concreteRelief; uniform float textured; varying vec3 vPlace;
+        uniform sampler2D concrete, concreteRelief; uniform float textured; varying vec3 vPlace; varying vec2 vJoint;
         ${SURFACE}`)
       .replace(
         '#include <map_fragment>',
@@ -176,6 +149,13 @@ function cast(settings, surface) {
           diffuseColor.rgb *= mix(vec3(1.0), poured.colour / vec3(0.193, 0.163, 0.108), 0.75 * textured);
           castNormal = normalize(mix(facing, poured.normal, textured));
           castRough = mix(roughness, 0.62 + 0.4 * poured.rough, textured);
+        }
+        if (vJoint.y > 0.0) {
+          // A joint every so often, a dark line 15 mm wide, thinning out far off; and each slab between of its own shade.
+          float at = vJoint.x / vJoint.y, fw = max(fwidth(at), 1e-5), w = 0.015 / vJoint.y;
+          float off = abs(fract(at + 0.5) - 0.5);
+          float slab = fract(sin(floor(at + 0.5) * 12.9898) * 43758.5453);
+          diffuseColor.rgb *= (0.93 + 0.1 * slab) * (1.0 - 0.6 * clamp((0.5 * w + 0.5 * fw - off) / fw, 0.0, 1.0) * min(1.0, w / fw));
         }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = castRough;')

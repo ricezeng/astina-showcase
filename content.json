@@ -497,6 +497,7 @@
       "touch": "Slide on the left to steer. The spanner opens gearbox and mods."
     },
     "places": { "bridge": "Bridge", "town": "Town", "beach": "Beach", "lookout": "Lookout" },
+    "streets": { "ring": "Marine Parade", "avenue": "Banksia Avenue", "street1": "Wattle Street", "street2": "Coral Street", "street3": "Tea Tree Street" },
     "robot": {
       "pictures": "battle",
       "hint": {

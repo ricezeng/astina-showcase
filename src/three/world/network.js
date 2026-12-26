@@ -181,7 +181,7 @@ function finish(plan, { x, y, z, length, step }, points, index) {
   const wrap = closed ? (s) => ((s % length) + length) % length : (s) => Math.min(length, Math.max(0, s));
   const road = {
     name: plan.name, index, closed, length, count, step, x, y, z, tx, tz, kind, wrap,
-    half: plan.half ?? HALF_WIDTH, paint: plan.paint ?? 'coast', kerbs: Boolean(plan.kerbs), planned: Boolean(plan.planned),
+    half: plan.half ?? HALF_WIDTH, paint: plan.paint ?? 'coast', kerbs: Boolean(plan.kerbs), planned: Boolean(plan.planned), joins: plan.joins ?? {},
     /** The middle of the road at distance s along it, with its direction. */
     at(s, out = {}) {
       const f = wrap(s) / step;

@@ -1,6 +1,7 @@
 import { BRIDGE } from './network.js';
 import { townness, VERGE } from './land.js';
 import { escarpment } from './escarpment.js';
+import { gardenPlants, layLots } from './lots.js';
 import { fbm, hash, noise, smoothstep } from './noise.js';
 
 // Where the trees, the scrub and the grass grow, in squares of the map CHUNK metres across (grass:
@@ -8,8 +9,9 @@ import { fbm, hash, noise, smoothstep } from './noise.js';
 // them on the hills, and none on the roads, the cuttings and embankments, the cliffs, the beach or
 // in town. Rainforest, with tree ferns and ferns under it, fills the gullies and the foot of the
 // escarpment; tall gums the rest of it and the forest on top; shorter, crooked gums the hills by the
-// sea. Grass grows in the open and along the roads. The same every time. Plain numbers only: the
-// workers that build the land work it out.
+// sea. Grass grows in the open and along the roads, and the town's gardens have their own shrubs
+// and trees (see lots.js). The same every time. Plain numbers only: the workers that build the
+// land work it out.
 
 export const CHUNK = 128;
 export const GRASS_CHUNK = 32;
@@ -76,6 +78,10 @@ export function plantsIn(land, cx, cz) {
       }
     }
   }
+  // The gardens' shrubs and trees, laid out the first time they are asked for.
+  land.lots ??= layLots(land);
+  const gardens = gardenPlants(land, land.lots, cx * CHUNK, cz * CHUNK, CHUNK);
+  for (const kind of Object.keys(gardens)) result[kind].push(...gardens[kind]);
   return Object.fromEntries(Object.entries(result).map(([kind, list]) => [kind, Float32Array.from(list)]));
 }
 

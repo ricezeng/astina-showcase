@@ -16,6 +16,7 @@ import { LIGHT, createSky, skyAround, skyLight, usePhoto } from './sky.js';
 import { createStructures } from './structures.js';
 import { useSeabed } from './swell.js';
 import { createTerrain } from './terrain.js';
+import { createSigns } from './signs.js';
 import { createTown } from './town.js';
 
 // The place to drive: about 3 × 3 km of made-up NSW coast, with a bridge like Sea Cliff Bridge, a
@@ -24,12 +25,13 @@ import { createTown } from './town.js';
 // built and drawn, finer near it, and the plants on it; workers build them while the car drives
 // (see terrain.js and plants.js). The swell comes in off the sea, and breaks on the beach and the
 // rocks, as maps of the sea bed worked out by the workers once the land round the start is built
-// have it (see seabed.js and sea.js). Its sky and the surfaces of its rock, scrub, grass, sand,
+// have it (see seabed.js and sea.js). The town's houses, gardens, streets and poles, and the road
+// signs, are built a piece at a time meanwhile (see town.js and signs.js). Its sky and the surfaces of its rock, scrub, grass, sand,
 // gravel, road and concrete are photos, which come later (see pictures.js): until then it has a
 // plain sky and plain colours.
 
-/** phone: a coarser shadow, fewer squares of land, and fewer plants, drawn less far. */
-export function createWorld(renderer, { phone = false } = {}) {
+/** phone: a coarser shadow, fewer squares of land, and fewer plants, drawn less far. words: the names on the road signs (see signs.js). */
+export function createWorld(renderer, { phone = false, words = {} } = {}) {
   const land = createLand();
   const { network } = land;
   const obstacles = createObstacles();
@@ -39,12 +41,13 @@ export function createWorld(renderer, { phone = false } = {}) {
   const flora = createFlora(builder, obstacles, { phone });
   const built = createStructures(network, land, obstacles);
   const sea = createSea({ piers: built.piers, phone });
-  const town = createTown(land, obstacles);
+  const town = createTown(land, obstacles, { paving: built.paving, kerbs: built.kerbConcrete, ground: cover.material });
+  const signs = createSigns(land, words, obstacles);
   const roadway = createRoadway(network, renderer);
   const group = new Group();
   group.name = 'world';
   const sky = createSky();
-  group.add(sky, sea.mesh, terrain.group, roadway.group, ...built.parts, town.group, flora.group);
+  group.add(sky, sea.mesh, terrain.group, roadway.group, ...built.parts, town.group, signs.group, flora.group);
 
   // The sun's sharp shadows are only round the car: its shadow camera follows it. Its shadows
   // further off, of the land, plants and buildings, are drawn now and then by a second sun.
@@ -133,9 +136,9 @@ export function createWorld(renderer, { phone = false } = {}) {
       terrain.update(eye, 0);
       flora.update(eye);
     },
-    /** Resolves once what is round the camera is built: call view() first. */
+    /** Resolves once what is round the camera is built, and the town: call view() first. */
     get ready() {
-      return Promise.all([terrain.ready, flora.ready]);
+      return Promise.all([terrain.ready, flora.ready, town.ready, signs.ready]);
     },
     /** One of the places on the map (see PLACES in network.js), as a place to begin: see ground.js. */
     place(name) {

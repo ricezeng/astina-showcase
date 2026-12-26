@@ -9,8 +9,11 @@ import { fbm, hash, noise, smoothstep } from './noise.js';
 // and the handling both use it, so the car drives on exactly what is drawn.
 
 export const VERGE = 1.2; // gravel and grass beside the road, level with it
-export const FOOTPATH = 2.4; // in town, from the kerb to the lawns
+export const FOOTPATH = 3.8; // in town, from the road's edge to the gardens: the gutter, the kerb, the nature strip and the footpath
 export const KERB = 0.12; // how high the kerb is
+export const KERB_FACE = 0.42; // how far from the road's surface the kerb rises: the gutter is in front of it
+export const KERB_BACK = 0.55; // and where it ends, and the nature strip begins
+export const PATH = [2, 3.2]; // the footpath, from and to
 const REACH = 46; // how far from a road its cuttings and embankments can go
 const SLOPES = {
   [CLIFF]: { cut: 2.6, fill: 2.4 }, // rock walls above the cliff road, a steep drop below
@@ -43,12 +46,13 @@ export function createLand() {
   function height(x, z) {
     return built(x, z, natural(x, z), network.nearby(x, z, REACH, list));
   }
-  function built(x, z, h, count) {
+  /** beneath: the land's own surface, which in town is out of sight under the kerbs, nature strips and footpaths (see streets.js). */
+  function built(x, z, h, count, beneath = false) {
     // The nearest road last, so that on it, it wins.
     order.length = 0;
     for (let i = 0; i < count; i++) order.push(list[i]);
     order.sort((a, b) => b.distance - a.distance);
-    for (const near of order) h = carve(h, near, x, z);
+    for (const near of order) h = carve(h, near, x, z, beneath);
     for (const pad of pads) h = level(h, pad, x, z);
     return h;
   }
@@ -56,14 +60,14 @@ export function createLand() {
   /** What covers the ground at (x, z), from the road or car park there, or how the land lies. near: the nearest road within reach, if found already. */
   function groundAt(x, z, h, up, near) {
     if (near && near.kind !== BRIDGE && near.edge < 0) return GROUND.asphalt;
-    if (near?.road.kerbs && near.edge < FOOTPATH) return GROUND.concrete;
+    if (near?.road.kerbs && (near.edge < KERB_BACK || (near.edge >= PATH[0] && near.edge < PATH[1]))) return GROUND.concrete;
     if (pads.some((pad) => inside(pad, x, z) < 0.5)) return GROUND.gravel;
     if (h < -0.35) return GROUND.water;
     if (near && near.kind !== BRIDGE && near.edge < VERGE + 0.3) return GROUND.gravel;
     if (up < 0.6) return GROUND.rock;
     const inland = shoreX(z) - x;
     if (h < 4.6 && inland < 26 + 50 * beachness(z)) return GROUND.sand;
-    return noise(x / 31 + 7.7, z / 31) > 0.35 ? GROUND.dirt : GROUND.grass;
+    return noise(x / 31 + 7.7, z / 31) > 0.35 && townness(x, z) < 0.5 ? GROUND.dirt : GROUND.grass; // the lawns in town are mown
   }
 
   return { network, pads, natural, height, built, groundAt, shoreX, beachness, list, REACH };
@@ -148,14 +152,19 @@ function ground(x, z, shore) {
   return h + rise(x, z);
 }
 
-/** The road's cuttings and embankments, and its flat verges. Rock faces are left rough. In town, the kerb and the footpath. */
-function carve(h, near, x, z) {
+/**
+ * The road's cuttings and embankments, and its flat verges. Rock faces are left rough. In town, up
+ * the kerb to the nature strip and the footpath; or beneath, the land under them, kept down out of
+ * sight and rising under the footpath to the gardens.
+ */
+function carve(h, near, x, z, beneath) {
   const { cut, fill } = SLOPES[near.kind];
   const kerbs = near.road.kerbs;
   const side = kerbs ? FOOTPATH : VERGE;
   const lateral = Math.abs(near.d) - near.half - side;
   const beyond = near.past > 0 ? Math.hypot(Math.max(0, lateral), near.past) : lateral; // past the end of a road, round it
-  const top = near.y - 0.03 + (kerbs && near.edge > 0 ? KERB : 0);
+  let top = near.y - 0.03 + (kerbs && near.edge > KERB_FACE ? KERB : 0);
+  if (kerbs && beneath && near.edge > 0 && near.edge < PATH[1]) top = near.y - 0.1 + (KERB + 0.07) * Math.max(0, (near.edge - PATH[0]) / (PATH[1] - PATH[0]));
   const rough = kerbs ? 0 : (noise(x / 7, z / 7) * 1.4 + noise(x / 19, z / 19) * 2.6) * smoothstep(0.5, 7, beyond);
   const wall = top + Math.max(beyond, 0) * cut * (0.8 + 0.35 * noise(x / 45, z / 45)) + rough;
   if (near.kind === BRIDGE) {
@@ -202,16 +211,17 @@ function hexToRgb(hex) {
   });
 }
 
-/** Whether (x, z) is among the town's houses and gardens, from 0 to 1. */
+/** Whether (x, z) is among the town's houses and gardens, from 0 to 1: to the back of the lots outside its ring of streets. */
 export function townness(x, z) {
-  const across = Math.max(-275 - 30 - x, x - 12 - 6, -1430 - 30 - z, z - (-1000 + 30));
+  const across = Math.max(-275 - 52 - x, x - 12 - 6, -1430 - 50 - z, z - (-1000 + 50));
   return 1 - smoothstep(-10, 10, across);
 }
 
 /**
  * For corner i of the land: how much of it is rock, open ground, sand and verge, into cover (four
- * a corner, adding up to 1), the bed of its rock, its patches and how thick its bush is into vary
- * (three a corner), and its colour before the photos come into tint (three a corner). up: 1 where
+ * a corner, adding up to 1), the bed of its rock, its patches and how thick its bush is, or in
+ * town less than 0, how much is lawn, into vary (three a corner), and its colour before the photos
+ * come into tint (three a corner). up: 1 where
  * the land is level, 0 for a wall. near: the nearest road within reach, or null.
  */
 export function dress(land, x, y, z, up, near, cover, vary, tint, i) {
@@ -240,7 +250,8 @@ export function dress(land, x, y, z, up, near, cover, vary, tint, i) {
   const { foot } = escarpment(z);
   const forest = smoothstep(0, 140, foot - x);
   const thick = smoothstep(3, 16, off) * Math.min(1, 0.45 + 0.75 * smoothstep(-0.5, 0.4, noise(x / 61 + 3.1, z / 61)) + forest * 0.6);
-  vary[i * 3 + 2] = thick * (1 - town) * (1 - 0.8 * beach * (1 - forest));
+  // Below 0 in town: how much of it is lawn.
+  vary[i * 3 + 2] = town > 0.01 ? -town : thick * (1 - 0.8 * beach * (1 - forest));
 
   const colour = paint(x, y, z, up, inland, near, town, kerbs);
   tint[i * 3] = colour[0];

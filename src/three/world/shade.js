@@ -87,6 +87,9 @@ export function createFarShade(renderer, { phone = false } = {}) {
   sun.layers.set(ALONE);
   lens.layers.set(ALONE);
   stage.add(sun, sun.target);
+  // three.js draws a scene's shadows before it takes in its lights, so the first time it would make
+  // the programs that draw them for a stage without the second sun, and make them again the next.
+  renderer.compile(stage, lens);
   // The second sun looks from where the sun is, with up as near up as can be: these are the picture's sides, along the ground.
   const across = new Vector3();
   const up = new Vector3();
