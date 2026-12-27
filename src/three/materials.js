@@ -128,6 +128,8 @@ const FINISHES = {
   // Inside the gearbox: the gears' ground steel, wet with oil, and the synchromesh rings' brass
   gear: { color: '#9c9d9b', roughness: 0.26, metalness: 1 },
   brass: { color: '#b48f55', roughness: 0.34, metalness: 1 },
+  // The engine cut open has a clear distributor cap, to show the rotor inside
+  capclear: { color: '#b9c2c8', roughness: 0.06, opacity: 0.14, clearcoat: 1 },
 };
 
 // Finishes that differ in the daylight of a real place. There, lamps show what is behind their glass.

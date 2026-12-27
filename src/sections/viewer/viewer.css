@@ -453,6 +453,286 @@
   display: none;
 }
 
+/* Cut open: turning it by hand, with the chart of the four strokes in each cylinder (hand.js).
+   Across the bottom on a phone, over the parts; beside the engine on a wider screen. */
+.engine-hand,
+.hand-tags {
+  --intake: #5b95ff;
+  --compression: #a48dff;
+  --power: #ff8f45;
+  --exhaust: #a89a8e;
+}
+
+.engine-hand {
+  position: absolute;
+  right: 0;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'buttons angle' 'chart chart' 'text text' 'note note';
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem var(--edge) 0.625rem;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--background) 90%, transparent);
+  font-size: 0.875rem;
+}
+
+.viewer-stage:not(.is-ready) .engine-hand,
+.has-card .engine-hand {
+  visibility: hidden;
+}
+
+/* On a phone the panel's own name is left out, for room: it is still the name screen readers hear */
+.hand-title {
+  display: none;
+  grid-area: title;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.hand-angle {
+  grid-area: angle;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hand-chart {
+  grid-area: chart;
+  border-radius: 4px;
+  outline-offset: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+}
+
+.engine-hand.is-running .hand-chart {
+  cursor: default;
+}
+
+.hand-rows {
+  display: grid;
+  gap: 0.3125rem;
+}
+
+.hand-row {
+  display: grid;
+  grid-template-columns: 1rem 1fr 6.25rem;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.hand-number,
+.hand-name {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hand-number {
+  text-align: center;
+}
+
+.hand-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hand-name[data-stroke] {
+  color: var(--stroke);
+}
+
+.is-followed .hand-number {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hand-track {
+  position: relative;
+  height: 0.625rem;
+}
+
+.hand-piece {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--stroke);
+  opacity: 0.55;
+}
+
+.is-followed .hand-piece {
+  opacity: 0.85;
+}
+
+[data-stroke='intake'] {
+  --stroke: var(--intake);
+}
+
+[data-stroke='compression'] {
+  --stroke: var(--compression);
+}
+
+[data-stroke='power'] {
+  --stroke: var(--power);
+}
+
+[data-stroke='exhaust'] {
+  --stroke: var(--exhaust);
+}
+
+/* The spark, just before each cylinder's power stroke, and where the crankshaft is now */
+.hand-spark {
+  position: absolute;
+  top: 50%;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border: 1px solid var(--background);
+  background: #fff;
+  translate: -50% -50%;
+  rotate: 45deg;
+}
+
+.hand-tick {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  left: calc(var(--at, 0) * 100%);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--background);
+  translate: -1px;
+}
+
+.hand-text {
+  grid-area: text;
+  min-height: calc(2lh);
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.hand-now {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.hand-buttons {
+  grid-area: buttons;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hand-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 1.375rem;
+  color: var(--accent);
+  transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+
+.hand-button:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--background);
+}
+
+.hand-button:disabled {
+  opacity: 0.35;
+}
+
+.hand-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The motor: pause while it turns, play while it doesn't */
+.hand-button[aria-pressed='true'] svg:last-child,
+.hand-button[aria-pressed='false'] svg:first-child {
+  display: none;
+}
+
+.hand-button[aria-pressed='false'] svg:last-child {
+  fill: currentColor;
+}
+
+.hand-how {
+  margin-left: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* Running, it can't be turned by hand: this says so instead */
+.hand-note {
+  grid-area: note;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.engine-hand:not(.is-running) .hand-note,
+.engine-hand.is-running .hand-how {
+  display: none;
+}
+
+/* A numbered tag over each cylinder, in the colour of its stroke. A tap follows it. */
+.hand-tags {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.viewer-stage:not(.is-ready) .hand-tags {
+  display: none;
+}
+
+.hand-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: -0.8125rem 0 0 -0.8125rem;
+  border-radius: 6px;
+  background: var(--stroke, var(--muted));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--background) 75%, transparent);
+  color: #0b0c0e;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  pointer-events: auto;
+  transition: opacity 0.2s;
+}
+
+.hand-tag.is-followed {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.hand-tag.is-hidden,
+.has-card .hand-tag {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* On a phone held upright, the hint goes up under the buttons, clear of the cylinders and the panel */
+[data-stage='engine'] .stage-hint[data-for='inside'] {
+  top: calc(7.25rem + env(safe-area-inset-top));
+  bottom: auto;
+}
+
 /* Taken apart: the name of each piece just above it, with a dot on it */
 .apart-labels {
   position: absolute;
@@ -746,6 +1026,33 @@
     bottom: auto;
     max-width: calc(100% - 18rem);
   }
+
+  /* The engine has a row of buttons there: its hint goes down over its parts, beside the panel when it is cut open */
+  [data-stage='engine'] .stage-hint[data-for='outside'],
+  [data-stage='engine'] .stage-hint[data-for='inside'] {
+    top: auto;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    max-width: calc(100% - 2rem);
+  }
+
+  [data-stage='engine'] .stage-hint[data-for='inside'] {
+    left: calc((100% - 21.75rem) / 2);
+    max-width: calc(100% - 23.5rem);
+  }
+
+  .engine-hand {
+    right: calc(0.75rem + env(safe-area-inset-right));
+    bottom: calc(4rem + env(safe-area-inset-bottom));
+    left: auto;
+    width: 21rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  .hand-text {
+    display: none;
+  }
 }
 
 /* Wide enough for the card to stand beside the car */
@@ -765,6 +1072,35 @@
   .stage-card figure img,
   .stage-card:has(dl) figure img {
     max-height: calc(23rem * 2 / 3);
+  }
+
+  .engine-hand {
+    right: clamp(1rem, 3vw, 3rem);
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    left: auto;
+    width: 22rem;
+    grid-template-areas: 'title angle' 'chart chart' 'text text' 'buttons buttons' 'note note';
+    padding: 1rem 1.25rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  .hand-title {
+    display: block;
+  }
+
+  .has-card .engine-hand {
+    right: auto;
+    left: clamp(1rem, 3vw, 3rem);
+    visibility: visible;
+  }
+
+  /* The hint stays in the middle of what the panel leaves */
+  [data-stage='engine'] .stage-hint[data-for='inside'] {
+    top: auto;
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    left: calc((100% - 22rem - clamp(1rem, 3vw, 3rem)) / 2);
+    max-width: calc(100% - 26rem);
   }
 
   .stage-card dl {

@@ -54,7 +54,7 @@ function outside(model, covering = true) {
     head(model);
     cover(model, letters);
   }
-  distributor(model);
+  distributor(model, { cap: covering }); // cut open, a clear cap of its own: see parts/inside.mjs
   intake(model);
   if (covering) {
     exhaust(model, letters);

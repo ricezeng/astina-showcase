@@ -243,6 +243,29 @@
             "alt": { "$ref": "#/definitions/text", "description": "What the engine cut open looks like, for people who can't see it" },
             "hint": { "type": "string", "description": "How to move round it, shown until it is touched" },
             "slow": { "type": "string", "description": "Shown while it runs cut open: its insides move slower than they really would" },
+            "hand": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Cut open and switched off, it can be turned by hand: a panel with a chart of the four strokes in each cylinder, and what the one followed is doing",
+              "required": ["title", "chart", "how", "cylinder", "back", "on", "motor", "running", "strokes"],
+              "properties": {
+                "title": { "type": "string", "description": "The panel's heading" },
+                "chart": { "type": "string", "description": "What the chart shows, for people who can't see it. It is a slider for the crankshaft's angle" },
+                "how": { "type": "string", "description": "How to turn it" },
+                "cylinder": { "type": "string", "description": "The word before each cylinder's number" },
+                "back": { "type": "string", "description": "Turns it back half a turn, to the start of the last stroke" },
+                "on": { "type": "string", "description": "Turns it on half a turn, to the start of the next stroke" },
+                "motor": { "type": "string", "description": "Lets the show stand's motor turn it slowly, or stops it" },
+                "running": { "type": "string", "description": "Shown instead of how to turn it while it runs" },
+                "strokes": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Each stroke's name, and what happens in it, for the cylinder followed",
+                  "required": ["intake", "compression", "power", "exhaust"],
+                  "properties": { "intake": { "type": "object", "additionalProperties": false, "required": ["name", "text"], "properties": { "name": { "type": "string" }, "text": { "type": "string" } } }, "compression": { "type": "object", "additionalProperties": false, "required": ["name", "text"], "properties": { "name": { "type": "string" }, "text": { "type": "string" } } }, "power": { "type": "object", "additionalProperties": false, "required": ["name", "text"], "properties": { "name": { "type": "string" }, "text": { "type": "string" } } }, "exhaust": { "type": "object", "additionalProperties": false, "required": ["name", "text"], "properties": { "name": { "type": "string" }, "text": { "type": "string" } } } }
+                }
+              }
+            },
             "view": { "$ref": "#/properties/viewer/properties/view" },
             "hotspots": { "$ref": "#/properties/viewer/properties/hotspots" }
           }

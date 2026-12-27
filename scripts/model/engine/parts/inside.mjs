@@ -9,15 +9,18 @@
 
 import { BufferAttribute, BufferGeometry, ExtrudeGeometry, LatheGeometry, Path, Shape, Vector2, Vector3 } from 'three';
 import { below, box, cylinder, intersect, mesh as triangles, offset, pipe, prism, roundRect, subtract, union } from '../sdf.mjs';
-import { aim, at, bolt, creased, cylinder as plainCylinder, lathe, merge, tube } from '../kit.mjs';
+import { aim, at, bolt, creased, cylinder as plainCylinder, lathe, merge, roundBox, tube } from '../kit.mjs';
 import { BELT_X, BLOCK, BORE, BUCKET, CAMS, COVER, CYLINDERS, DECK, FACE, HEAD, IDLER, LOBE, MAINS, PAN, ROD, SPRING, STEM, STROKE, TENSIONER, TILT, beltCircles } from '../dims.mjs';
 import { blockPieces, blockShape, panBody, sumpPieces, sumpShape } from './block.mjs';
 import { convexHull } from './front.mjs';
-import { coverPieces, coverShape, headPieces, headShape } from './top.mjs';
+import { DISTRIBUTOR, coverPieces, coverShape, distributorCap, headPieces, headShape } from './top.mjs';
 
 export const R = STROKE / 2; // the crank's throw
 export const THROWS = [0, Math.PI, Math.PI, 0]; // which way each crankpin points with number 1 at the top
 export const FIRES = [0, 3, 1, 2].map((k) => k * Math.PI); // when each cylinder fires, in crankshaft radians: 1-3-4-2
+// The plug fires this long before the top: 10° at idle, in the workshop manual, as the site shows it (see engine.js).
+const SPARK = (10 * Math.PI) / 180;
+export const CROWN = 0.031; // the top of a piston, above its gudgeon pin
 // Each side's valves: which way z is, their size, how far apart a cylinder's two are, and when they
 // are open furthest, in crankshaft degrees after the cylinder fires.
 export const SIDES = {
@@ -65,6 +68,7 @@ export function insideParts(model, letters) {
   valves(model);
   plugs(model, { flames: true });
   timingBelt(model);
+  distributorInside(model);
 }
 
 // ---- The castings, cut open
@@ -331,7 +335,7 @@ function pistonAndRod(model, x, i) {
 
 /** A piston round its gudgeon pin: crown, ring grooves, a skirt cut back on the pin's sides, and hollow below. */
 function pistonShape() {
-  const top = 0.031, low = -0.016, r = 0.0414;
+  const top = CROWN, low = -0.016, r = 0.0414;
   const valveCuts = [];
   for (const side of Object.values(SIDES)) for (const dx of [-side.apart, side.apart]) valveCuts.push(cylinder([dx, top - 0.0011, side.sign * FACE.z], [dx, top + 0.01, side.sign * FACE.z], side.r + 0.001));
   const bosses = [-1, 1].map((s) => cylinder([s * 0.0105, 0, 0], [s * 0.034, 0, 0], 0.0142, 0.001));
@@ -492,15 +496,47 @@ export function plugGeometries() {
 function plugs(model, { flames: lit = false } = {}) {
   // Where each cylinder's flame shows, a little in front of the plug, and when it fires
   const flames = lit ? CYLINDERS.map((x, i) => [x, DECK + 0.006, 0.009, FIRES[i]]) : undefined;
-  const part = model.part('plugs', null, inside({ flames }));
+  // And for the gas in the cylinders (see src/sections/viewer/gas.js): the bore's radius, the top of
+  // the block, a valve face in the chamber's roof and how far the valves lean (the head is cut along
+  // the exhaust valves), the plug's tip, how low the crowns go and how high they are on their pins,
+  // and where each cylinder's tag goes, above the cam cover.
+  const gas = lit ? { bore: BORE / 2, deck: DECK, face: [FACE.y, FACE.z], tilt: TILT, tip: [DECK + 0.009, 0], low: pinHeight(Math.PI) + CROWN, crown: CROWN, tag: [COVER.top + 0.024, 0] } : undefined;
+  const part = model.part('plugs', null, inside({ flames, gas }));
   for (const [material, g] of plugGeometries()) part.add(material, g);
 }
 
 /** The toothed timing belt, and the tensioner and idler that its back runs on. */
 function timingBelt(model) {
-  const part = model.part('timingBelt', null, inside());
+  // The circles it runs round, for the site to run it round them (see src/sections/viewer/belt.js)
+  const part = model.part('timingBelt', null, inside({ belt: { circles: beltCircles() } }));
   part.add('vbelt', toothedBelt(beltCircles(), BELT_X, 0.019));
   for (const wheel of [TENSIONER, IDLER]) for (const [material, g] of idlerPulley(wheel)) part.add(material, g);
+}
+
+/**
+ * The distributor cut open: a clear cap in place of the black one, and inside it the rotor, which
+ * the exhaust camshaft turns at half the crankshaft's speed, and the four contacts it hands the
+ * coil's spark to in turn, in the firing order: cylinder 1's straight up, each of the others a
+ * quarter turn on round the way it turns. The rotor points at cylinder 1's as that fires, SPARK
+ * before the top. sparks: where the spark jumps to each contact, and when.
+ */
+function distributorInside(model) {
+  const { x0, y, z } = DISTRIBUTOR;
+  const round = (a, r) => [y + r * Math.cos(a), z + r * Math.sin(a)]; // a radians round from up, towards the front
+  const blade = x0 + 0.0915; // the rotor's brass, and the ends of the contacts
+  const sparks = FIRES.map((fires) => [blade, ...round(fires / 2, 0.0248), fires]);
+  const part = model.part('distributorCut', null, inside({ sparks }));
+  distributorCap(part, 'capclear');
+  for (const fires of FIRES) part.add('brass', plainCylinder(0.0022, 0.0155, 12), aim([x0 + 0.1055, ...round(fires / 2, 0.0262)], [-1, 0, 0]));
+  part.add('steeldark', plainCylinder(0.0028, 0.009, 12), aim([x0 + 0.1065, y, z], [-1, 0, 0])); // the carbon in the middle, from the coil
+  // The rotor, on the end of the shaft, its arm made pointing where it is at the top for cylinder 1
+  const rotor = model.part('rotor', [blade, y, z], inside({ turns: 0.5 }));
+  const arm = SPARK / 2;
+  const out = [0, Math.cos(arm), Math.sin(arm)];
+  rotor.add('plastic', lathe([[0, 0], [0.0085, 0], [0.0085, 0.022], [0.0062, 0.026], [0, 0.026]], 32), aim([x0 + 0.062, y, z], [1, 0, 0]));
+  rotor.add('plastic', roundBox(0.0045, 0.02, 0.0095, 0.0012), aim([blade - 0.0035, ...round(arm, 0.0115)], out));
+  rotor.add('brass', roundBox(0.0012, 0.0225, 0.0055, 0.0004), aim([blade - 0.00065, ...round(arm, 0.0122)], out));
+  rotor.add('brass', plainCylinder(0.002, 0.012, 10), aim([blade - 0.001, y, z], [1, 0, 0])); // the spring up to the carbon
 }
 
 /** A plain pulley on its bolt, for the belt's back to run on: the tensioner or the idler. [material, geometry]. */

@@ -158,7 +158,7 @@ function leads(part, base) {
   holder(0.17);
 }
 
-const DISTRIBUTOR = { x0: HEAD.x1 + 0.018, y: CAMS.y + 0.012, z: CAMS.z };
+export const DISTRIBUTOR = { x0: HEAD.x1 + 0.018, y: CAMS.y + 0.012, z: CAMS.z };
 
 /** Where the i-th lead's tower stands on the distributor cap, the way it points, and where its boot ends. */
 function tower(i) {
@@ -171,7 +171,8 @@ function tower(i) {
   return { base, way: unit, tip: base.map((v, k) => v + unit[k] * 0.038) };
 }
 
-export function distributor(model) {
+/** The distributor, on the end of the exhaust camshaft. cap: with its cap, which comes off when the engine is cut open, for a clear one (see inside.mjs). */
+export function distributor(model, { cap = true } = {}) {
   const part = model.part('distributor');
   const { x0, y, z } = DISTRIBUTOR;
   const along = [1, 0, 0];
@@ -184,16 +185,27 @@ export function distributor(model) {
   );
   part.cast('casting', body, 0.0016);
   for (const s of [1, -1]) part.add('zinc', bolt(0.006), aim([x0 + 0.008, y + s * 0.05, z], along));
-  // The cap: black plastic, with four towers for the leads
-  part.add('plastic', lathe([[0, 0], [0.046, 0], [0.0485, 0.004], [0.0485, 0.03], [0.044, 0.04], [0.03, 0.046], [0, 0.047]], 64), aim([x0 + 0.06, y, z], along));
+  if (cap) distributorCap(model.part('distributorCap', null, { extras: { cutaway: 'hide' } }));
+  // Its connector, with the wires that leave it
+  part.add('plastic', roundBox(0.026, 0.02, 0.024, 0.003), at(x0 + 0.03, y + 0.052, z - 0.004));
+  part.add('wire', hose([[x0 + 0.03, y + 0.06, z - 0.016], [x0 + 0.02, y + 0.07, z - 0.04], [x0 - 0.01, y + 0.075, z - 0.07], [x0 - 0.04, y + 0.068, z - 0.1]], 0.0045, { ribs: 0.004, depth: 0.12 }));
+  return part;
+}
+
+/**
+ * The distributor's cap, with four towers for the leads and their boots. Black plastic, or clear
+ * for the engine cut open: then only its shell, so that the rotor and contacts show inside.
+ */
+export function distributorCap(part, material = 'plastic') {
+  const { x0, y, z } = DISTRIBUTOR;
+  const along = [1, 0, 0];
+  const dome = [[0.0485, 0.03], [0.044, 0.04], [0.03, 0.046], [0, 0.047]];
+  part.add(material, lathe(material === 'plastic' ? [[0, 0], [0.046, 0], [0.0485, 0.004], ...dome] : [[0.0485, 0], ...dome], 64), aim([x0 + 0.06, y, z], along));
   for (const s of [1, -1]) part.add('zinc', bolt(0.005), aim([x0 + 0.066, y + s * 0.047, z], along));
   for (let i = 0; i < 4; i++) {
     const { base: p, way } = tower(i);
     part.add('plastic', tubeCylinder(0.0082, 0.02, 24), aim(p, way));
     part.add('boot', lathe([[0, 0], [0.0098, 0], [0.0098, 0.022], [0.0062, 0.03], [0, 0.03]], 24), aim(p.map((v, k) => v + way[k] * 0.008), way));
   }
-  // Its connector, with the wires that leave it
-  part.add('plastic', roundBox(0.026, 0.02, 0.024, 0.003), at(x0 + 0.03, y + 0.052, z - 0.004));
-  part.add('wire', hose([[x0 + 0.03, y + 0.06, z - 0.016], [x0 + 0.02, y + 0.07, z - 0.04], [x0 - 0.01, y + 0.075, z - 0.07], [x0 - 0.04, y + 0.068, z - 0.1]], 0.0045, { ribs: 0.004, depth: 0.12 }));
   return part;
 }

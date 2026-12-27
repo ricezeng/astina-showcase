@@ -1,4 +1,4 @@
-import { Box3, CatmullRomCurve3, MathUtils, PerspectiveCamera, Ray, Spherical, Vector3 } from 'three';
+import { Box3, CatmullRomCurve3, MathUtils, PerspectiveCamera, Ray, Raycaster, Spherical, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { calm, gsap } from '../../lib/motion.js';
 import { loadCar } from '../../three/car.js';
@@ -6,6 +6,7 @@ import { createLook } from '../../three/look.js';
 import { createPanorama } from '../../three/panorama.js';
 import { createStage } from '../../three/stage.js';
 import { createEngine } from './engine.js';
+import { createHand } from './hand.js';
 
 // The stills were taken with these lenses, so the live car lines up with them.
 // Outside: 26° on a wide 16:9 still, 43° on a tall 4:5 one, or the stage's data-tall-lens. From the driver's seat: 62° and 56°.
@@ -104,6 +105,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   let flight = null; // moving the camera from place to place
   let head = null; // turning the head in the driver's seat
   let engine = null; // the engine running, if this is one
+  let hand = null; // turning it by hand, cut open
   let opened = false; // the engine, cut open
   let insides = null; // what is inside it, on its way or here
   let pieces = null; // the engine in pieces, on its way or here
@@ -139,6 +141,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       if (controls.update()) stage.redraw();
     }
     placePins();
+    if (hand && root.dataset.mode === 'inside') hand.update(camera, canvas.clientWidth, canvas.clientHeight);
     takeAim(eye ? 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8) : 0); // only a car has a cabin to look into
     return Boolean(flight || head?.isActive() || framing?.isActive() || turning || coming);
   };
@@ -427,7 +430,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   root.addEventListener('keydown', ({ key, target }) => {
     const turnKey = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
     const zoomKey = { '+': 0.85, '=': 0.85, '-': 1.18 }[key];
-    if (flight || (!turnKey && !zoomKey) || (turnKey?.[1] && target.closest('.stage-card'))) return;
+    if (flight || (!turnKey && !zoomKey) || (turnKey?.[1] && target.closest('.stage-card')) || (turnKey && target.closest('.engine-hand'))) return;
     if (view.inside) {
       head?.kill();
       if (turnKey) look.turnBy(-turnKey[0] * 0.2, -turnKey[1] * 0.1);
@@ -449,7 +452,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   await ready;
   if (running) {
     const setting = await stage.place;
-    engine = createEngine(car, { place: setting, root, still: calm });
+    engine = createEngine(car, { place: setting, root, scene: stage.scene, still: calm });
+    hand = createHand(root, engine, { redraw: stage.redraw });
   }
   document.addEventListener('visibilitychange', () => document.hidden && engine?.halt());
 
@@ -705,6 +709,58 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       target.addScaledVector(right, ((seen.left + seen.right) / 2) * distance).addScaledVector(up, ((seen.low + seen.top) / 2) * distance);
     }
     return { target, distance: Math.min(APART.far, distance), picture };
+  }
+
+  // Cut open and switched off, the crankshaft's pulley can be dragged round to turn the engine by
+  // hand: along the way its rim goes on the screen where it was caught, or seen edge on, up and down.
+  // A drag anywhere else turns the view, as always.
+  const caster = new Raycaster();
+  const toScreen = (point) => {
+    const at = point.clone().project(camera);
+    return new Vector2(((at.x + 1) / 2) * canvas.clientWidth, ((1 - at.y) / 2) * canvas.clientHeight);
+  };
+  const onPulley = (event) => {
+    if (!engine?.turnable || !engine.pulley || root.dataset.mode !== 'inside' || flight) return null;
+    const area = canvas.getBoundingClientRect();
+    caster.setFromCamera(new Vector2(((event.clientX - area.left) / area.width) * 2 - 1, 1 - ((event.clientY - area.top) / area.height) * 2), camera);
+    return caster.intersectObject(engine.pulley, true)[0] ?? null;
+  };
+  let crank = null; // the pulley, caught: where, and how many pixels make a radian, which way
+  root.addEventListener('pointerdown', (event) => {
+    if (event.target !== canvas || !event.isPrimary) return;
+    const caught = onPulley(event);
+    if (!caught) return;
+    event.stopPropagation(); // not a turn of the view
+    root.classList.add('is-touched');
+    canvas.setPointerCapture(event.pointerId);
+    const axis = new Vector3(1, 0, 0).transformDirection(engine.pulley.matrixWorld);
+    const middle = new Vector3().setFromMatrixPosition(engine.pulley.matrixWorld);
+    const rim = caught.point.clone().sub(middle);
+    const from = toScreen(caught.point);
+    const way = toScreen(caught.point.clone().addScaledVector(axis.cross(rim), 0.01)).sub(from).multiplyScalar(100);
+    const size = Math.max(toScreen(middle.clone().add(rim)).distanceTo(toScreen(middle)), 30);
+    crank = { id: event.pointerId, x: event.clientX, y: event.clientY, angle: engine.angle, way: way.length() < 0.35 * size ? new Vector2(0, -size) : way };
+    canvas.style.cursor = 'grabbing';
+  }, { capture: true });
+  let hovering = 0;
+  canvas.addEventListener('pointermove', (event) => {
+    if (crank && event.pointerId === crank.id) {
+      const along = (event.clientX - crank.x) * crank.way.x + (event.clientY - crank.y) * crank.way.y;
+      if (engine.turnTo(crank.angle + along / crank.way.lengthSq())) stage.redraw();
+      return;
+    }
+    if (event.buttons || event.pointerType !== 'mouse' || hovering) return;
+    hovering = requestAnimationFrame(() => {
+      hovering = 0;
+      canvas.style.cursor = onPulley(event) ? 'grab' : '';
+    });
+  });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(end, (event) => {
+      if (!crank || event.pointerId !== crank.id) return;
+      crank = null;
+      canvas.style.cursor = '';
+    });
   }
 
   // Taken apart, a tap on a piece opens its card, and a tap beside the parts closes it. A drag turns the engine, as always.

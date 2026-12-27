@@ -19,6 +19,9 @@ const SHINY = /^(zinc|chrome|steel|pulley|goldzinc|gear|brass)$/;
 // are worked out again from the triangles that are left, sharp where faces meet at more than CREASE.
 const RESHADED = /^(piston|forged|camshaft|bore|cut|soot)$/;
 const CREASE = Math.cos((40 * Math.PI) / 180);
+// Kept whole: the timing belt runs round its pulleys in the site (see src/sections/viewer/belt.js),
+// and thinned, the long triangles of its straight runs would cut across the curves.
+const WHOLE = /^timingBelt\|vbelt$/;
 
 /**
  * raw: the shapes from build.mjs. shading: what bake.mjs worked out. copy: 'full' or 'light'.
@@ -55,6 +58,7 @@ export async function pack(raw, shading, output, copy = 'full', keep = null, apa
         primitive.setAttribute(name, model.createAccessor().setType('SCALAR').setArray(Float32Array.from(shares, (s) => s / 255)).setBuffer(primitive.getAttribute('POSITION').getBuffer()));
       }
       const finish = primitive.getMaterial().getName();
+      if (WHOLE.test(key)) continue;
       if (RESHADED.test(finish)) {
         thin(model, primitive, { ...limits, turn: 1 }, false); // the normals don't matter: they are made again
         reshade(model, primitive);

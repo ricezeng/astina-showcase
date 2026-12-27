@@ -58,10 +58,34 @@ export function engineStage({ engine, labels }, media) {
       ${['apart', 'part'].map((mode) => html`<button class="engine-button" type="button" data-for="${mode}" data-list aria-expanded="false" aria-controls="engine-list">${parts}</button>`)}`}
     ${cutaway && html`<p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
   </div>
+  ${cutaway?.hand && hand(cutaway.hand)}
   ${pieces && teardown(pieces, { back, next, all, previousPart, nextPart }, labels)}`;
   const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"`;
   const parted = pieces && html`data-apart-model="./${pieces.model}" data-apart-phone-model="${pieces.phoneModel && `./${pieces.phoneModel}`}" data-alt-apart="${pieces.alt}" data-alt-part="${pieces.aloneAlt}"`;
   return dialog(engine, { name: 'engine', interior: cutaway, apart: pieces, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened} ${parted}`, controls, labels, media });
+}
+
+/**
+ * Cut open, turning it by hand: the chart of the four strokes in each cylinder, which hand.js fills
+ * in once it knows the cylinders, the words for the stroke of the one followed, the buttons to turn
+ * it a stroke back or on and to let it turn by itself, and a place for the tags over the cylinders.
+ */
+function hand(words) {
+  const { title, chart, cylinder, back, on, motor, how, running, strokes } = words;
+  return html`<section class="engine-hand" data-for="inside" aria-label="${title}" data-cylinder="${cylinder}" data-strokes="${JSON.stringify(strokes)}">
+      <h3 class="hand-title">${title}</h3>
+      <span class="hand-angle" aria-hidden="true">0°</span>
+      <div class="hand-chart" role="slider" tabindex="0" aria-label="${chart}" aria-valuemin="0" aria-valuemax="719" aria-valuenow="0" aria-orientation="horizontal"><div class="hand-rows"></div></div>
+      <p class="hand-text"><strong class="hand-now"></strong> <span class="hand-about"></span></p>
+      <div class="hand-buttons">
+        <button class="hand-button" type="button" data-hand="back" aria-label="${back}">${arrow('M15 5 8 12l7 7')}</button>
+        <button class="hand-button" type="button" data-hand="motor" aria-pressed="true" aria-label="${motor}">${arrow('M9 6v12M15 6v12')}${arrow('M8.5 5.5v13l10-6.5z')}</button>
+        <button class="hand-button" type="button" data-hand="on" aria-label="${on}">${arrow('m9 5 7 7-7 7')}</button>
+        <p class="hand-how">${how}</p>
+      </div>
+      <p class="hand-note">${running}</p>
+    </section>
+    <div class="hand-tags" data-for="inside" aria-hidden="true"></div>`;
 }
 
 /**

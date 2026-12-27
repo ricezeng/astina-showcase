@@ -13,6 +13,7 @@ const SIZE = 2048; // width and height of a depth picture, at most
 const PIXEL = 0.0009; // a piece by itself is drawn this sharp, in metres
 const LIFT = 0.0012; // points start this far off their surface, in metres
 const alone = new URLSearchParams(location.search).has('alone');
+const CLEAR = /^capclear$/; // shaded, but casting no shade on what is behind it, which shows through
 
 const renderer = new THREE.WebGLRenderer();
 const picture = new THREE.WebGLRenderTarget(SIZE, SIZE, {
@@ -45,6 +46,8 @@ engine.traverse((mesh) => {
     facing.toArray(group.facings, i * 3);
   }
   groups.push(group);
+  mesh.userData.clear = CLEAR.test(mesh.material.name);
+  mesh.visible = !mesh.userData.clear;
   mesh.material = depthOnly;
 });
 
@@ -52,7 +55,7 @@ if (alone) {
   const pieces = Map.groupBy(groups, (group) => group.piece);
   for (const list of pieces.values()) {
     const own = new Set(list.map((group) => group.mesh));
-    engine.traverse((mesh) => mesh.isMesh && (mesh.visible = own.has(mesh)));
+    engine.traverse((mesh) => mesh.isMesh && (mesh.visible = own.has(mesh) && !mesh.userData.clear));
     const box = new THREE.Box3();
     for (const mesh of own) box.expandByObject(mesh);
     const radius = (box.getSize(new THREE.Vector3()).length() / 2) * 1.01;

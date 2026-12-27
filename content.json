@@ -246,6 +246,22 @@
       "alt": "3D model of the Astina's engine cut open down the middle, with its pistons, connecting rods, crankshaft, camshafts and valves",
       "hint": "Drag to turn. Pinch or scroll to zoom. Start it to see it run.",
       "slow": "Slowed down 25 times inside",
+      "hand": {
+        "title": "Turn it by hand",
+        "chart": "The four strokes in each cylinder over two turns of the crankshaft",
+        "how": "Drag the chart or the crankshaft pulley.",
+        "cylinder": "Cylinder",
+        "back": "One stroke back",
+        "on": "One stroke on",
+        "motor": "Turn slowly by itself",
+        "running": "Switch it off to turn it by hand.",
+        "strokes": {
+          "intake": { "name": "Intake", "text": "The piston goes down with the intake valves open, drawing in air and the fuel its injector sprays into the port." },
+          "compression": { "name": "Compression", "text": "Both valves shut, the piston comes up and squeezes the mixture into a ninth of the room. At idle the plug fires 10° before the top." },
+          "power": { "name": "Power", "text": "The burning mixture drives the piston down: the only stroke that turns the crankshaft. One cylinder is always on it." },
+          "exhaust": { "name": "Exhaust", "text": "The exhaust valves open and the piston comes up, pushing the burnt gas out. Near the top, both valves are open for a moment." }
+        }
+      },
       "view": { "camera": [-0.5, 0.92, 1.25], "target": [-0.08, 0.55, 0] },
       "hotspots": [
         {
@@ -279,7 +295,7 @@
         {
           "id": "spark-plugs",
           "title": "Spark plugs",
-          "text": "One in the top of each combustion chamber. Each fires as its piston squeezes the air and fuel, in the order 1-3-4-2. Start it and watch for the flames.",
+          "text": "One in the top of each combustion chamber. Each fires just before its piston reaches the top, squeezing the air and fuel, in the order 1-3-4-2. Turn it by hand to watch the flame spread from each one.",
           "position": [-0.074, 0.655, 0.008],
           "facing": [0, 0.7, 0.714],
           "camera": [-0.074, 0.95, 0.16],
