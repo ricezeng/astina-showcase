@@ -37,7 +37,9 @@ export function startStage(stage) {
         scene = ready;
         status.textContent = '';
         stage.classList.add('is-ready');
-        if (stage.open) scene.start(inside(), current);
+        if (!stage.open) return;
+        scene.start(inside(), current);
+        if (stage.dataset.mode === 'gears') enter('gears');
       })
       .catch((error) => {
         console.error(error);
@@ -73,6 +75,7 @@ export function startStage(stage) {
       load();
       scene?.start(mode === 'inside', null);
       select(index);
+      if (mode === 'gears' && scene) enter(mode);
     });
   }
 
@@ -154,18 +157,22 @@ export function startStage(stage) {
     choose(null);
     showList(false, { quietly: true });
     setMode(mode);
+    enter(mode);
+    stage.querySelector(`[data-go][data-for="${mode}"]`)?.focus({ preventScroll: true });
+  }
+
+  function enter(mode) {
     Promise.resolve(scene?.go(mode)).catch((error) => {
       console.error(error); // the engine's inside or its parts didn't load: back outside, and say so for a while
       setMode('outside');
       status.textContent = status.dataset.failed;
       setTimeout(() => status.textContent === status.dataset.failed && (status.textContent = ''), 5000);
     });
-    stage.querySelector(`[data-go][data-for="${mode}"]`)?.focus({ preventScroll: true });
   }
 
   for (const button of openers) {
     button.hidden = false;
-    button.addEventListener('click', () => open(button.dataset.open, button.dataset.part ? Number(button.dataset.part) : null, button));
+    button.addEventListener('click', () => button.dataset.shows ? open(button.dataset.shows, null, button) : open(button.dataset.open, button.dataset.part ? Number(button.dataset.part) : null, button));
     if (!navigator.connection?.saveData) {
       button.addEventListener('pointerenter', load, { once: true });
       button.addEventListener('focus', load, { once: true });
@@ -177,7 +184,8 @@ export function startStage(stage) {
     const way = target.closest('[data-go]');
     const chosen = target.closest('[data-alone]');
     const step = target.closest('[data-alone-step]');
-    if (part) select(Number(part.dataset.part) === current ? null : Number(part.dataset.part));
+    if (part?.dataset.shows) go(part.dataset.shows);
+    else if (part) select(Number(part.dataset.part) === current ? null : Number(part.dataset.part));
     else if (label) choose(label.dataset.piece === piece ? null : label.dataset.piece);
     else if (chosen) alone(chosen.dataset.alone, { from: chosen });
     else if (step) alone(order[order.indexOf(lone) + Number(step.dataset.aloneStep)], { from: step });
@@ -204,7 +212,8 @@ export function startStage(stage) {
     if (current === null && piece === null && !listed && !lone && stage.dataset.mode !== 'gears') return false;
     if (listed) showList(false);
     else if (piece) choose(null);
-    else if (lone || (stage.dataset.mode === 'gears' && current === null)) go('apart');
+    else if (lone) go('apart');
+    else if (stage.dataset.mode === 'gears') go('outside');
     else select(null);
     return true;
   }

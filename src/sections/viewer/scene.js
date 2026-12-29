@@ -584,9 +584,9 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     fly(piece ? viewAlone(piece) : viewOf(teardown.step));
   }
 
-  /** Taken apart: only the gearbox's insides and the clutch, put together and working, with the stand hidden too. */
+  /** Only the gearbox's insides and the clutch, working, straight from the whole engine or the engine cut open. The stand is hidden too. */
   async function showGearbox() {
-    if (!parted || !teardown || working) return;
+    if (working || (!parted && !(await takePieces()))) return;
     const mine = session;
     const { createGearbox } = await import('./gearbox.js');
     if (mine !== session) return; // the stage was closed meanwhile
@@ -594,6 +594,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     lone = null;
     gearbox ??= createGearbox(await pieces, { parts: teardown.parts, root, scene: stage.scene, still: calm, redraw: stage.redraw, onChoose: (next, before) => (next === 'reverse') !== (before === 'reverse') && fly(viewGearbox()) });
     working = true;
+    root.classList.add('is-working');
     teardown.work(true);
     gearbox.start(true);
     for (const node of car.children) if (node.userData.fixed) node.visible = false;
@@ -605,6 +606,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   /** Puts its parts back among the others. */
   function leaveGearbox() {
     working = false;
+    root.classList.remove('is-working');
     gearbox.start(false);
     teardown.work(false);
     for (const node of car.children) if (node.userData.fixed) node.visible = true;
@@ -622,20 +624,19 @@ export async function createScene(root, { onProgress, onChoose = null }) {
 
   /** Takes it apart: it stops, closes up if it was cut open, and its model in pieces takes its place, to be lifted off the stand and taken apart. From a part on its own, back to all of them. */
   async function separate() {
-    if (working) {
-      leaveGearbox();
-      setting.shade(car);
-      measure();
-      return fly(viewOf(teardown.step));
-    }
     if (parted) return alone(null);
-    if (!engine) return;
+    if (await takePieces()) teardown.go(1);
+  }
+
+  /** The engine in pieces takes the whole one's place, still put together, once it is here. False if the stage was closed meanwhile. */
+  async function takePieces() {
+    if (!engine) return false;
     const mine = session;
     engine.halt(); // it stops at once, while its parts come
     root.classList.add('is-switching');
     try {
       const [model, { createTeardown }] = await Promise.all([loadPieces(), import('./teardown.js')]);
-      if (mine !== session) return; // the stage was closed meanwhile
+      if (mine !== session) return false; // the stage was closed meanwhile
       if (!teardown) {
         model.visible = false;
         car.add(model);
@@ -651,9 +652,9 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       (await stage.place).shade(car);
       measure();
       await stage.film.prepare(stage.scene, camera);
-      if (mine === session) teardown.go(1);
+      return mine === session;
     } catch (error) {
-      if (mine !== session) return;
+      if (mine !== session) return false;
       parted = false;
       engine.hide(false);
       const model = await pieces?.catch(() => null);
@@ -817,6 +818,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       canvas.style.cursor = '';
     });
   }
+
+  root.querySelector('.gear-more')?.addEventListener('toggle', () => working && scene.reframe());
 
   // Taken apart, a tap on a piece opens its card, and a tap beside the parts closes it. A drag turns the engine, as always.
   let press = null;

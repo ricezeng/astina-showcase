@@ -34,6 +34,10 @@ const THROUGH = {
 const OUTPUT = ['secondaryShaft', 'differential', 'pinionUpper', 'pinionLower', 'sideGearLeft', 'sideGearRight', 'driveShaftLeft', 'driveShaftRight'];
 const KEYS = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', r: 'reverse', n: 'neutral', 0: 'neutral' };
 
+// Until someone picks a gear, it goes up through them by itself, and round again
+const TOUR = ['first', 'second', 'third', 'fourth', 'fifth'];
+const STAY = 3.2; // seconds in each
+
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 
@@ -79,6 +83,7 @@ export function createGearbox(model, { parts, root, scene, still = false, redraw
   let gear = 'neutral'; // the one that is locked in
   let stage = 'driving'; // or what a change of gear is at: press, out, stop, match, in
   let since = 0; // seconds at it
+  let touring = false; // going through the gears by itself
   let held = false; // the pedal, held down
   let down = 0; // how far down it is, 0 to 1
   let turning = !still;
@@ -95,13 +100,19 @@ export function createGearbox(model, { parts, root, scene, still = false, redraw
 
   // ---- How it works
 
+  /** Someone has taken over: no more going through the gears by itself, and changes are read out. */
+  function takeOver() {
+    touring = false;
+    show.now.parentElement.setAttribute('aria-live', 'polite');
+    root.classList.add('is-touched'); // the hint has done its work
+  }
+
   /** Asks for a gear. The change goes on from wherever the last one is. */
   function choose(next) {
     if (next === wanted || !(next in words.gears)) return;
     const before = wanted;
     wanted = next;
     onChoose?.(next, before);
-    root.classList.add('is-touched'); // the hint has done its work
     if (still) return jump();
     if (stage === 'driving') enter('press');
     else if (stage === 'match' || stage === 'in' || stage === 'stop') enter('out');
@@ -151,6 +162,7 @@ export function createGearbox(model, { parts, root, scene, still = false, redraw
   /** The change of gear, and how fast the shafts turn. */
   function run(dt) {
     since += dt;
+    if (touring && turning && stage === 'driving' && since > (engaged(gear) ? STAY : 0.8)) choose(TOUR[(TOUR.indexOf(gear) + 1) % TOUR.length]);
     const pressed = held || stage !== 'driving';
     down = MathUtils.clamp(down + (pressed ? dt : -dt) / PEDAL, 0, 1);
 
@@ -393,6 +405,9 @@ export function createGearbox(model, { parts, root, scene, still = false, redraw
     if (working) {
       wanted = gear = 'neutral';
       stage = 'driving';
+      since = 0;
+      touring = !still;
+      show.now.parentElement.setAttribute('aria-live', touring ? 'off' : 'polite');
       down = 0;
       Object.assign(at, { low: 0, high: 0, end: 0, idler: 0 });
       Object.assign(rate, { engine: SPEED, primary: SPEED, secondary: 0 });
@@ -417,17 +432,21 @@ export function createGearbox(model, { parts, root, scene, still = false, redraw
 
   panel.addEventListener('click', ({ target }) => {
     const choice = target.closest('[data-gear]');
-    if (choice) choose(choice.dataset.gear);
-    else if (target.closest('[data-gearbox="turn"]')) setTurning(!turning);
+    if (choice) {
+      takeOver();
+      choose(choice.dataset.gear);
+    } else if (target.closest('[data-gearbox="turn"]')) setTurning(!turning);
   });
   steering.addEventListener('input', () => {
     if (Math.abs(steering.value) < 6) steering.value = 0; // straight ahead is easy to find again
+    takeOver();
     steer = steering.value / 100;
     redraw();
   });
   // The pedal: held down with a finger, the mouse, or Space or Enter on the button
   const press = (value) => {
     held = value && on;
+    if (held) takeOver();
     pedal.classList.toggle('is-held', held);
     pedal.setAttribute('aria-pressed', String(held));
     if (still) down = held ? 1 : 0;
@@ -449,7 +468,9 @@ export function createGearbox(model, { parts, root, scene, still = false, redraw
   root.addEventListener('keydown', (event) => {
     if (!on || event.ctrlKey || event.metaKey || event.altKey) return;
     const next = KEYS[event.key.toLowerCase()];
-    if (next) choose(next);
+    if (!next) return;
+    takeOver();
+    choose(next);
   });
   setTurning(turning);
 

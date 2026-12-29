@@ -165,7 +165,7 @@
     "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Start it up and rev it, turn it around, zoom in close, or tap a part.",
     "model": "models/engine.glb",
     "phoneModel": "models/engine-light.glb",
-    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back", "back": "Step back", "next": "Next step", "all": "All of it", "parts": "Parts", "whole": "Back to the engine", "previousPart": "Previous part", "nextPart": "Next part", "gears": "Gearbox at work", "gearsBack": "Back to the parts" },
+    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back", "back": "Step back", "next": "Next step", "all": "All of it", "parts": "Parts", "whole": "Back to the engine", "previousPart": "Previous part", "nextPart": "Next part" },
     "poster": "viewer/engine",
     "alt": "3D model of the Astina's 1.8-litre engine and gearbox on a stand, seen from the front above the timing belt end",
     "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
@@ -232,8 +232,8 @@
       {
         "id": "gearbox",
         "title": "Gearbox",
-        "text": "The manual gearbox and the differential share one aluminium case, bolted to the end of the engine. It drives the front wheels.",
-        "specs": [["Gears", "5 forward, 1 reverse"], ["Ratios", "3.307, 1.833, 1.310, 1.030, 0.795"], ["Final drive", "4.105"]],
+        "shows": "gears",
+        "text": "See it work with its case off: it changes up through its five gears by itself, or you can pick one.",
         "position": [0.3, 0.405, 0.074],
         "facing": [-0.036, 0, 0.999],
         "camera": [1.36, 0.99, 1.38],
@@ -309,6 +309,16 @@
           "facing": [-0.898, 0, 0.44],
           "camera": [-0.88, 0.95, 0.3],
           "target": [-0.36, 0.63, 0]
+        },
+        {
+          "id": "gearbox",
+          "title": "Gearbox",
+          "shows": "gears",
+          "text": "Its shafts, gears, clutch and differential, working with the case off.",
+          "position": [0.3, 0.405, 0.074],
+          "facing": [-0.036, 0, 0.999],
+          "camera": [1.36, 0.99, 1.38],
+          "target": [0.33, 0.42, -0.02]
         }
       ]
     },
@@ -325,8 +335,9 @@
       "gearbox": {
         "title": "Gearbox at work",
         "alt": "3D model of the gearbox's insides at work, with its case off: the clutch, the two shafts with their gears, the shift forks and the differential",
-        "hint": "Pick a gear. Drag to turn the view, pinch or scroll to zoom.",
+        "hint": "Tap a gear to change it yourself. Drag to look round.",
         "choose": "Choose a gear",
+        "more": "Clutch, steering and ratio",
         "clutch": "Hold the clutch down",
         "turn": "Turn",
         "steering": "Steer: left, straight ahead or right",

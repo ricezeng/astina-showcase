@@ -157,6 +157,7 @@
               "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Small letters, digits and dashes" },
               "title": { "$ref": "#/definitions/text" },
               "status": { "const": "coming-soon" },
+              "shows": { "const": "gears", "description": "On the engine: a tap shows the gearbox working at once, in place of a card. It needs apart.gearbox" },
               "text": { "$ref": "#/definitions/text" },
               "image": { "$ref": "#/definitions/image" },
               "alt": { "type": "string" },
@@ -221,9 +222,7 @@
             "parts": { "type": "string", "description": "Taken apart: opens the list of its parts, by system" },
             "whole": { "type": "string", "description": "From a part on its own, back to the engine taken apart" },
             "previousPart": { "type": "string", "description": "A part on its own: the one before it in the list" },
-            "nextPart": { "type": "string", "description": "A part on its own: the one after it in the list" },
-            "gears": { "type": "string", "description": "Taken apart: shows the gearbox working" },
-            "gearsBack": { "type": "string", "description": "From the gearbox working, back to the engine taken apart" }
+            "nextPart": { "type": "string", "description": "A part on its own: the one after it in the list" }
           }
         },
         "poster": {
@@ -291,12 +290,13 @@
               "type": "object",
               "additionalProperties": false,
               "description": "The gearbox working, with its case off: a panel to pick a gear, press the clutch and steer. Its model has to say what each part does (userData.does and userData.gearbox).",
-              "required": ["title", "alt", "hint", "choose", "clutch", "turn", "steering", "wheels", "final", "overall", "gears", "stages"],
+              "required": ["title", "alt", "hint", "choose", "more", "clutch", "turn", "steering", "wheels", "final", "overall", "gears", "stages"],
               "properties": {
                 "title": { "type": "string", "description": "The panel's heading" },
                 "alt": { "$ref": "#/definitions/text", "description": "What the gearbox working looks like, for people who can't see it" },
                 "hint": { "type": "string", "description": "What to do, shown until the picture is touched" },
                 "choose": { "type": "string", "description": "What the gears are for, for people who can't see them" },
+                "more": { "type": "string", "description": "Unfolds the ratio, the clutch and the steering" },
                 "clutch": { "type": "string", "description": "The clutch pedal, held down" },
                 "turn": { "type": "string", "description": "Lets everything turn, or stops it" },
                 "steering": { "type": "string", "description": "What the slider does, for people who can't see it" },

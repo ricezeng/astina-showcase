@@ -23,7 +23,7 @@ function section(part, { id, mode, stage, first, button, labels, media }) {
     <h2>${part.title}</h2>
     ${part.text && html`<p class="viewer-text">${part.text}</p>`}
     <div class="viewer-front">${still(part, media)}<button class="viewer-open" type="button" data-open="${mode}" data-stage="${stage}" hidden>${button}</button></div>
-    ${hotspots.length > 0 && html`<ol class="viewer-parts" style="--count:${hotspots.length}">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-stage="${stage}" data-part="${first + i}" ${planned(spot)}>
+    ${hotspots.length > 0 && html`<ol class="viewer-parts" style="--count:${hotspots.length}">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-stage="${stage}" data-part="${first + i}" ${planned(spot)} ${shows(spot)}>
       <span class="part-number">${i + 1}</span><span class="part-title">${spot.title}</span>
       ${spot.status && html`<span class="part-status">${labels.comingSoon}</span>`}
       <span class="part-text">${spot.text}</span></button></li>`)}</ol>`}
@@ -43,7 +43,7 @@ export function stage({ viewer, interior, labels }, media) {
  * on its own. The camera may come closer to it than to the car, and stays nearer.
  */
 export function engineStage({ engine, labels }, media) {
-  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all, parts, whole, previousPart, nextPart, gears, gearsBack } = engine.controls;
+  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all, parts, whole, previousPart, nextPart } = engine.controls;
   const cutaway = engine.inside;
   const pieces = engine.apart;
   const controls = html`<div class="engine-controls">
@@ -56,8 +56,7 @@ export function engineStage({ engine, labels }, media) {
       <button class="engine-button" type="button" data-for="apart" data-go="outside">${together}</button>
       <button class="engine-button" type="button" data-for="part" data-go="apart">${whole}</button>
       ${['apart', 'part'].map((mode) => html`<button class="engine-button" type="button" data-for="${mode}" data-list aria-expanded="false" aria-controls="engine-list">${parts}</button>`)}
-      ${pieces.gearbox && html`<button class="engine-button" type="button" data-for="apart" data-go="gears">${gears}</button>
-        <button class="engine-button" type="button" data-for="gears" data-go="apart">${gearsBack}</button>`}`}
+      ${pieces.gearbox && html`<button class="engine-button" type="button" data-for="gears" data-go="outside">${whole}</button>`}`}
     ${cutaway && html`<p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
   </div>
   ${cutaway?.hand && hand(cutaway.hand)}
@@ -130,19 +129,19 @@ function teardown(apart, { back, next, all, previousPart, nextPart }, labels) {
 }
 
 /**
- * The gearbox working: the gears laid out as on the gear knob, what is happening, the clutch pedal,
- * and a slider to steer with, with how fast each front wheel turns either side of it. See gearbox.js.
+ * The gearbox working: the gears, and what is happening. Folded away under them, for those who want
+ * more: the ratio, the clutch pedal, a pause button, and a slider to steer with, with how fast each
+ * front wheel turns either side of it. See gearbox.js.
  */
 function gearbox(words) {
-  const { title, choose, clutch, turn, steering, wheels, gears, stages, final, overall } = words;
+  const { title, choose, more, clutch, turn, steering, wheels, gears, stages, final, overall } = words;
   const facts = { gears: Object.fromEntries(gears.map(({ id, ...gear }) => [id, gear])), stages, final, overall };
   return html`<section class="gear-panel" data-for="gears" aria-label="${title}" data-words="${JSON.stringify(facts)}">
       <h3 class="gear-title">${title}</h3>
       <div class="gear-gate" role="group" aria-label="${choose}">${gears.map((gear) => html`<button class="gear-choice" type="button" data-gear="${gear.id}" aria-pressed="false" aria-label="${gear.name}">${gear.label}</button>`)}</div>
-      <div class="gear-text">
-        <p aria-live="polite"><strong data-show="now"></strong> <span data-show="about"></span></p>
-        <p class="gear-ratio" data-show="ratio"></p>
-      </div>
+      <p class="gear-text" aria-live="off"><strong data-show="now"></strong> <span data-show="about"></span></p>
+      <details class="gear-more"><summary>${more}</summary>
+      <p class="gear-ratio" data-show="ratio"></p>
       <div class="gear-buttons">
         <button class="engine-button" type="button" data-gearbox="clutch" aria-pressed="false">${clutch}</button>
         <button class="hand-button" type="button" data-gearbox="turn" aria-pressed="true" aria-label="${turn}">${arrow('M9 6v12M15 6v12')}${arrow('M8.5 5.5v13l10-6.5z')}</button>
@@ -152,6 +151,7 @@ function gearbox(words) {
         <input type="range" min="-100" max="100" step="1" value="0" data-gearbox="steering" aria-label="${steering}">
         <span class="gear-wheel">${wheels.right} <b data-show="right">100%</b></span>
       </div>
+      </details>
     </section>`;
 }
 
@@ -163,10 +163,10 @@ function dialog(thing, { name, interior = null, apart = null, look, controls = '
   const outside = thing.hotspots;
   const seat = interior?.hotspots ?? [];
   const seated = Boolean(interior?.eye);
-  const pin = (spot, index, mode) => html`<button class="pin" type="button" tabindex="-1" data-part="${index}" data-for="${mode}" ${planned(spot)}
+  const pin = (spot, index, mode) => html`<button class="pin" type="button" tabindex="-1" data-part="${index}" data-for="${mode}" ${planned(spot)} ${shows(spot)}
     data-position="${numbers(spot.position)}" data-facing="${numbers(spot.facing)}" data-camera="${numbers(spot.camera)}" data-target="${numbers(spot.target)}" data-via="${numbers(spot.via)}" data-lens="${spot.lens}"><span>${number(index)}</span></button>`;
   const number = (index) => (index < outside.length ? index + 1 : index - outside.length + 1);
-  const parts = (spots, mode, first) => html`<ol class="stage-parts" data-for="${mode}">${spots.map((spot, i) => html`<li><button type="button" data-part="${first + i}" aria-pressed="false" ${planned(spot)}><span class="part-number">${i + 1}</span>${spot.title}</button></li>`)}</ol>`;
+  const parts = (spots, mode, first) => html`<ol class="stage-parts" data-for="${mode}">${spots.map((spot, i) => html`<li><button type="button" data-part="${first + i}" aria-pressed="false" ${planned(spot)} ${shows(spot)}><span class="part-number">${i + 1}</span>${spot.title}</button></li>`)}</ol>`;
 
   return html`<dialog class="viewer-stage" data-stage="${name}" data-mode="outside" autofocus aria-label="${thing.title}" data-model="./${thing.model}" data-phone-model="${thing.phoneModel && `./${thing.phoneModel}`}" data-camera="${numbers(view.camera)}" data-target="${numbers(view.target)}"
     ${look} data-alt-outside="${thing.alt}"
@@ -223,6 +223,7 @@ function panorama(settings, media) {
 
 export const cross = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>`;
 const planned = (part) => part.status === 'coming-soon' && html`data-planned`;
+const shows = (part) => part.shows && html`data-shows="${part.shows}"`; // working, at once, in place of a card
 const numbers = (point) => point?.join(',');
 const file = (name, width) => `./media/${name}-${width}.webp`;
 
