@@ -10,10 +10,10 @@ export function drive({ drive, labels }, media) {
     <h2>${drive.title}</h2>
     ${drive.text && html`<p class="drive-text">${drive.text}</p>`}
     <div class="drive-front">${still(drive, media)}<button class="drive-open" type="button" data-drive hidden>${labels.drive}</button></div>
-    <dl class="drive-how">
+    <details class="drive-how"><summary>${labels.controls}</summary><dl>
       <div><dt>${labels.keyboard}</dt><dd>${drive.keys}</dd></div>
       <div><dt>${labels.touchscreen}</dt><dd>${drive.touch}</dd></div>
-    </dl>
+    </dl></details>
   </section>`;
 }
 

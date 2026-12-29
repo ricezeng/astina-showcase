@@ -580,7 +580,7 @@
   "drive": {
     "nav": "Drive",
     "title": "Take it for a drive",
-    "text": "A made-up stretch of the NSW coast in the style of the Illawarra: a cliff road and a bridge in the style of Sea Cliff Bridge, a beach, a small seaside town, and a road that winds up the escarpment to a lookout and a forest along the top. Leave the road wherever it isn't too steep. The gearbox shifts for you, so anyone can drive it. Or open the garage: change gears yourself, with or without a clutch, and fit a turbo or a twin muffler that spits flames. Or press Transform: the car stands up as a robot, and the coast turns into a battlefield held by hostile machines. There the car can also put out wings and fly.",
+    "text": "A made-up stretch of the NSW coast, with a cliff road, a long bridge and a small town. It shifts for you, so anyone can drive it. Open the garage for a turbo, or press Transform to turn the car into a robot.",
     "poster": "drive/road",
     "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
     "model": "models/astina-light.glb",
@@ -743,6 +743,7 @@
     "next": "Next photo",
     "backToTop": "Back to top",
     "drive": "Drive",
+    "controls": "How to drive",
     "keyboard": "With a keyboard",
     "touchscreen": "On a phone or tablet",
     "gas": "Gas",

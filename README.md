@@ -24,6 +24,8 @@ Edit `content.json`. VS Code suggests settings as you type.
 - **Colours** are under `theme`.
 - `npm run check` lists anything missing or misspelled. The build runs the same check.
 
+**The menu.** Every section has a link in the menu, with the text in its `nav`, or its `title` without one. The menu sits at the foot of the first screen, stays at the top from there on, and marks the section being read.
+
 ## Add photos and videos
 
 1. Put the original in `references/`. Originals are never changed, and git ignores them.
@@ -173,7 +175,7 @@ The car on 2.5 × 3 km of made-up coast in the style of the Illawarra, under `dr
 |---|---|
 | `model` | A lighter copy of the 3D car, for speed: `models/astina-light.glb` |
 | `eye` | Where the driver's eyes are, for the view from the seat |
-| `keys`, `touch` | How to drive, shown on the page |
+| `keys`, `touch` | How to drive, folded away on the page under `controls` in `labels` |
 | `hint` | The same in one short line for each, shown in the drive itself. Leave it out to show `keys` and `touch` there too |
 | `places` | The names of the places the map can take the car to: `bridge`, `town`, `beach` and `lookout`. Leave it out for no map. They go on the brown signs to the beach and the lookout too |
 | `streets` | The names on the town's street signs, by road: `ring`, `avenue`, `street1`, `street2` and `street3`. Leave a road out and its corners have no name for it |

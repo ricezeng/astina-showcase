@@ -1,0 +1,72 @@
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  height: var(--menu);
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--background);
+}
+
+.menu a {
+  text-decoration: none;
+}
+
+.menu-title {
+  display: none;
+  font-stretch: 125%;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+/* Under the opening picture the title would only repeat the heading */
+.menu:not(:has([aria-current])) .menu-title {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.menu-links {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.menu-links a {
+  display: grid;
+  align-content: center;
+  border-block: 2px solid transparent;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.menu-links a:hover,
+.menu-links a[aria-current] {
+  border-bottom-color: currentColor;
+}
+
+.menu-links a:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (min-width: 760px) {
+  .menu-title {
+    display: block;
+  }
+
+  .menu-links {
+    flex: none;
+    gap: 1.75rem;
+  }
+}

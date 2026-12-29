@@ -3,6 +3,7 @@
 
 import { html } from './lib/html.js';
 import { hero } from './sections/hero/template.js';
+import { menu } from './sections/menu/template.js';
 import { engine, engineStage, interior, stage, viewer } from './sections/viewer/template.js';
 import { drive, driveStage } from './sections/drive/template.js';
 import { story } from './sections/story/template.js';
@@ -21,7 +22,8 @@ const SECTIONS = [
 export function renderPage(content, media) {
   const sections = SECTIONS.filter(([id]) => content[id] && (!['interior', 'drive'].includes(id) || content.viewer));
   const links = sections.map(([key, , id = key]) => ({ id, text: content[key].nav ?? content[key].title }));
-  const body = html`${hero(content, media, links)}
+  const body = html`${hero(content, media)}
+    ${menu(content, links)}
     <main>${sections.map(([, template]) => template(content, media))}</main>
     ${content.viewer && stage(content, media)}
     ${content.engine && engineStage(content, media)}

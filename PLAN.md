@@ -8,7 +8,7 @@ Changed 21 Dec 2026: a detailed 3D model of the car replaces the scan and the lo
 
 ## 1. Page structure
 
-One scrolling page. The 3D car, Inside and Drive open full-screen from it.
+One scrolling page. The 3D car, Inside and Drive open full-screen from it. A menu sits at the foot of the first screen and stays at the top from there on.
 
 | # | Section | What visitors see | Until the missing footage arrives |
 |---|---|---|---|
@@ -21,7 +21,7 @@ One scrolling page. The 3D car, Inside and Drive open full-screen from it.
 
 **Hero.** `DJI_0202` 0:02–0:18 with a one-second crossfade so it loops. Phones get their own portrait cut from the 4K original, which is sharper and smaller than cropping the wide video. A still image shows first. Visitors who have reduced motion or data saver turned on keep the still.
 
-**3D viewer.** The page shows a still of the car and the list of parts. Nothing 3D downloads until someone opens it or is about to, so scrolling on a phone never gets trapped. Hotspots:
+**3D viewer.** The page shows a still of the car and the names of its parts. Nothing 3D downloads until someone opens it or is about to, so scrolling on a phone never gets trapped. Hotspots:
 
 | Hotspot | Status | Card text |
 |---|---|---|
@@ -321,3 +321,12 @@ Done on 27 Dec 2026: cut open, a panel shows the four strokes of each cylinder o
 Done on 29 Dec 2026: one tap on Gearbox, on the page or on the engine, whole or cut open, puts the clutch, shafts, gears, forks and differential together without their case, and sets them turning. It changes up through the gears by itself until someone picks one. A small panel has the gears and says what happens at each moment of a change; the clutch, a pause button, the ratio and a slider to steer with are folded away under it. (At first it was a button under Take it apart, with everything on the panel. You found that too many buttons.) Measured in the browser, each gear turns the lower shaft at its real ratio, to within 0.001, and reverse turns it the other way. In reverse the idler's teeth are lined up with both its neighbours before it slides in. The clutch's lift and the difference between the wheels are shown larger than they are. The synchromesh sleeves, forks, clutch and differential gears became parts of their own in the model, which now has 114, and is 6.9 MB, or 5.0 MB on a phone. Splitting them showed that the clutch housing's open end had been closed with a lid, which went through the clutch as it came off: it is open now.
 
 **3. A live dyno.** While the engine runs, a small chart plots power and torque against revs, with a dot that climbs the curves as the throttle is held. Only the peaks are published (92 kW at 6,000 rpm, 160 Nm at 4,000 rpm), so the curves between them are estimates, and say so.
+
+## 15. The page as a showcase (asked for on 29 Dec 2026)
+
+You asked to focus on the website as an example of a showcase, so the dyno, the rest of the drive and the drift game wait. Four steps, each with its own preview:
+
+1. **Tidy the page.** Done on 29 Dec 2026: a menu that stays in view and marks the section being read, the parts as names to tap (their text is in the 3D view), a shorter introduction to Drive, and how to drive folded away.
+2. **The story first.** A short "about this car" with key facts, then the story, before the 3D. Needs a few sentences from you, and rough dates for buying it, the repaint and the steering wheel.
+3. **An ending.** A closing photo and line, and a place for a link to the next showcase.
+4. **Prove the template.** A small second showcase with made-up content from the same code, to find anything still tied to this car.

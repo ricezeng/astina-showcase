@@ -2,7 +2,7 @@ import { html } from '../../lib/html.js';
 import { photo } from '../../lib/photo.js';
 
 // On the page: stills of the 3D car, from outside and from the driver's seat, and of the
-// engine on its stand, each with its list of parts. Each stage is a full-screen dialog with
+// engine on its stand, each with the names of its parts. A tap on one shows it in 3D, with its text. Each stage is a full-screen dialog with
 // the live 3D model. Its code and the model are only downloaded when someone opens it.
 
 export function viewer({ viewer, labels }, media) {
@@ -23,10 +23,10 @@ function section(part, { id, mode, stage, first, button, labels, media }) {
     <h2>${part.title}</h2>
     ${part.text && html`<p class="viewer-text">${part.text}</p>`}
     <div class="viewer-front">${still(part, media)}<button class="viewer-open" type="button" data-open="${mode}" data-stage="${stage}" hidden>${button}</button></div>
-    ${hotspots.length > 0 && html`<ol class="viewer-parts" style="--count:${hotspots.length}">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-stage="${stage}" data-part="${first + i}" ${planned(spot)} ${shows(spot)}>
+    ${hotspots.length > 0 && html`<ol class="viewer-parts">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-stage="${stage}" data-part="${first + i}" ${planned(spot)} ${shows(spot)}>
       <span class="part-number">${i + 1}</span><span class="part-title">${spot.title}</span>
       ${spot.status && html`<span class="part-status">${labels.comingSoon}</span>`}
-      <span class="part-text">${spot.text}</span></button></li>`)}</ol>`}
+      </button></li>`)}</ol>`}
   </section>`;
 }
 

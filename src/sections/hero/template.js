@@ -1,6 +1,6 @@
 import { html } from '../../lib/html.js';
 
-export function hero({ hero, labels }, media, links) {
+export function hero({ hero, labels }, media) {
   const { wide, phone } = media.videos[hero.video];
   const file = `./media/${hero.video}`;
   return html`<header class="hero" id="top">
@@ -16,6 +16,5 @@ export function hero({ hero, labels }, media, links) {
     </button>
     <h1>${hero.title.map((line) => html`<span>${line}</span> `)}</h1>
     ${hero.text && html`<p class="hero-text">${hero.text}</p>`}
-    <nav class="hero-nav">${links.map(({ id, text }) => html`<a href="#${id}">${text}</a>`)}</nav>
   </header>`;
 }

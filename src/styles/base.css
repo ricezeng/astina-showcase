@@ -12,6 +12,7 @@
   --muted: color-mix(in oklab, var(--text) 68%, var(--background));
   --line: color-mix(in oklab, var(--text) 18%, var(--background));
   --gutter: max(clamp(1.25rem, 5vw, 4.5rem), (100vw - 96rem) / 2);
+  --menu: 3.25rem; /* the height of the bar with the links */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: dark;
 }
@@ -26,6 +27,7 @@
 html {
   background: var(--background);
   scroll-behavior: smooth;
+  scroll-padding-top: var(--menu);
   -webkit-text-size-adjust: 100%;
 }
 

@@ -45,41 +45,51 @@
 /* ---------------------------------------------------------------- parts list */
 
 .viewer-parts {
-  display: grid;
-  gap: 0 clamp(1.25rem, 2.5vw, 2.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem clamp(1.25rem, 2.5vw, 2.25rem);
 }
 
 .viewer-parts button {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.25rem 0.75rem;
-  align-content: start;
-  width: 100%;
-  height: 100%;
-  padding: 1rem 0 1.25rem;
-  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
   text-align: left;
 }
 
 .part-title {
-  align-self: center;
   font-stretch: 125%;
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* On a phone, two columns */
+@media (max-width: 619px) {
+  .viewer-parts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1rem;
+  }
+
+  .viewer-parts button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    gap: 0 0.625rem;
+    width: 100%;
+  }
+
+  .viewer-parts .part-status {
+    grid-column: 2;
+  }
 }
 
 .viewer-parts button:hover .part-title {
   color: var(--accent);
 }
 
-.part-text {
-  grid-column: 2 / -1;
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-
 .part-status {
-  align-self: center;
   color: var(--accent);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -1100,22 +1110,6 @@
 
   .stage-poster img {
     width: min(100vw, 100vh * 4 / 5);
-  }
-}
-
-@media (min-width: 620px) {
-  .viewer-parts {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1100px) {
-  .viewer-parts {
-    grid-template-columns: repeat(min(var(--count, 5), 4), 1fr); /* more parts than that go on in a second row */
-  }
-
-  .viewer-parts .part-status {
-    grid-area: 2 / 2 / auto / -1;
   }
 }
 

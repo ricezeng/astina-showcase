@@ -42,10 +42,22 @@
 }
 
 .drive-how {
+  margin-top: 1.25rem;
+}
+
+.drive-how summary {
+  width: fit-content;
+  padding: 0.5rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drive-how dl {
   display: grid;
   gap: 1.25rem clamp(1.25rem, 4vw, 3rem);
   max-width: 64rem;
-  margin-top: 1.75rem;
+  margin-top: 0.75rem;
   color: var(--muted);
 }
 
@@ -56,7 +68,7 @@
 }
 
 @media (min-width: 720px) {
-  .drive-how {
+  .drive-how dl {
     grid-template-columns: 3fr 2fr;
   }
 }
