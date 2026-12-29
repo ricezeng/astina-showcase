@@ -96,7 +96,9 @@ export function gearbox(model) {
  * and the end cover, each the parts given, with what is bolted on each.
  */
 export function gearboxPieces({ housing, gearCase, cover }) {
-  const hollow = subtract(0.0015, caseShape(), ...rooms(), ...bores(), ...outputBores());
+  // The bell is open where it meets the block: its rounded end, drawn on into the block, is cut off
+  const mouth = cylinder([0.03, 0, 0], [BELLHOUSING, 0, 0], 0.168);
+  const hollow = subtract(0.0015, caseShape(), mouth, ...rooms(), ...bores(), ...outputBores());
   const slab = (a, b) => box([(a + b) / 2, 0, -0.05], [(b - a) / 2, 0.3, 0.35]);
   housing.cast('gearcase', intersect(0, hollow, slab(0.17, J1)), CELL);
   gearCase.cast('gearcase', intersect(0, hollow, slab(J1, J2)), CELL);

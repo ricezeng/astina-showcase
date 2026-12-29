@@ -18,7 +18,7 @@ import { blockPieces, blockShape, sumpPieces } from './block.mjs';
 import { exhaust } from './exhaust.mjs';
 import { PULLEYS, accessories, belts, pulleys, timingCovers } from './front.mjs';
 import { gearboxPieces, starter } from './gearbox.mjs';
-import { insides } from './transaxle.mjs';
+import { DOES, insides } from './transaxle.mjs';
 import {
   BELT_X, FLANGE, HEAD_BOLT, HEAD_BOLTS, IDLER, MAIN, SIDES, TENSIONER, THROWS, bearingShell, beltCircles,
   blockFinish, blockRooms, camCap, camPulley, camShape, castSplit, coverRooms, crankFinish, crankShape, faceOf, guide, headBolt,
@@ -53,6 +53,8 @@ const valveGear = (side) => {
 };
 // The gearbox's insides ride on its clutch housing, and are shaded as they are once the case is off.
 const inside = (parts) => Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, { ...part, ride: 'gearbox', opened: ['gearCase', 'endCover'] }]));
+// So is the clutch, inside the clutch housing and under its cover.
+const CLUTCH_OPEN = ['gearbox', 'gearCase', 'endCover', 'starter'];
 const OUT = [go(17, [0.1, 0, 0], 0, 0.45), go(17, [0, 0, 0.38], 0.45, 1)];
 const DOWN = go(19, [0, -0.14, 0], 0.35, 0.6);
 const spread = (by) => go(19, [by, 0, 0], 0.6, 0.9);
@@ -115,8 +117,10 @@ export const PLAN = {
   // 11. The starter, the gearbox, the clutch and the flywheel
   starter: { piece: 'starter', moves: [go(11, [0, -0.02, -0.22], 0, 0.5)] },
   gearbox: { piece: 'gearbox', moves: [go(11, [0.45, 0, 0], 0.25, 0.75)] },
-  pressurePlate: { piece: 'clutch', moves: [go(11, [0.3, 0, 0], 0.5, 0.9)] },
-  clutchDisc: { piece: 'clutch', moves: [go(11, [0.21, 0, 0], 0.55, 0.95)] },
+  clutchCover: { piece: 'clutch', opened: CLUTCH_OPEN, moves: [go(11, [0.3, 0, 0], 0.5, 0.9)] },
+  clutchFingers: { piece: 'clutch', ride: 'clutchCover', opened: [...CLUTCH_OPEN, 'clutchCover'] },
+  pressurePlate: { piece: 'clutch', ride: 'clutchCover', opened: [...CLUTCH_OPEN, 'clutchCover'] },
+  clutchDisc: { piece: 'clutch', opened: [...CLUTCH_OPEN, 'clutchCover'], moves: [go(11, [0.21, 0, 0], 0.55, 0.95)] },
   flywheel: { piece: 'flywheel', moves: [go(11, [0.12, 0, 0], 0.6, 1)] },
   // 12. The sump, the oil strainer, the oil filter, the oil pump and the water pump
   sump: { piece: 'sump', moves: [go(12, [0, -0.28, 0], 0, 0.5)] },
@@ -140,30 +144,30 @@ export const PLAN = {
   // each off the ends of the shafts, then up
   endCover: { piece: 'gearbox', ride: 'gearbox', moves: [go(15, [0.24, 0, 0], 0, 0.25), go(15, [0, 0.28, 0], 0.25, 0.4)] },
   ...inside({
-    lockNuts: { piece: 'fifthGear', moves: [go(15, [0.17, 0, 0], 0.3, 0.45), go(15, [0, 0.25, 0], 0.45, 0.55)] },
-    fifthSynchro: { piece: 'fifthGear', moves: [go(15, [0.13, 0, 0], 0.45, 0.6), go(15, [0, 0.25, 0], 0.6, 0.7)] },
+    ...Object.fromEntries(['lockNuts', 'lockNutDriven'].map((name) => [name, { piece: 'fifthGear', moves: [go(15, [0.17, 0, 0], 0.3, 0.45), go(15, [0, 0.25, 0], 0.45, 0.55)] }])),
+    ...Object.fromEntries(['fifthSynchro', 'sleeve5'].map((name) => [name, { piece: 'fifthGear', moves: [go(15, [0.13, 0, 0], 0.45, 0.6), go(15, [0, 0.25, 0], 0.6, 0.7)] }])),
     fifthFork: { piece: 'fifthGear', moves: [go(15, [0.13, 0, 0], 0.45, 0.6), go(15, [0, 0.25, 0], 0.6, 0.7)] },
-    fifthGears: { piece: 'fifthGear', moves: [go(15, [0.09, 0, 0], 0.6, 0.75), go(15, [0, 0.25, 0], 0.75, 0.9)] },
+    ...Object.fromEntries(['fifthGears', 'fifthDriven'].map((name) => [name, { piece: 'fifthGear', moves: [go(15, [0.09, 0, 0], 0.6, 0.75), go(15, [0, 0.25, 0], 0.75, 0.9)] }])),
   }),
   // 16. The gear case, off over the shafts, then down. Its end shows once the end cover is off, so it is shaded without it.
-  gearCase: { piece: 'gearbox', ride: 'gearbox', opened: ['endCover', 'lockNuts', 'fifthSynchro', 'fifthFork', 'fifthGears'], moves: [go(16, [0.23, 0, 0], 0, 0.55), go(16, [0, -0.275, 0], 0.55, 1)] },
+  gearCase: { piece: 'gearbox', ride: 'gearbox', opened: ['endCover', 'lockNuts', 'lockNutDriven', 'fifthSynchro', 'sleeve5', 'fifthFork', 'fifthGears', 'fifthDriven'], moves: [go(16, [0.23, 0, 0], 0, 0.55), go(16, [0, -0.275, 0], 0.55, 1)] },
   // 17. The shafts, the forks, the reverse idler and the differential lift out of the clutch housing together, then come forward.
   // 18. The differential, a little away from the pinion, then down. 19. The shafts taken apart: the forks up, the
   // idler out, the secondary down, and each shaft drawn out of its gears, which spread along it.
   ...inside({
-    differential: { piece: 'differential', moves: [...OUT, go(18, [0, -0.03, -0.012], 0, 0.3), go(18, [0, -0.24, 0], 0.3, 1)] },
-    shiftForks: { piece: 'shiftForks', moves: [...OUT, go(19, [0, 0.15, 0], 0, 0.25)] },
-    reverseIdler: { piece: 'reverseIdler', moves: [...OUT, go(19, [0, -0.07, 0.07], 0.15, 0.4)] },
+    ...Object.fromEntries(['differential', 'sideGearRight', 'sideGearLeft', 'pinionUpper', 'pinionLower'].map((name) => [name, { piece: 'differential', moves: [...OUT, go(18, [0, -0.03, -0.012], 0, 0.3), go(18, [0, -0.24, 0], 0.3, 1)] }])),
+    ...Object.fromEntries(['shiftForks', 'shiftFork34', 'shiftRod5'].map((name) => [name, { piece: 'shiftForks', moves: [...OUT, go(19, [0, 0.15, 0], 0, 0.25)] }])),
+    ...Object.fromEntries(['reverseIdler', 'reverseShaft'].map((name) => [name, { piece: 'reverseIdler', moves: [...OUT, go(19, [0, -0.07, 0.07], 0.15, 0.4)] }])),
     primaryShaft: { piece: 'primaryShaft', moves: [...OUT, spread(-0.25)] },
     primaryBearingClutch: { piece: 'gearboxBearings', moves: [...OUT, spread(-0.34)] },
     thirdGear: { piece: 'gears', moves: OUT },
-    synchro34: { piece: 'synchros', moves: [...OUT, spread(0.025)] },
+    ...Object.fromEntries(['synchro34', 'sleeve34'].map((name) => [name, { piece: 'synchros', moves: [...OUT, spread(0.025)] }])),
     fourthGear: { piece: 'gears', moves: [...OUT, spread(0.05)] },
     primaryBearingEnd: { piece: 'gearboxBearings', moves: [...OUT, spread(0.075)] },
     secondaryShaft: { piece: 'secondaryShaft', moves: [...OUT, DOWN, spread(-0.22)] },
     secondaryBearingClutch: { piece: 'gearboxBearings', moves: [...OUT, DOWN, spread(-0.25)] },
     firstGear: { piece: 'gears', moves: [...OUT, DOWN] },
-    synchro12: { piece: 'synchros', moves: [...OUT, DOWN, spread(0.02)] },
+    ...Object.fromEntries(['synchro12', 'sleeve12'].map((name) => [name, { piece: 'synchros', moves: [...OUT, DOWN, spread(0.02)] }])),
     secondGear: { piece: 'gears', moves: [...OUT, DOWN, spread(0.04)] },
     thirdDriven: { piece: 'gears', moves: [...OUT, DOWN, spread(0.06)] },
     fourthDriven: { piece: 'gears', moves: [...OUT, DOWN, spread(0.08)] },
@@ -267,7 +271,7 @@ export function engineInPieces(letters) {
   insides(get);
   starter(routed(() => 'starter'));
   flywheel(get('flywheel'));
-  clutch(get('clutchDisc'), get('pressurePlate'));
+  clutch(get('clutchDisc'), get('pressurePlate'), get('clutchCover'), get('clutchFingers'));
 
   // The parts that move
   castSplit(get('crank'), crankShape(), 0.0011, crankFinish);
@@ -305,7 +309,7 @@ export function engineInPieces(letters) {
   for (const part of model.parts) {
     if (!PLAN[part.name]) throw new Error(`${part.name}: not in the plan`);
     const { piece, opened } = PLAN[part.name];
-    part.extras = { piece, moves: movesOf(part.name), ...(opened && { opened }), ...(PLAN[part.name].ride && { on: rootOf(part.name) }) };
+    part.extras = { piece, moves: movesOf(part.name), ...(DOES[part.name] && { does: DOES[part.name] }), ...(opened && { opened }), ...(PLAN[part.name].ride && { on: rootOf(part.name) }) };
   }
   const missing = Object.keys(PLAN).filter((name) => !found.has(name));
   if (missing.length) throw new Error(`no parts made for ${missing.join(', ')}`);
@@ -396,8 +400,8 @@ function flywheel(part) {
   }
 }
 
-/** The clutch: the disc with its facings and springs, and the pressure plate in its cover, with the fingers of its diaphragm spring. */
-function clutch(disc, plate) {
+/** The clutch: the disc with its facings and springs, and the pressure plate in its cover, with the fingers of its diaphragm spring: apart, as they move when the pedal is pressed. */
+function clutch(disc, plate, cover, fingers) {
   const x = FLANGE + 0.0226;
   disc.add('clutch', lathe([[0.068, 0], [0.1, 0], [0.1, 0.0085], [0.068, 0.0085], [0.068, 0]], 96), aim([x, 0, 0], [1, 0, 0]));
   disc.add('steel', lathe([[0.012, -0.008], [0.022, -0.008], [0.024, 0.001], [0.068, 0.003], [0.068, 0.0055], [0.024, 0.0075], [0.022, 0.016], [0.012, 0.016], [0.012, -0.008]], 64), aim([x, 0, 0], [1, 0, 0]));
@@ -408,14 +412,14 @@ function clutch(disc, plate) {
   const x1 = x + 0.0085;
   plate.add('steeldark', lathe([[0.065, 0], [0.104, 0], [0.104, 0.004], [0.065, 0.004], [0.065, 0]], 96), aim([x1, 0, 0], [1, 0, 0])); // the pressure plate
   // its cover: the flange bolted to the flywheel, the side, and the face with the fingers through the middle
-  plate.add('zinc', lathe([[0.1125, 0.004], [0.12, 0.004], [0.12, 0.007], [0.116, 0.009], [0.114, 0.026], [0.1, 0.0325], [0.045, 0.0335], [0.045, 0.031], [0.1, 0.03], [0.11, 0.024], [0.1125, 0.008], [0.1125, 0.004]], 96), aim([x1, 0, 0], [1, 0, 0]));
+  cover.add('zinc', lathe([[0.1125, 0.004], [0.12, 0.004], [0.12, 0.007], [0.116, 0.009], [0.114, 0.026], [0.1, 0.0325], [0.045, 0.0335], [0.045, 0.031], [0.1, 0.03], [0.11, 0.024], [0.1125, 0.008], [0.1125, 0.004]], 96), aim([x1, 0, 0], [1, 0, 0]));
   for (let k = 0; k < 18; k++) {
     const a = (k / 18) * Math.PI * 2;
-    plate.add('steel', roundBox(0.009, 0.0015, 0.05, 0.0005).translate(0, 0, 0.045).applyMatrix4(aim([x1 + 0.026, 0, 0], [1, 0, 0], a)));
+    fingers.add('steel', roundBox(0.009, 0.0015, 0.05, 0.0005).translate(0, 0, 0.045).applyMatrix4(aim([x1 + 0.026, 0, 0], [1, 0, 0], a)));
   }
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2 + 0.26;
-    plate.add('zinc', bolt(0.008), aim([x1 + 0.006, Math.cos(a) * 0.116, Math.sin(a) * 0.116], [1, 0, 0]));
+    cover.add('zinc', bolt(0.008), aim([x1 + 0.006, Math.cos(a) * 0.116, Math.sin(a) * 0.116], [1, 0, 0]));
   }
 }
 

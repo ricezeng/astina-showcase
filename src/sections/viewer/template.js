@@ -43,7 +43,7 @@ export function stage({ viewer, interior, labels }, media) {
  * on its own. The camera may come closer to it than to the car, and stays nearer.
  */
 export function engineStage({ engine, labels }, media) {
-  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all, parts, whole, previousPart, nextPart } = engine.controls;
+  const { start, stop, rev, inside, outside, apart: takeApart, together, back, next, all, parts, whole, previousPart, nextPart, gears, gearsBack } = engine.controls;
   const cutaway = engine.inside;
   const pieces = engine.apart;
   const controls = html`<div class="engine-controls">
@@ -55,13 +55,16 @@ export function engineStage({ engine, labels }, media) {
       ${cutaway && html`<button class="engine-button" type="button" data-for="inside" data-go="apart">${takeApart}</button>`}
       <button class="engine-button" type="button" data-for="apart" data-go="outside">${together}</button>
       <button class="engine-button" type="button" data-for="part" data-go="apart">${whole}</button>
-      ${['apart', 'part'].map((mode) => html`<button class="engine-button" type="button" data-for="${mode}" data-list aria-expanded="false" aria-controls="engine-list">${parts}</button>`)}`}
+      ${['apart', 'part'].map((mode) => html`<button class="engine-button" type="button" data-for="${mode}" data-list aria-expanded="false" aria-controls="engine-list">${parts}</button>`)}
+      ${pieces.gearbox && html`<button class="engine-button" type="button" data-for="apart" data-go="gears">${gears}</button>
+        <button class="engine-button" type="button" data-for="gears" data-go="apart">${gearsBack}</button>`}`}
     ${cutaway && html`<p class="engine-note" data-for="inside"><span>${cutaway.slow}</span></p>`}
   </div>
   ${cutaway?.hand && hand(cutaway.hand)}
-  ${pieces && teardown(pieces, { back, next, all, previousPart, nextPart }, labels)}`;
+  ${pieces && teardown(pieces, { back, next, all, previousPart, nextPart }, labels)}
+  ${pieces?.gearbox && gearbox(pieces.gearbox)}`;
   const opened = cutaway && html`data-inside-model="./${cutaway.model}" data-inside-phone-model="${cutaway.phoneModel && `./${cutaway.phoneModel}`}" data-inside-camera="${numbers(cutaway.view.camera)}" data-inside-target="${numbers(cutaway.view.target)}"`;
-  const parted = pieces && html`data-apart-model="./${pieces.model}" data-apart-phone-model="${pieces.phoneModel && `./${pieces.phoneModel}`}" data-alt-apart="${pieces.alt}" data-alt-part="${pieces.aloneAlt}"`;
+  const parted = pieces && html`data-apart-model="./${pieces.model}" data-apart-phone-model="${pieces.phoneModel && `./${pieces.phoneModel}`}" data-alt-apart="${pieces.alt}" data-alt-part="${pieces.aloneAlt}" data-alt-gears="${pieces.gearbox?.alt}"`;
   return dialog(engine, { name: 'engine', interior: cutaway, apart: pieces, look: html`data-near="0.12" data-far="3.2" data-tall-lens="34" ${opened} ${parted}`, controls, labels, media });
 }
 
@@ -126,6 +129,32 @@ function teardown(apart, { back, next, all, previousPart, nextPart }, labels) {
     </div>`;
 }
 
+/**
+ * The gearbox working: the gears laid out as on the gear knob, what is happening, the clutch pedal,
+ * and a slider to steer with, with how fast each front wheel turns either side of it. See gearbox.js.
+ */
+function gearbox(words) {
+  const { title, choose, clutch, turn, steering, wheels, gears, stages, final, overall } = words;
+  const facts = { gears: Object.fromEntries(gears.map(({ id, ...gear }) => [id, gear])), stages, final, overall };
+  return html`<section class="gear-panel" data-for="gears" aria-label="${title}" data-words="${JSON.stringify(facts)}">
+      <h3 class="gear-title">${title}</h3>
+      <div class="gear-gate" role="group" aria-label="${choose}">${gears.map((gear) => html`<button class="gear-choice" type="button" data-gear="${gear.id}" aria-pressed="false" aria-label="${gear.name}">${gear.label}</button>`)}</div>
+      <div class="gear-text">
+        <p aria-live="polite"><strong data-show="now"></strong> <span data-show="about"></span></p>
+        <p class="gear-ratio" data-show="ratio"></p>
+      </div>
+      <div class="gear-buttons">
+        <button class="engine-button" type="button" data-gearbox="clutch" aria-pressed="false">${clutch}</button>
+        <button class="hand-button" type="button" data-gearbox="turn" aria-pressed="true" aria-label="${turn}">${arrow('M9 6v12M15 6v12')}${arrow('M8.5 5.5v13l10-6.5z')}</button>
+      </div>
+      <div class="gear-steering">
+        <span class="gear-wheel">${wheels.left} <b data-show="left">100%</b></span>
+        <input type="range" min="-100" max="100" step="1" value="0" data-gearbox="steering" aria-label="${steering}">
+        <span class="gear-wheel">${wheels.right} <b data-show="right">100%</b></span>
+      </div>
+    </section>`;
+}
+
 const arrow = (path) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`;
 
 /** interior: the car's cabin, looked round from the driver's seat, or the engine cut open, which is turned round like the outside. apart: the engine taken apart. */
@@ -152,7 +181,8 @@ function dialog(thing, { name, interior = null, apart = null, look, controls = '
     <p class="stage-hint" data-for="outside">${labels.hint}</p>
     ${interior && html`<p class="stage-hint" data-for="inside">${interior.hint ?? labels.lookHint}</p>`}
     ${apart && html`<p class="stage-hint" data-for="apart">${apart.hint}</p>
-      <p class="stage-hint" data-for="part">${apart.alone}</p>`}
+      <p class="stage-hint" data-for="part">${apart.alone}</p>
+      ${apart.gearbox && html`<p class="stage-hint" data-for="gears">${apart.gearbox.hint}</p>`}`}
     <div class="stage-cards">${[...outside, ...seat].map((spot, i) => card(spot, i, labels, media))}</div>
     ${parts(outside, 'outside', 0)}
     ${interior && parts(seat, 'inside', outside.length)}

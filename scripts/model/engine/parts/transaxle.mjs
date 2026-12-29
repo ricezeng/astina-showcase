@@ -61,6 +61,58 @@ const RODS = { low: { y: 0.058, z: -0.092 }, high: { y: 0.066, z: 0.022 }, fifth
 // The differential's case: the middle of the gears inside it
 const XC = 0.272;
 
+// The bevel gears in it: the teeth on the side gears, and on the pinions between them
+const SIDE = { teeth: [14, 10] };
+
+// ---- How it works, for the site to show it working: see src/sections/viewer/gearbox.js
+
+/**
+ * The axes everything turns round (y and z), the teeth, and how far what slides goes from neutral,
+ * in metres along x. teeth: of each forward speed, the primary's gear and the secondary's; of
+ * reverse, the primary's, the idler's and the 1-2 sleeve's; of final, the pinion and the ring
+ * gear; of side, the differential's side gears and pinions. middle: where the differential's pinions
+ * are along x. shafts: where the drive shafts start, right and left, and their radius.
+ */
+export const WORKS = {
+  axes: { primary: [PRIMARY.y, PRIMARY.z], secondary: [SECONDARY.y, SECONDARY.z], idler: [IDLER.y, IDLER.z], differential: [DIFF.y, DIFF.z] },
+  middle: XC,
+  teeth: { ...Object.fromEntries(Object.entries(PAIRS).map(([name, pair]) => [name, pair.teeth])), reverse: [12, 25, 38], final: FINAL.teeth, side: SIDE.teeth },
+  slides: { first: { low: -0.0055 }, second: { low: 0.006 }, third: { high: -0.006 }, fourth: { high: 0.006 }, fifth: { end: -0.006 }, reverse: { end: 0.006, idler: 0.012 } },
+  shafts: { right: DIFF.x0, left: DIFF.x1 + 0.005, r: 0.0122 },
+};
+/**
+ * What each part does when it works. turns: what it turns with (a shaft, or the gear of a speed
+ * that is free on one); round: the axis, its shaft's if not given; slides: which of the slides moves it;
+ * shaded 'whole': with the soft shading it has among the parts beside it, not the one it has by itself.
+ */
+export const DOES = {
+  flywheel: { turns: 'engine', round: 'primary' },
+  pressurePlate: { turns: 'engine', round: 'primary', slides: 'plate', shaded: 'whole' },
+  clutchFingers: { turns: 'engine', round: 'primary', bends: true, shaded: 'whole' },
+  clutchDisc: { turns: 'primary', slides: 'disc', shaded: 'whole' },
+  ...Object.fromEntries(['primaryShaft', 'primaryBearingClutch', 'primaryBearingEnd', 'synchro34', 'fifthGears', 'lockNuts'].map((name) => [name, { turns: 'primary' }])),
+  sleeve34: { turns: 'primary', slides: 'high' },
+  thirdGear: { turns: 'third', round: 'primary' },
+  fourthGear: { turns: 'fourth', round: 'primary' },
+  ...Object.fromEntries(['secondaryShaft', 'secondaryBearingClutch', 'secondaryBearingEnd', 'thirdDriven', 'fourthDriven', 'synchro12', 'fifthSynchro', 'lockNutDriven'].map((name) => [name, { turns: 'secondary' }])),
+  sleeve12: { turns: 'secondary', slides: 'low' },
+  sleeve5: { turns: 'secondary', slides: 'end' },
+  firstGear: { turns: 'first', round: 'secondary' },
+  secondGear: { turns: 'second', round: 'secondary' },
+  fifthDriven: { turns: 'fifth', round: 'secondary' },
+  reverseIdler: { turns: 'idler', slides: 'idler' },
+  reverseShaft: {},
+  shiftForks: { slides: 'low' },
+  shiftFork34: { slides: 'high' },
+  shiftRod5: { slides: 'end' },
+  fifthFork: { slides: 'end' },
+  differential: { turns: 'differential' },
+  sideGearRight: { turns: 'right', round: 'differential' },
+  sideGearLeft: { turns: 'left', round: 'differential' },
+  pinionUpper: { turns: 'differential', spins: 1 },
+  pinionLower: { turns: 'differential', spins: -1 },
+};
+
 /** Where a circle ra round a meets one rb round b, in y and z: pick chooses one of the two. */
 function meeting(a, ra, b, rb, pick) {
   const dy = b.y - a.y, dz = b.z - a.z, d = hypot(dy, dz);
@@ -249,14 +301,14 @@ function dogs(axis, x, side, { tip, cone: coneR, bore }) {
  * The synchromesh between two gears, from x0 to x1: the hub splined to the shaft, the sleeve round it
  * with the groove the fork runs in, and a brass ring either side, which grips the gear's cone and
  * stops the sleeve until the speeds match. bore: the shaft's radius; hubR: the hub's; outer: the
- * sleeve's; groove: [x0, x1, radius].
+ * sleeve's; groove: [x0, x1, radius]. The sleeve slides, so it comes apart from the rest: { hub, sleeve }.
  */
 function synchro(axis, x0, x1, { bore, hubR, outer, groove, rings = [true, true], coneR }) {
-  const list = [];
+  const list = [], sleeve = [];
   const w = x1 - x0, h = w - 0.001;
   list.push(['gear', lathe([[bore, 0], [bore + 0.005, 0], [bore + 0.005, 0.0025], [hubR - 0.003, 0.0025], [hubR - 0.003, 0], [hubR, 0], [hubR, h], [hubR - 0.003, h], [hubR - 0.003, h - 0.0025], [bore + 0.005, h - 0.0025], [bore + 0.005, h], [bore, h], [bore, 0]], 64).applyMatrix4(onAxis(axis, x0 + 0.0005))]);
   const [g0, g1, gr] = groove;
-  list.push(['gear', lathe([[hubR, 0], [outer - 0.001, 0], [outer, 0.001], [outer, g0 - x0], [gr, g0 - x0], [gr, g1 - x0], [outer, g1 - x0], [outer, w - 0.001], [outer - 0.001, w], [hubR, w], [hubR, 0]], 64).applyMatrix4(onAxis(axis, x0))]);
+  sleeve.push(['gear', lathe([[hubR, 0], [outer - 0.001, 0], [outer, 0.001], [outer, g0 - x0], [gr, g0 - x0], [gr, g1 - x0], [outer, g1 - x0], [outer, w - 0.001], [outer - 0.001, w], [hubR, w], [hubR, 0]], 64).applyMatrix4(onAxis(axis, x0))]);
   // The brass rings, on the cones either side, each with teeth like the gear's
   const teeth = 36, r = hubR / (1 + 2 / teeth);
   for (const [side, on] of [[-1, rings[0]], [1, rings[1]]]) {
@@ -268,7 +320,7 @@ function synchro(axis, x0, x1, { bore, hubR, outer, groove, rings = [true, true]
     const [t0, t1] = side < 0 ? [bEnd - 0.002, bEnd] : [a, a + 0.002];
     list.push(['brass', gear({ teeth, r, x0: t0, x1: t1, inner: hubR - 0.0045 }).applyMatrix4(at(0, axis.y, axis.z))]);
   }
-  return list;
+  return { hub: list, sleeve };
 }
 
 /** A tapered roller bearing round the x axis: its wide end at x, the rest towards way (+1 or -1). */
@@ -362,6 +414,10 @@ export function insides(get) {
   const add = (name, list, m = null) => {
     for (const [material, g] of list) get(name).add(material, g, m);
   };
+  const addSynchro = (hub, sleeve, made) => {
+    add(hub, made.hub);
+    add(sleeve, made.sleeve);
+  };
   const P = PRIMARY, S = SECONDARY;
   const { first, second, third, fourth, fifth } = PAIRS;
   const across = toward(P, S); // from the primary to the secondary
@@ -385,7 +441,7 @@ export function insides(get) {
   // 3rd and 4th, free on the primary, each with its cone and teeth for the 3-4 synchromesh
   add('thirdGear', [['gear', onP(third, 0.017)], ...dogs(P, third.x[1], 1, { tip: 0.031, cone: 0.026, bore: 0.017 })]);
   add('fourthGear', [['gear', onP(fourth, 0.017)], ...dogs(P, fourth.x[0], -1, { tip: 0.031, cone: 0.026, bore: 0.017 })]);
-  add('synchro34', synchro(P, 0.4115, 0.4275, { bore: 0.017, hubR: 0.031, outer: 0.038, groove: [0.4175, 0.4205, 0.0345], coneR: 0.026 }));
+  addSynchro('synchro34', 'sleeve34', synchro(P, 0.4115, 0.4275, { bore: 0.017, hubR: 0.031, outer: 0.038, groove: [0.4175, 0.4205, 0.0345], coneR: 0.026 }));
 
   // The secondary shaft: its first bearing's seat, the pinion cut into it, the journals for 1st, the
   // 1-2 hub and 2nd, the splines 3rd and 4th are pressed onto, its second bearing's seat, and the end
@@ -398,28 +454,29 @@ export function insides(get) {
   add('thirdDriven', webbed(S, third, 1, 0.019));
   add('fourthDriven', [...webbed(S, fourth, 1, 0.019), ['gear', ring(0.4045, fourth.x[0] + 0.001, 0.019, 0.024).applyMatrix4(onAxis(S, 0.4045))]]); // with the spacer between them
   // The 1-2 synchromesh, its sleeve with the reverse teeth round it
-  add('synchro12', synchro(S, 0.3485, 0.3675, { bore: 0.019, hubR: 0.033, outer: 0.04, groove: [0.3495, 0.3525, 0.037], coneR: 0.028 }));
-  add('synchro12', [['gear', gear({ teeth: 38, r: pitch(38), x0: REVERSE.x[0], x1: REVERSE.x[1], inner: 0.0392, phase: toward(S, IDLER) }).applyMatrix4(at(0, S.y, S.z))]]);
+  addSynchro('synchro12', 'sleeve12', synchro(S, 0.3485, 0.3675, { bore: 0.019, hubR: 0.033, outer: 0.04, groove: [0.3495, 0.3525, 0.037], coneR: 0.028 }));
+  add('sleeve12', [['gear', gear({ teeth: 38, r: pitch(38), x0: REVERSE.x[0], x1: REVERSE.x[1], inner: 0.0392, phase: toward(S, IDLER) }).applyMatrix4(at(0, S.y, S.z))]]);
 
   // Fifth gear, under the end cover: fixed on the primary; on the secondary, free on its sleeve, with
   // the 5th synchromesh beyond it, and the fork that slides that, on the 5th-reverse rod
   add('fifthGears', [...webbed(P, fifth, 0, 0.0135)]);
-  add('fifthGears', [['gear', onS(fifth, 0.0175)], ['steel', ring(0.4655, 0.4865, 0.014, 0.0175).applyMatrix4(onAxis(S, 0.4655))], ...dogs(S, fifth.x[1], 1, { tip: 0.029, cone: 0.024, bore: 0.0175 })]);
-  add('fifthSynchro', synchro(S, 0.4865, 0.5025, { bore: 0.014, hubR: 0.029, outer: 0.036, groove: [0.493, 0.496, 0.0325], rings: [true, false], coneR: 0.024 }));
+  add('fifthDriven', [['gear', onS(fifth, 0.0175)], ['steel', ring(0.4655, 0.4865, 0.014, 0.0175).applyMatrix4(onAxis(S, 0.4655))], ...dogs(S, fifth.x[1], 1, { tip: 0.029, cone: 0.024, bore: 0.0175 })]);
+  addSynchro('fifthSynchro', 'sleeve5', synchro(S, 0.4865, 0.5025, { bore: 0.014, hubR: 0.029, outer: 0.036, groove: [0.493, 0.496, 0.0325], rings: [true, false], coneR: 0.024 }));
   add('fifthFork', fork(S, RODS.fifth, { x: 0.4945, groove: 0.0325, sleeve: 0.036, outer: 0.043, pad: 0.0026, web: 0.005, boss: [0.488, 0.502] }));
-  add('lockNuts', [['steeldark', lockNut(P, 0.4805, 0.4885, 0.011, 0.027)], ['steeldark', lockNut(S, 0.5045, 0.5125, 0.012, 0.03)]]);
+  add('lockNuts', [['steeldark', lockNut(P, 0.4805, 0.4885, 0.011, 0.027)]]);
+  add('lockNutDriven', [['steeldark', lockNut(S, 0.5045, 0.5125, 0.012, 0.03)]]);
 
   // The reverse idler, slid back out of mesh, on its stub shaft from the clutch housing: the collar
   // on its side has the groove the reverse lever moves it by
   const I = IDLER;
   add('reverseIdler', [['gear', gear({ teeth: 25, r: pitch(25), x0: I.x[0], x1: I.x[1], inner: 0.0095 }).applyMatrix4(at(0, I.y, I.z))]]);
   add('reverseIdler', [['gear', lathe([[0.0095, 0], [0.02, 0], [0.02, 0.0015], [0.0165, 0.0015], [0.0165, 0.004], [0.02, 0.004], [0.02, 0.0055], [0.0095, 0.0055], [0.0095, 0]], 48).applyMatrix4(onAxis(I, I.x[1]))]]);
-  add('reverseIdler', [['steel', plainCylinder(0.009, 0.07, 28).applyMatrix4(onAxis(I, 0.29))]]);
+  add('reverseShaft', [['steel', plainCylinder(0.009, 0.07, 28).applyMatrix4(onAxis(I, 0.29))]]);
 
   // The shift forks on their rods: 1-2 and 3-4, and the 5th-reverse rod, whose fork comes off with fifth gear
   add('shiftForks', fork(S, RODS.low, { x: 0.351, groove: 0.037, sleeve: 0.04, outer: 0.048, pad: 0.0026, web: 0.0045, boss: [0.3435, 0.3535] }));
-  add('shiftForks', fork(P, RODS.high, { x: 0.419, groove: 0.0345, sleeve: 0.038, outer: 0.046, pad: 0.0026, web: 0.005, boss: [0.411, 0.427] }));
-  for (const [rod, x1] of [[RODS.low, 0.4565], [RODS.high, 0.4565], [RODS.fifth, 0.505]]) add('shiftForks', [['steel', plainCylinder(0.008, x1 - 0.2875, 24).applyMatrix4(onAxis(rod, 0.2875))]]);
+  add('shiftFork34', fork(P, RODS.high, { x: 0.419, groove: 0.0345, sleeve: 0.038, outer: 0.046, pad: 0.0026, web: 0.005, boss: [0.411, 0.427] }));
+  for (const [name, rod, x1] of [['shiftForks', RODS.low, 0.4565], ['shiftFork34', RODS.high, 0.4565], ['shiftRod5', RODS.fifth, 0.505]]) add(name, [['steel', plainCylinder(0.008, x1 - 0.2875, 24).applyMatrix4(onAxis(rod, 0.2875))]]);
 
   // The differential: its case, the ring gear bolted to it, the bevel gears inside, and its bearings
   diffCase(get('differential'));
@@ -429,13 +486,13 @@ export function insides(get) {
     get('differential').add('zinc', bolt(0.007, { flange: true }), aim([0.319, DIFF.y + 0.0635 * cos(a), DIFF.z + 0.0635 * sin(a)], [1, 0, 0]));
   }
   // The side gears the drive shafts are splined into, either side, and the two pinions between them on their shaft
-  for (const [x0, x1, shrink, hub] of [[XC - 0.026, XC - 0.013, 0.3, [XC - 0.033, XC - 0.026]], [XC + 0.013, XC + 0.026, -0.3, [XC + 0.026, XC + 0.033]]]) {
-    get('differential').add('gear', gear({ teeth: 14, r: 0.0215, x0, x1, shrink, inner: 0.0105 }), at(0, DIFF.y, DIFF.z));
-    get('differential').add('gear', ring(hub[0], hub[1], 0.0105, 0.016), onAxis(DIFF, hub[0]));
+  for (const [name, x0, x1, shrink, hub] of [['sideGearRight', XC - 0.026, XC - 0.013, 0.3, [XC - 0.033, XC - 0.026]], ['sideGearLeft', XC + 0.013, XC + 0.026, -0.3, [XC + 0.026, XC + 0.033]]]) {
+    get(name).add('gear', gear({ teeth: SIDE.teeth[0], r: 0.0215, x0, x1, shrink, inner: 0.0105 }), at(0, DIFF.y, DIFF.z));
+    get(name).add('gear', ring(hub[0], hub[1], 0.0105, 0.016), onAxis(DIFF, hub[0]));
   }
   const upright = new Matrix4().makeRotationZ(PI / 2); // their axis is the pinion shaft's, which is upright
-  for (const [x0, x1, shrink] of [[-0.026, -0.0145, 0.25], [0.0145, 0.026, -0.25]]) {
-    get('differential').add('gear', gear({ teeth: 10, r: 0.0155, x0, x1, shrink, inner: 0.0078 }), at(XC, DIFF.y, DIFF.z).multiply(upright));
+  for (const [name, x0, x1, shrink] of [['pinionLower', -0.026, -0.0145, 0.25], ['pinionUpper', 0.0145, 0.026, -0.25]]) {
+    get(name).add('gear', gear({ teeth: SIDE.teeth[1], r: 0.0155, x0, x1, shrink, inner: 0.0078 }), at(XC, DIFF.y, DIFF.z).multiply(upright));
   }
   get('differential').add('steel', plainCylinder(0.0075, 0.104, 24), aim([XC, DIFF.y - 0.052, DIFF.z], [0, 1, 0]));
   add('differential', taperBearing(DIFF, 0.24, -1, 0.018, 0.0225, 0.036));

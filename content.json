@@ -165,7 +165,7 @@
     "text": "The 1.8-litre twin-cam four and its five-speed gearbox, out of the car and on a stand. Modelled from photos of this car's engine bay. Start it up and rev it, turn it around, zoom in close, or tap a part.",
     "model": "models/engine.glb",
     "phoneModel": "models/engine-light.glb",
-    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back", "back": "Step back", "next": "Next step", "all": "All of it", "parts": "Parts", "whole": "Back to the engine", "previousPart": "Previous part", "nextPart": "Next part" },
+    "controls": { "start": "Start it", "stop": "Switch it off", "rev": "Hold to rev", "inside": "See inside", "outside": "Close it up", "apart": "Take it apart", "together": "Put it back", "back": "Step back", "next": "Next step", "all": "All of it", "parts": "Parts", "whole": "Back to the engine", "previousPart": "Previous part", "nextPart": "Next part", "gears": "Gearbox at work", "gearsBack": "Back to the parts" },
     "poster": "viewer/engine",
     "alt": "3D model of the Astina's 1.8-litre engine and gearbox on a stand, seen from the front above the timing belt end",
     "place": { "image": "place/airfield", "turn": 250, "brightness": 1.3 },
@@ -322,6 +322,75 @@
       "list": "The parts, by system",
       "alone": "Drag to turn it round. Pinch or scroll to zoom in where you point.",
       "aloneAlt": "3D model of one part of the engine on its own: {part}",
+      "gearbox": {
+        "title": "Gearbox at work",
+        "alt": "3D model of the gearbox's insides at work, with its case off: the clutch, the two shafts with their gears, the shift forks and the differential",
+        "hint": "Pick a gear. Drag to turn the view, pinch or scroll to zoom.",
+        "choose": "Choose a gear",
+        "clutch": "Hold the clutch down",
+        "turn": "Turn",
+        "steering": "Steer: left, straight ahead or right",
+        "wheels": { "left": "Left wheel", "right": "Right wheel" },
+        "final": 4.105,
+        "overall": "Ratio {ratio}. The engine turns {turns} times for each turn of the wheels.",
+        "gears": [
+          {
+            "id": "first",
+            "label": "1",
+            "name": "First",
+            "ratio": 3.307,
+            "text": "A small gear on the upper shaft turns a big one on the lower: slow, but with the most pull, to get the car moving."
+          },
+          {
+            "id": "second",
+            "label": "2",
+            "name": "Second",
+            "ratio": 1.833,
+            "text": "The same sleeve as first, slid the other way. It locks second's gear to the lower shaft."
+          },
+          {
+            "id": "third",
+            "label": "3",
+            "name": "Third",
+            "ratio": 1.31,
+            "text": "Now the sleeve on the upper shaft does the locking. The lower gear of the pair is fixed to its shaft."
+          },
+          {
+            "id": "fourth",
+            "label": "4",
+            "name": "Fourth",
+            "ratio": 1.03,
+            "text": "The two gears are nearly the same size, so both shafts turn at almost the same speed."
+          },
+          {
+            "id": "fifth",
+            "label": "5",
+            "name": "Fifth",
+            "ratio": 0.795,
+            "text": "The upper gear is the bigger one, so the lower shaft turns faster than the engine: quiet and easy on fuel."
+          },
+          {
+            "id": "reverse",
+            "label": "R",
+            "name": "Reverse",
+            "ratio": 3.166,
+            "text": "The small idler gear slides in between the two shafts, and the lower one turns the other way."
+          },
+          {
+            "id": "neutral",
+            "label": "N",
+            "name": "Neutral",
+            "text": "The gears on the shafts mesh all the time, but no sleeve locks one on, so the lower shaft and the wheels stand still."
+          }
+        ],
+        "stages": {
+          "press": "The clutch lets go of the engine.",
+          "out": "The fork slides the sleeve out of its gear.",
+          "stop": "The car has to stop before it can go the other way.",
+          "match": "The sleeve pushes the brass ring onto the gear's cone, which brings the two to the same speed.",
+          "in": "The sleeve slides over and locks the gear on."
+        }
+      },
       "systems": [
         { "title": "Block, crankshaft and pistons", "parts": ["block", "crankshaft", "mainCaps", "bearings", "pistons", "rings", "pins", "rods"] },
         { "title": "Head, camshafts and valves", "parts": ["head", "headGasket", "headBolts", "camshafts", "camCaps", "tappets", "valves", "springs", "seats", "retainers", "keepers", "seals", "camCover"] },

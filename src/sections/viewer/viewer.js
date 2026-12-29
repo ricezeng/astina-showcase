@@ -58,7 +58,7 @@ export function startStage(stage) {
   function setMode(mode) {
     stage.dataset.mode = mode;
     stage.classList.remove('is-touched');
-    canvas.setAttribute('aria-label', { inside: stage.dataset.altInside, apart: stage.dataset.altApart }[mode] ?? stage.dataset.altOutside);
+    canvas.setAttribute('aria-label', { inside: stage.dataset.altInside, apart: stage.dataset.altApart, gears: stage.dataset.altGears }[mode] ?? stage.dataset.altOutside);
     if (mode !== 'part') lone = null;
   }
 
@@ -201,10 +201,10 @@ export function startStage(stage) {
   /** Closes or leaves what is open over the stage, if anything is. True if it did. */
   function backOut() {
     const listed = list && !list.hidden;
-    if (current === null && piece === null && !listed && !lone) return false;
+    if (current === null && piece === null && !listed && !lone && stage.dataset.mode !== 'gears') return false;
     if (listed) showList(false);
     else if (piece) choose(null);
-    else if (lone) go('apart');
+    else if (lone || (stage.dataset.mode === 'gears' && current === null)) go('apart');
     else select(null);
     return true;
   }

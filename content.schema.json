@@ -221,7 +221,9 @@
             "parts": { "type": "string", "description": "Taken apart: opens the list of its parts, by system" },
             "whole": { "type": "string", "description": "From a part on its own, back to the engine taken apart" },
             "previousPart": { "type": "string", "description": "A part on its own: the one before it in the list" },
-            "nextPart": { "type": "string", "description": "A part on its own: the one after it in the list" }
+            "nextPart": { "type": "string", "description": "A part on its own: the one after it in the list" },
+            "gears": { "type": "string", "description": "Taken apart: shows the gearbox working" },
+            "gearsBack": { "type": "string", "description": "From the gearbox working, back to the engine taken apart" }
           }
         },
         "poster": {
@@ -285,6 +287,48 @@
             "list": { "type": "string", "description": "The heading of the list of its parts, by system" },
             "alone": { "type": "string", "description": "How to look at a part on its own, shown until it is touched" },
             "aloneAlt": { "type": "string", "pattern": "\\{part\\}", "description": "What a part on its own is, for people who can't see it: {part} is filled in" },
+            "gearbox": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The gearbox working, with its case off: a panel to pick a gear, press the clutch and steer. Its model has to say what each part does (userData.does and userData.gearbox).",
+              "required": ["title", "alt", "hint", "choose", "clutch", "turn", "steering", "wheels", "final", "overall", "gears", "stages"],
+              "properties": {
+                "title": { "type": "string", "description": "The panel's heading" },
+                "alt": { "$ref": "#/definitions/text", "description": "What the gearbox working looks like, for people who can't see it" },
+                "hint": { "type": "string", "description": "What to do, shown until the picture is touched" },
+                "choose": { "type": "string", "description": "What the gears are for, for people who can't see them" },
+                "clutch": { "type": "string", "description": "The clutch pedal, held down" },
+                "turn": { "type": "string", "description": "Lets everything turn, or stops it" },
+                "steering": { "type": "string", "description": "What the slider does, for people who can't see it" },
+                "wheels": { "type": "object", "additionalProperties": false, "required": ["left", "right"], "properties": { "left": { "type": "string" }, "right": { "type": "string" } } },
+                "final": { "type": "number", "description": "The final drive's ratio" },
+                "overall": { "type": "string", "pattern": "\\{ratio\\}.*\\{turns\\}", "description": "The gear's ratio, and how often the engine turns for each turn of the wheels: {ratio} and {turns} are filled in" },
+                "gears": {
+                  "type": "array",
+                  "minItems": 2,
+                  "description": "The gears, in the order to show them. id: as in the model, and neutral",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "label", "name", "text"],
+                    "properties": {
+                      "id": { "enum": ["first", "second", "third", "fourth", "fifth", "reverse", "neutral"] },
+                      "label": { "type": "string", "description": "On its button" },
+                      "name": { "type": "string" },
+                      "ratio": { "type": "number", "description": "Turns of the engine for one of the secondary shaft. Neutral has none" },
+                      "text": { "type": "string", "description": "How this gear works" }
+                    }
+                  }
+                },
+                "stages": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "What happens as a gear is changed, one after the other",
+                  "required": ["press", "out", "stop", "match", "in"],
+                  "properties": { "press": { "type": "string" }, "out": { "type": "string" }, "stop": { "type": "string" }, "match": { "type": "string" }, "in": { "type": "string" } }
+                }
+              }
+            },
             "systems": {
               "type": "array",
               "description": "Its parts by system, for the list: every part's id once, in the order to show them",

@@ -315,6 +315,24 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
   }
 
   /**
+   * Shows only what works in the gearbox (see gearbox.js), put together, or with false, all the parts
+   * again, at the step they were taken apart to.
+   */
+  function work(working) {
+    shown = goal;
+    choose(null);
+    for (const part of parts) {
+      const { does } = part.node.userData;
+      part.node.visible = !working || Boolean(does);
+      if (working && does) {
+        part.node.position.copy(part.rest);
+        shade(part, does.shaded === 'whole' ? 0 : 1);
+      }
+    }
+    if (!working) pose();
+  }
+
+  /**
    * How to look at a piece on its own: the boxes round its parts, where they are, and round each of
    * the separate things it is made of, and which way to look from. That is square on to its broadest
    * side, turned towards the way the engine is seen from at first, so that it shows its depth: from
@@ -425,6 +443,7 @@ export function createTeardown(model, { root, scene, still = false, onStep = nul
     placeOf,
     placeLabels,
     alone,
+    work,
     look,
     /** Back on its stand at once, as when the stage is closed. */
     reset() {

@@ -31,6 +31,7 @@ import { intake } from './parts/intake.mjs';
 import { stand } from './parts/stand.mjs';
 import { STEPS, engineInPieces, layout, offsetAt, samples } from './parts/pieces.mjs';
 import { cover, distributor, head } from './parts/top.mjs';
+import { WORKS } from './parts/transaxle.mjs';
 
 const here = import.meta.dirname;
 const work = path.join(here, 'work');
@@ -88,7 +89,7 @@ if (only !== 'parts' && only !== 'whole') {
 // to the other as each part comes off.
 if (only === 'parts' || only === 'shapes' || !only) {
   const model = engineInPieces(letters);
-  const extras = { hoist: hoist(model), steps: STEPS };
+  const extras = { hoist: hoist(model), steps: STEPS, gearbox: WORKS };
   jobs.push({ model, raw: 'raw-parts.glb', shading: 'ao-parts.json', extras, files: [['full', 'engine-parts.glb'], ['light', 'engine-parts-light.glb']], apart: 'ao-parts-apart.json' });
   jobs.push({ model, raw: 'raw-parts-apart.glb', shading: 'ao-parts-apart.json', moved: (part) => offsetAt(part.name, Infinity), alone: true, files: [] });
 }
@@ -108,10 +109,14 @@ for (const job of jobs) {
 if (only === 'shapes') process.exit();
 
 // Shaded first, so that the engine in pieces has both its shadings when it is packed
-for (const { raw, shading, alone } of jobs) {
-  await bake(raw, path.join(work, shading), alone);
-  console.log(`${shading}: ${time()}`);
-}
+// Two at a time, as each mostly waits for the graphics card.
+const toShade = [...jobs];
+await Promise.all([0, 1].map(async () => {
+  for (let job = toShade.shift(); job; job = toShade.shift()) {
+    await bake(job.raw, path.join(work, job.shading), job.alone);
+    console.log(`${job.shading}: ${time()}`);
+  }
+}));
 for (const { raw, shading, files, keep, borrow, apart } of jobs) {
   const shades = path.join(work, shading);
   if (borrow) {
@@ -178,7 +183,8 @@ async function bake(model, output, alone = false) {
         createReadStream(file).on('error', () => response.writeHead(404).end()).pipe(response);
       });
       server.listen(0, '127.0.0.1', () => {
-        const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+        const chrome = process.env.CHROME ?? // the usual place on a Mac; on another computer, set CHROME to where it is
+           '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
         browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--enable-gpu', '--ignore-gpu-blocklist', `http://127.0.0.1:${server.address().port}/${alone ? '?alone' : ''}`], { stdio: 'ignore' });
         browser.on('error', reject);
         browser.on('exit', () => reject(new Error('Chrome closed before the shading was done.')));
@@ -188,6 +194,7 @@ async function bake(model, output, alone = false) {
     fs.writeFileSync(output, result);
   } finally {
     browser?.removeAllListeners('exit').kill();
-    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // On Windows, Chrome can hold on to its files a little longer: a folder left in the temporary ones does no harm
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
   }
 }

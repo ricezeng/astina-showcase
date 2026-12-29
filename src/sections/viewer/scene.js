@@ -18,6 +18,9 @@ const SEAT = { lens: 62, tall: 56, closest: 22, widest: 75 };
 // each of the things it is made of would be less than a fifth of the picture high, the camera goes
 // up to the nearest of them, and those within 7 cm of it.
 const APART = { lens: 30, far: 7, fill: 0.8, closest: 0.04, speck: 0.2, group: 0.07 };
+// The gearbox working is seen from behind, over the differential, and in reverse from the front, where
+// the reverse idler is. It takes up this much of the picture.
+const GEARS = { way: new Vector3(0.5, 0.5, -0.7).normalize(), reverse: new Vector3(0.45, 0.3, 0.84).normalize(), fill: 0.78 };
 
 const tangent = (angle) => Math.tan(MathUtils.degToRad(angle / 2));
 const angleOf = (tan) => MathUtils.radToDeg(2 * Math.atan(tan));
@@ -113,6 +116,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   let parted = false; // taken apart, or on the way
   let parting = Promise.resolve(); // taking it apart or putting it back together, one after the other
   let lone = null; // a piece of it shown on its own
+  let gearbox = null; // the gearbox working, once it has been asked for
+  let working = false; // and it is shown
   let waiting = null; // for the parts to get back together
   let session = 0; // one for each time the stage is opened: what was on its way when it closed is let go
   let framing = null; // zooming and making room for a card in the driver's seat
@@ -131,6 +136,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     const coming = teardown?.update(milliseconds); // its parts, coming off or going back, before the sun's shadows follow them
     teardown?.follow();
     const turning = engine?.update(milliseconds); // its pulleys, and later its insides
+    const shifting = working && gearbox.update(milliseconds); // its shafts and gears
+    if (shifting) setting?.sun?.follow();
     if (!flight && view.inside) {
       if (look.update(milliseconds)) {
         faceLook();
@@ -143,14 +150,14 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     placePins();
     if (hand && root.dataset.mode === 'inside') hand.update(camera, canvas.clientWidth, canvas.clientHeight);
     takeAim(eye ? 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8) : 0); // only a car has a cabin to look into
-    return Boolean(flight || head?.isActive() || framing?.isActive() || turning || coming);
+    return Boolean(flight || head?.isActive() || framing?.isActive() || turning || coming || shifting);
   };
   controls.addEventListener('change', stage.redraw);
   place(false);
 
   /** How far to move the picture sideways or up, so the card doesn't cover the part. */
   function room() {
-    const card = root.querySelector('.stage-card:not([hidden])');
+    const card = root.querySelector('.stage-card:not([hidden])') ?? (root.dataset.mode === 'gears' ? root.querySelector('.gear-panel') : null);
     if (!card) return { x: 0, y: 0 };
     const area = card.getBoundingClientRect();
     return area.width < innerWidth * 0.6 ? { x: (innerWidth - area.left) / 2, y: 0 } : { x: 0, y: (innerHeight - area.top) / 2 };
@@ -275,7 +282,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       pin.classList.toggle('is-hidden', !seen || spot.z > 1 || Math.abs(spot.x) > 1.1 || Math.abs(spot.y) > 1.1);
       pin.style.transform = `translate(${((spot.x + 1) / 2) * width}px, ${((1 - spot.y) / 2) * height}px)`;
     }
-    if (parted && !lone) teardown?.placeLabels(camera, width, height);
+    if (parted && !lone && !working) teardown?.placeLabels(camera, width, height);
   }
 
   /** Points on the way round the car from a to b, never through it. */
@@ -365,7 +372,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   }
 
   /** Where the camera goes back to from a part: round the whole car or engine, the driver's seat, round the engine cut open, or to the step it has been taken apart to, or to a part of it on its own. */
-  const home = () => (parted && teardown ? (lone ? viewAlone(lone) : viewOf(teardown.step)) : root.dataset.mode === 'inside' ? seat ?? cutaway : whole);
+  const home = () => (working ? viewGearbox() : parted && teardown ? (lone ? viewAlone(lone) : viewOf(teardown.step)) : root.dataset.mode === 'inside' ? seat ?? cutaway : whole);
 
   /** Cuts the engine open and goes round to look in, or closes it up and goes back. */
   async function openUp(open) {
@@ -404,7 +411,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
 
   /** What the camera stays out of: the engine cut open has no front, and the stand doesn't count, so the camera can come up to the cut. Taken apart, or a part on its own, what it stays near. */
   function measure() {
-    if (lone && teardown) box.copy(teardown.placeOf(lone)).expandByScalar(0.08);
+    if (working) box.copy(gearboxBoxes().reduce((all, one) => all.union(one), new Box3())).expandByScalar(0.05);
+    else if (lone && teardown) box.copy(teardown.placeOf(lone)).expandByScalar(0.08);
     else if (parted && teardown) box.copy(teardown.reach());
     else if (opened) {
       box.makeEmpty();
@@ -430,7 +438,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   root.addEventListener('keydown', ({ key, target }) => {
     const turnKey = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
     const zoomKey = { '+': 0.85, '=': 0.85, '-': 1.18 }[key];
-    if (flight || (!turnKey && !zoomKey) || (turnKey?.[1] && target.closest('.stage-card')) || (turnKey && target.closest('.engine-hand'))) return;
+    if (flight || (!turnKey && !zoomKey) || (turnKey?.[1] && target.closest('.stage-card')) || (turnKey && target.closest('.engine-hand, .gear-panel'))) return;
     if (view.inside) {
       head?.kill();
       if (turnKey) look.turnBy(-turnKey[0] * 0.2, -turnKey[1] * 0.1);
@@ -450,8 +458,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
 
   stage.resize();
   await ready;
+  const setting = await stage.place;
   if (running) {
-    const setting = await stage.place;
     engine = createEngine(car, { place: setting, root, scene: stage.scene, still: calm });
     hand = createHand(root, engine, { redraw: stage.redraw });
   }
@@ -469,6 +477,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       engine?.halt();
       session++;
       waiting?.();
+      if (working) leaveGearbox();
       if (lone) {
         lone = null;
         teardown.alone(null);
@@ -502,12 +511,14 @@ export async function createScene(root, { onProgress, onChoose = null }) {
       if (next !== view || flight) fly(next);
     },
     /**
-     * mode: outside, inside or apart. Gets into the driver's seat, or back out to the whole car. The
-     * engine: cuts it open or closes it up, or takes it apart or puts it back together.
+     * mode: outside, inside, apart or gears. Gets into the driver's seat, or back out to the whole car. The
+     * engine: cuts it open or closes it up, or takes it apart or puts it back together,
+     * or shows its gearbox working.
      */
     go(mode) {
       const inside = mode === 'inside';
       if (piecesModel) return inOrder(async () => {
+        if (mode === 'gears') return showGearbox();
         if (mode === 'apart') return separate();
         await together();
         if (cutaway) await openUp(inside);
@@ -542,6 +553,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     fly({ mode: 'apart', apart: true, camera: camera.position.clone().add(target).sub(controls.target), target, lens: frame.lens });
   };
   Object.defineProperty(scene, 'teardown', { get: () => teardown });
+  Object.defineProperty(scene, 'gearbox', { get: () => gearbox });
 
   /** One change after another: the next starts when the last has finished. */
   function inOrder(change) {
@@ -572,8 +584,50 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     fly(piece ? viewAlone(piece) : viewOf(teardown.step));
   }
 
+  /** Taken apart: only the gearbox's insides and the clutch, put together and working, with the stand hidden too. */
+  async function showGearbox() {
+    if (!parted || !teardown || working) return;
+    const mine = session;
+    const { createGearbox } = await import('./gearbox.js');
+    if (mine !== session) return; // the stage was closed meanwhile
+    if (lone) teardown.alone(null);
+    lone = null;
+    gearbox ??= createGearbox(await pieces, { parts: teardown.parts, root, scene: stage.scene, still: calm, redraw: stage.redraw, onChoose: (next, before) => (next === 'reverse') !== (before === 'reverse') && fly(viewGearbox()) });
+    working = true;
+    teardown.work(true);
+    gearbox.start(true);
+    for (const node of car.children) if (node.userData.fixed) node.visible = false;
+    setting.shade(car);
+    measure();
+    fly(viewGearbox());
+  }
+
+  /** Puts its parts back among the others. */
+  function leaveGearbox() {
+    working = false;
+    gearbox.start(false);
+    teardown.work(false);
+    for (const node of car.children) if (node.userData.fixed) node.visible = true;
+  }
+
+  /** Boxes round what works in the gearbox. */
+  const gearboxBoxes = () => gearbox.parts.map(({ node }) => new Box3().setFromObject(node));
+
+  /** Where the camera goes for the gearbox working: beside its panel. */
+  function viewGearbox() {
+    const way = gearbox.wanted === 'reverse' ? GEARS.reverse : GEARS.way;
+    const { target, distance } = fit(gearboxBoxes(), way, APART.lens, { fill: GEARS.fill, room: room() });
+    return { mode: 'gears', apart: true, camera: target.clone().addScaledVector(way, distance), target, lens: APART.lens };
+  }
+
   /** Takes it apart: it stops, closes up if it was cut open, and its model in pieces takes its place, to be lifted off the stand and taken apart. From a part on its own, back to all of them. */
   async function separate() {
+    if (working) {
+      leaveGearbox();
+      setting.shade(car);
+      measure();
+      return fly(viewOf(teardown.step));
+    }
     if (parted) return alone(null);
     if (!engine) return;
     const mine = session;
@@ -612,6 +666,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   /** Puts it all back together and down on its stand, where the whole engine takes its place again. */
   async function together() {
     if (!parted) return;
+    if (working) leaveGearbox();
     const mine = session;
     root.classList.add('is-switching');
     const down = new Promise((resolve) => (waiting = resolve));
@@ -769,7 +824,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   canvas.addEventListener('pointerup', (event) => {
     const tap = press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 6 && event.timeStamp - press.time < 400;
     press = null;
-    if (!tap || !parted || !teardown) return;
+    if (!tap || !parted || !teardown || working) return;
     const area = canvas.getBoundingClientRect();
     onChoose?.(teardown.pick(((event.clientX - area.left) / area.width) * 2 - 1, 1 - ((event.clientY - area.top) / area.height) * 2, camera));
   });
