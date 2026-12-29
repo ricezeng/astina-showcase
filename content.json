@@ -25,6 +25,15 @@
     "alt": "The dark blue Astina driving along Sea Cliff Bridge, seen from a drone"
   },
 
+  "facts": [
+    ["Built", "November 1997"],
+    ["Engine", "1.8-litre twin cam"],
+    ["Power when new", "92 kW"],
+    ["Gearbox", "Five-speed manual"],
+    ["Odometer, Dec 2026", "106,489 km"],
+    ["Colour", "Dark blue, green flecks"]
+  ],
+
   "viewer": {
     "nav": "3D car",
     "title": "The car in 3D",

@@ -4,6 +4,7 @@
 import { html } from './lib/html.js';
 import { hero } from './sections/hero/template.js';
 import { menu } from './sections/menu/template.js';
+import { facts } from './sections/facts/template.js';
 import { engine, engineStage, interior, stage, viewer } from './sections/viewer/template.js';
 import { drive, driveStage } from './sections/drive/template.js';
 import { story } from './sections/story/template.js';
@@ -24,7 +25,7 @@ export function renderPage(content, media) {
   const links = sections.map(([key, , id = key]) => ({ id, text: content[key].nav ?? content[key].title }));
   const body = html`${hero(content, media)}
     ${menu(content, links)}
-    <main>${sections.map(([, template]) => template(content, media))}</main>
+    <main>${content.facts && facts(content)}${sections.map(([, template]) => template(content, media))}</main>
     ${content.viewer && stage(content, media)}
     ${content.engine && engineStage(content, media)}
     ${content.viewer && content.drive && driveStage(content, media)}

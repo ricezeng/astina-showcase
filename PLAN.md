@@ -327,6 +327,6 @@ Done on 29 Dec 2026: one tap on Gearbox, on the page or on the engine, whole or 
 You asked to focus on the website as an example of a showcase, so the dyno, the rest of the drive and the drift game wait. Four steps, each with its own preview:
 
 1. **Tidy the page.** Done on 29 Dec 2026: a menu that stays in view and marks the section being read, the parts as names to tap (their text is in the 3D view), a shorter introduction to Drive, and how to drive folded away.
-2. **The story first.** A short "about this car" with key facts, then the story, before the 3D. Needs a few sentences from you, and rough dates for buying it, the repaint and the steering wheel.
+2. **The story first.** A short "about this car" with key facts, then the story, before the 3D. The strip of quick facts under the opening video is done (29 Dec 2026). The rest needs a few sentences from you, and rough dates for buying it, the repaint and the steering wheel.
 3. **An ending.** A closing photo and line, and a place for a link to the next showcase.
 4. **Prove the template.** A small second showcase with made-up content from the same code, to find anything still tied to this car.

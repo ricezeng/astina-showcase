@@ -24,6 +24,8 @@ Edit `content.json`. VS Code suggests settings as you type.
 - **Colours** are under `theme`.
 - `npm run check` lists anything missing or misspelled. The build runs the same check.
 
+**Quick facts.** `facts` is the strip after the opening picture: two to six pairs of a label and a few words.
+
 **The menu.** Every section has a link in the menu, with the text in its `nav`, or its `title` without one. The menu sits at the foot of the first screen, stays at the top from there on, and marks the section being read.
 
 ## Add photos and videos
@@ -247,7 +249,7 @@ The robot and the battle have their own sounds, in `machines.js`, made in the ba
 3. Put a 3D model of the car in `public/models/`.
 4. Run `npm run media`, then `npm run dev`.
 
-Leave out `viewer`, `interior`, `engine`, `drive`, `story` or `gallery` in `content.json` to drop that section. `interior` and `drive` need `viewer`, as they use the same 3D car.
+Leave out `facts`, `viewer`, `interior`, `engine`, `drive`, `story` or `gallery` in `content.json` to drop that section. `interior` and `drive` need `viewer`, as they use the same 3D car.
 
 ## Where things are
 

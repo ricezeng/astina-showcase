@@ -74,6 +74,13 @@
         "alt": { "$ref": "#/definitions/text" }
       }
     },
+    "facts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": { "type": "array", "items": { "$ref": "#/definitions/text" }, "minItems": 2, "maxItems": 2 },
+      "description": "A strip of quick facts after the opening picture, each a label and a few words: [[\"Built\", \"1997\"]]. Leave it out for no strip."
+    },
     "viewer": {
       "type": "object",
       "additionalProperties": false,
