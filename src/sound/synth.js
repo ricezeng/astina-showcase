@@ -1,4 +1,4 @@
-// Every sound in Drive is worked out from numbers, so there are no recordings to download and
+// Every sound on the site is worked out from numbers, so there are no recordings to download and
 // none to license. This file only does the sums: it runs in a worker (worker.js), and in Node
 // for tests. Nothing here knows about Web Audio.
 //
@@ -303,17 +303,12 @@ function finer({ re, im }) {
 
 // ---------------------------------------------------------------------------------- the engine
 
-// The exhausts to choose from. pieces: down pipe, catalyst, pipe, middle box, pipe, rear box in two
-// chambers, tailpipe. leak: how much gets out through the thin walls of the boxes. rasp: how far the pulses steepen on their way. hiss: the rush of gas.
-const EXHAUSTS = {
-  standard: {
-    pieces: [[0.9, 0.046], [0.14, 0.08, 0.4], [1.0, 0.046], [0.32, 0.062, 1], [0.75, 0.044], [0.17, 0.092, 0.4], [0.1, 0.044], [0.23, 0.092, 0.6], [0.31, 0.041]],
-    leak: 0.06, rasp: 0.6, hiss: 0.14, tail: 0.05,
-  },
-  twin: {
-    pieces: [[0.75, 0.056], [0.1, 0.08, 0.2], [1.15, 0.057], [0.3, 0.072, 0.5], [0.8, 0.057], [0.36, 0.088, 0.7], [0.22, 0.07]],
-    leak: 0.12, rasp: 1.6, hiss: 0.26, tail: 0.09,
-  },
+// The exhaust. pieces: down pipe, catalyst, pipe, middle box, pipe, rear box in two chambers,
+// tailpipe. leak: how much gets out through the thin walls of the boxes. rasp: how far the pulses
+// steepen on their way. hiss: the rush of gas.
+const EXHAUST = {
+  pieces: [[0.9, 0.046], [0.14, 0.08, 0.4], [1.0, 0.046], [0.32, 0.062, 1], [0.75, 0.044], [0.17, 0.092, 0.4], [0.1, 0.044], [0.23, 0.092, 0.6], [0.31, 0.041]],
+  leak: 0.06, rasp: 0.6, hiss: 0.14, tail: 0.05,
 };
 const RUNNERS = [0.42, 0.36, 0.34, 0.4]; // metres from each cylinder to where the pipes join
 const ORDER = [0, 2, 3, 1]; // cylinders 1, 3, 4, 2
@@ -327,16 +322,15 @@ function keep(key, work) {
 }
 
 /** What each cylinder sounds like through the whole exhaust. The same at any revs. */
-function plumbing(exhaust, n) {
-  return keep(`${exhaust} ${n}`, () => {
-    const { tail } = EXHAUSTS[exhaust];
-    const room = surroundings(n, randomFrom(5), { tail });
-    return { room, cylinders: exhaustPipes(exhaust).map((pipe) => chained(n === SHORT ? pipe : finer(pipe), room)) };
+function plumbing(n) {
+  return keep(`exhaust ${n}`, () => {
+    const room = surroundings(n, randomFrom(5), { tail: EXHAUST.tail });
+    return { room, cylinders: exhaustPipes().map((pipe) => chained(n === SHORT ? pipe : finer(pipe), room)) };
   });
 }
-function exhaustPipes(exhaust) {
-  return keep(exhaust, () => {
-    const { pieces, leak } = EXHAUSTS[exhaust];
+function exhaustPipes() {
+  return keep('exhaust', () => {
+    const { pieces, leak } = EXHAUST;
     return RUNNERS.map((own, i) => toAir(pipes([[own, 0.036], ...pieces], { branches: RUNNERS.filter((_, k) => k !== i), leak }), (f) => lowpass(f, 6500, 1.5) * highpass(f, 22)));
   });
 }
@@ -367,8 +361,8 @@ function airways(pulling, n, room) {
  * engine bay pulling, engine bay coasting. All loops start at the same moment of the engine's
  * cycle. Returns { tracks, rpm }: the revs are adjusted so that a whole number of cycles fits.
  */
-export function engineLoop(about, exhaust = 'standard') {
-  const { rasp, hiss } = EXHAUSTS[exhaust];
+export function engineLoop(about) {
+  const { rasp, hiss } = EXHAUST;
   const n = about < 1500 ? 2 * SHORT : SHORT;
   const cycles = Math.max(4, Math.round((n / RATE) * (about / 120)));
   const rpm = (cycles * 120 * RATE) / n;
@@ -376,7 +370,7 @@ export function engineLoop(about, exhaust = 'standard') {
   const degree = cycle / 720;
   const speed = clamp(rpm / 7000, 0, 1.1);
 
-  const { cylinders, room } = plumbing(exhaust, n);
+  const { cylinders, room } = plumbing(n);
 
   const exhaustTrack = (pulling) => {
     const random = randomFrom(pulling ? 21 : 22);
@@ -494,54 +488,6 @@ const LOOPS = {
     const beat = swell(n, 14, 0.35, random);
     return level(roar.map((x, i) => x * beat[i]));
   },
-  // The rumble that comes in through the body, and is felt more than heard.
-  rumble: (random) => {
-    const n = 65536;
-    const low = through(noise(n, random), (f) => (band(f, 62, 0.7) + 0.6 * band(f, 118, 0.5) + 0.25 * band(f, 210, 0.7)) * highpass(f, 24));
-    const beat = swell(n, 5, 0.45, random);
-    return level(low.map((x, i) => x * beat[i]));
-  },
-  // Grass and small stones: many tiny knocks.
-  gravel: (random) => {
-    const n = 65536;
-    const stones = grains(n, 5200, random, (r) => {
-      const f = 900 * 5 ** r();
-      const long = 0.0015 + 0.006 * r();
-      const loud = 0.06 + r() ** 5;
-      const [w, late] = [(2 * Math.PI * f) / RATE, long * RATE];
-      return { length: Math.ceil(late * 6), value: (i) => loud * Math.sin(w * i) * Math.exp(-i / late) };
-    });
-    const under = through(noise(n, random), (f) => band(f, 260, 1) + 0.4 * band(f, 90, 0.7));
-    return level(sum([stones, 1 / size(stones)], [under, 0.7 / size(under)]));
-  },
-  // A tyre that slides sings: it sticks and slips several hundred times a second, never quite evenly.
-  squeal: (random) => {
-    const n = 65536;
-    const voices = [742, 811].map((note) => {
-      const drift = swell(n, 5, 0.05, random);
-      const shiver = swell(n, 38, 0.012, random);
-      const hold = swell(n, 9, 0.55, random);
-      let turn = 0;
-      let total = 0;
-      for (let i = 0; i < n; i++) total += note * drift[i] * shiver[i];
-      const exact = Math.round(total / RATE) / (total / RATE); // so that it ends where it began
-      return Float64Array.from({ length: n }, (_, i) => {
-        turn += (note * drift[i] * shiver[i] * exact) / RATE;
-        const x = turn % 1;
-        return (2 * x - 1 + 0.7 * Math.sin(2 * Math.PI * turn)) * hold[i];
-      });
-    });
-    const sung = through(sum([voices[0], 1], [voices[1], 0.8]), (f) => band(f, 860, 0.55) + 0.55 * band(f, 1720, 0.4) + 0.3 * band(f, 2900, 0.4) + 0.04);
-    const scrub = through(noise(n, random), (f) => band(f, 1100, 0.9));
-    return level(sum([sung, 1 / size(sung)], [scrub, 0.3 / size(scrub)]));
-  },
-  // Rubber that scrubs, before it sings and when a wheel is locked.
-  scrub: (random) => {
-    const n = 65536;
-    const base = through(noise(n, random), (f) => band(f, 520, 1.1) + 0.35 * band(f, 1500, 0.8));
-    const judder = swell(n, 90, 0.8, random);
-    return level(base.map((x, i) => x * judder[i]));
-  },
   // Air round the body: a low roar, and a hiss at the pillars and mirrors that comes and goes.
   wind: (random) => {
     const n = 131072;
@@ -550,63 +496,6 @@ const LOOPS = {
     const gusts = swell(n, 1.6, 0.5, random);
     const flutter = swell(n, 11, 0.4, random);
     return level(roar.map((x, i) => x * gusts[i] + 0.42 * edge[i] * gusts[(i + 9000) % n] * flutter[i]));
-  },
-  // The sea below the road: waves that build up, break and run out.
-  sea: (random) => {
-    const n = 262144;
-    const base = noise(n, random);
-    const deep = even(through(base, (f) => band(f, 170, 1.4)));
-    const foam = even(through(noise(n, random), (f) => band(f, 1900, 1.4) * lowpass(f, 4500, 1)));
-    const waves = new Float64Array(n).fill(0.25);
-    for (let k = 0; k < 4; k++) {
-      const start = ((k + 0.3 * random()) / 4) * n;
-      const strong = 0.6 + 0.5 * random();
-      for (let i = 0; i < n * 0.6; i++) {
-        const t = i / RATE;
-        waves[Math.floor(start + i) % n] += strong * smooth(0, 1.1, t) * Math.exp(-Math.max(0, t - 1) / 1.5);
-      }
-    }
-    return level(deep.map((x, i) => 0.7 * x * waves[i] + 0.75 * foam[i] * waves[(i + n - 11000) % n] ** 2));
-  },
-  // Sheet metal along a barrier.
-  scrape: (random) => {
-    const n = 65536;
-    const bite = noise(n, random).map((x) => x * (Math.abs(x) > 1.3 ? 1 : 0.22));
-    const rings = [430, 780, 1160, 1690, 2380, 3140, 4270, 5600].map((f) => [f * (0.95 + 0.1 * random()), 0.4 + 0.6 * random()]);
-    const metal = through(bite, (f) => rings.reduce((total, [middle, share]) => total + share / (1 + (22 * (f / middle - middle / f)) ** 2), 0.05));
-    const beat = swell(n, 17, 0.6, random);
-    return level(metal.map((x, i) => x * beat[i]));
-  },
-  // Gears that don't mesh.
-  grind: (random) => {
-    const n = 32768;
-    const teeth = new Float64Array(n);
-    for (let i = 0; i < n; i += 182 + Math.floor(40 * random())) teeth[i] = 0.4 + random();
-    const crunch = through(teeth, (f) => band(f, 640, 0.6) + 0.8 * band(f, 1900, 0.5) + 0.4 * band(f, 3600, 0.5));
-    return level(crunch);
-  },
-  // The turbine: a high note with weaker ones beside it. It is played faster as the turbo speeds up.
-  spool: (random) => {
-    const n = 32768;
-    const turns = Math.round((3000 * n) / RATE);
-    const note = Float64Array.from({ length: n }, (_, i) => {
-      const x = (2 * Math.PI * turns * i) / n;
-      return Math.sin(x + 0.25 * Math.sin((2 * Math.PI * 9 * i) / n)) + 0.25 * Math.sin((x * (turns - 340)) / turns) + 0.2 * Math.sin((x * (turns + 340)) / turns);
-    });
-    const breath = through(noise(n, random), (f) => band(f, 3000, 0.22) + 0.3 * band(f, 1500, 0.8));
-    return level(sum([note, 0.55 / size(note)], [breath, 1 / size(breath)]));
-  },
-  // The boost: burning gas that roars out of both pipes.
-  burner: (random) => {
-    const n = 65536;
-    const roar = even(through(noise(n, random), (f) => (band(f, 95, 1) + 0.7 * band(f, 330, 1.1) + 0.28 * band(f, 1500, 1.2)) * highpass(f, 28)));
-    const crackle = even(grains(n, 700, random, (r) => {
-      const long = (0.0006 + 0.0022 * r()) * RATE;
-      const loud = r() ** 3 * (r() < 0.5 ? -1 : 1);
-      return { length: Math.ceil(long * 6), value: (i) => loud * Math.exp(-i / long) * (i < 2 ? 0.5 : 1) };
-    }));
-    const flicker = swell(n, 26, 0.45, random);
-    return level(roar.map((x, i) => x * flicker[i] + 0.5 * crackle[i]));
   },
 };
 
@@ -641,44 +530,6 @@ const tone = (n, note, long, start = 0) => {
 
 /** Each kind has a few versions, so that it never sounds the same twice in a row. */
 const SHOTS = {
-  // Fuel that catches fire in the exhaust.
-  pop: { versions: 6, make: (random) => {
-    const deep = 95 + 75 * random();
-    return once(0.55, random, (n) => {
-      const crack = through(burst(n, 0.001, 0.0022 + 0.003 * random(), random), (f) => band(f, 1300, 1.7));
-      const body = through(burst(n, 0.001, 0.016 + 0.014 * random(), random), (f) => band(f, 380, 1.2));
-      const thump = tone(n, (t) => deep * (1 + 1.2 * Math.exp(-t / 0.012)), 0.034);
-      return sum([crack, 0.75 / size(crack)], [body, 0.9 / size(body)], [thump, 0.8 / size(thump)]);
-    }, { tail: 0.16, wet: 0.3 });
-  } },
-  // The boost catching fire.
-  ignite: { versions: 2, make: (random) => once(1.1, random, (n) => {
-    const thump = tone(n, (t) => 46 + 120 * Math.exp(-t / 0.05), 0.22);
-    const whoosh = through(noise(n, random), (f) => band(f, 420, 1.5)).map((x, i) => x * smooth(0, 0.05, i / RATE) * Math.exp(-i / RATE / 0.3));
-    const crack = through(burst(n, 0.002, 0.004, random), (f) => band(f, 1700, 1.4));
-    return sum([thump, 1 / size(thump)], [whoosh, 0.9 / size(whoosh)], [crack, 0.4 / size(crack)]);
-  }, { tail: 0.2, wet: 0.3 }) },
-  // The turbo lets off steam when the throttle closes: a sneeze, with a flutter.
-  blowoff: { versions: 3, make: (random) => {
-    const flutter = 23 + 9 * random();
-    return once(0.62, random, (n) => {
-      const air = noise(n, random);
-      const high = through(air, (f) => band(f, 4300, 0.8));
-      const low = through(air, (f) => band(f, 2100, 0.8));
-      return high.map((x, i) => {
-        const t = i / RATE;
-        const fall = smooth(0, 0.012, t) * Math.exp(-t / 0.15);
-        const beat = 0.62 + 0.38 * Math.cos(2 * Math.PI * flutter * t * (1 - 0.35 * t));
-        return (x * Math.exp(-t / 0.12) + 1.3 * low[i]) * fall * beat;
-      });
-    }, { tail: 0.04, wet: 0.08, peak: 0.8 });
-  } },
-  // The gear lever, and the gears taking hold.
-  shift: { versions: 3, make: (random) => once(0.24, random, (n) => {
-    const clack = through(sum([burst(n, 0.002, 0.003, random), 1], [burst(n, 0.052 + 0.01 * random(), 0.004, random), 1.3]), (f) => band(f, 1500 + 400 * random(), 0.8) + 0.5 * band(f, 420, 0.7));
-    const thud = tone(n, () => 96, 0.03, 0.055);
-    return sum([clack, 1 / size(clack)], [thud, 0.7 / size(thud)]);
-  }, { tail: 0.03, wet: 0.12, peak: 0.7 }) },
   // The starter motor turns the engine over until it catches.
   starter: { versions: 1, make: (random) => once(0.95, random, (n) => {
     const whine = Float64Array.from({ length: n }, (_, i) => {
@@ -690,57 +541,16 @@ const SHOTS = {
     const catches = through(sum([burst(n, 0.7, 0.03, random), 1], [burst(n, 0.79, 0.03, random), 1.3], [burst(n, 0.86, 0.025, random), 1.4]), (f) => band(f, 160, 1.2));
     return sum([whine, 0.8 / size(whine)], [grit, 0.5 / size(grit)], [catches, 0.9 / size(catches)]);
   }, { tail: 0.04, wet: 0.15, peak: 0.6 }) },
-  // The body against a barrier.
-  hit: { versions: 4, make: (random) => {
-    const rings = Array.from({ length: 7 }, () => [320 * 12 ** random(), 0.3 + random()]);
-    return once(0.7, random, (n) => {
-      const crunch = through(burst(n, 0.001, 0.03, random), (f) => rings.reduce((total, [middle, share]) => total + share / (1 + (16 * (f / middle - middle / f)) ** 2), 0.12 * band(f, 900, 1.6)));
-      const thump = tone(n, (t) => 58 + 60 * Math.exp(-t / 0.02), 0.07);
-      const bits = through(sum([burst(n, 0.06 + 0.05 * random(), 0.012, random), 1], [burst(n, 0.14 + 0.09 * random(), 0.01, random), 0.6]), (f) => band(f, 2600, 0.9));
-      return sum([crunch, 1 / size(crunch)], [thump, 1.1 / size(thump)], [bits, 0.3 / size(bits)]);
-    }, { tail: 0.09, wet: 0.2 });
-  } },
-  // A tyre over a joint of the bridge.
-  joint: { versions: 3, make: (random) => once(0.2, random, (n) => {
-    const slap = through(burst(n, 0.001, 0.008, random), (f) => band(f, 340, 1.1) + 0.3 * band(f, 1200, 0.8));
-    const thud = tone(n, (t) => 62 + 40 * Math.exp(-t / 0.015), 0.035);
-    return sum([slap, 1 / size(slap)], [thud, 1.1 / size(thud)]);
-  }, { tail: 0.03, wet: 0.15 }) },
 };
 
-/** The echo between the cliff and the sea, for a ConvolverNode: two tracks. */
-function echo(random) {
-  const n = Math.round(1.1 * RATE);
-  const dull = (signal, corner) => {
-    const padded = new Float64Array(65536);
-    padded.set(signal);
-    return through(padded, (f) => lowpass(f, corner, 1) * highpass(f, 90, 1)).slice(0, n);
-  };
-  return [0, 1].map((side) => {
-    const track = new Float64Array(n);
-    for (const [late, share] of [[0.031, 0.5], [0.052, 0.42], [0.083, 0.4], [0.127, 0.34], [0.181, 0.22], [0.262, 0.15]]) {
-      const at = Math.round((late * (1 + 0.06 * random()) + side * 0.0013) * RATE);
-      for (let i = 0; i < 90; i++) track[at + i] += share * bell(random) * Math.exp(-i / 26);
-    }
-    for (let i = 600; i < n; i++) track[i] += 0.075 * bell(random) * Math.exp(-i / (0.24 * RATE)) * smooth(600, 2600, i);
-    return Float32Array.from(dull(track, 2300));
-  });
-}
-
 /**
- * Makes one thing: { engine: revs, exhaust } a loop with four tracks, { loop: name } two tracks,
- * { shot: name } one track for each version, { echo: true } two tracks.
+ * Makes one thing: { engine: revs } a loop with four tracks, { loop: name } two tracks,
+ * { shot: name } one track for each version.
  */
-export function make({ engine, exhaust, loop, shot, echo: hall }) {
+export function make({ engine, loop, shot }) {
   const made = (tracks) => ({ tracks, rate: RATE });
-  if (engine) return { ...engineLoop(engine, exhaust), rate: RATE };
+  if (engine) return { ...engineLoop(engine), rate: RATE };
   if (loop) return made([101, 202].map((seed) => LOOPS[loop](randomFrom(seed))));
   if (shot) return made(Array.from({ length: SHOTS[shot].versions }, (_, i) => SHOTS[shot].make(randomFrom(900 + i * 7))));
-  if (hall) return made(echo(randomFrom(77)));
   throw new Error('Nothing to make');
 }
-export const LOOP_NAMES = Object.keys(LOOPS);
-export const SHOT_NAMES = Object.keys(SHOTS);
-
-/** The pieces that the robot's and the battle's sounds are made of too: see machines.js. */
-export const parts = { bell, clamp, smooth, noise, through, band, lowpass, highpass, sum, size, level, swell, grains, even, burst, tone, once };

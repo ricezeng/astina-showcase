@@ -1,6 +1,6 @@
-import { make } from './machines.js'; // the car's sounds (synth.js), the robot's and the battle's
+import { make } from './synth.js';
 
-// Makes the sounds away from the page, so that driving stays smooth meanwhile.
+// Makes the sounds away from the page, so that everything on it stays smooth meanwhile.
 self.addEventListener('message', ({ data: { id, job } }) => {
   try {
     const made = make(job);

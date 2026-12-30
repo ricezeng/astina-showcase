@@ -5,7 +5,7 @@
     "title": "1997 Mazda 323 Astina",
     "description": "A BA-series Mazda 323 Astina five-speed manual on the NSW coast. Video, photos and build story.",
     "language": "en-AU",
-    "url": "https://ricezeng.github.io/astina-showcase/",
+    "url": "",
     "shareImage": "gallery/bridge-bend"
   },
 
@@ -586,73 +586,6 @@
     }
   },
 
-  "drive": {
-    "nav": "Drive",
-    "title": "Take it for a drive",
-    "text": "A made-up stretch of the NSW coast, with a cliff road, a long bridge and a small town. It shifts for you, so anyone can drive it. Open the garage for a turbo, or press Transform to turn the car into a robot.",
-    "poster": "drive/road",
-    "alt": "The dark blue Astina from behind on a cliff road, with the sea on the left and a long bridge ahead",
-    "model": "models/astina-light.glb",
-    "coast": "coast",
-    "eye": [-0.35, 1.15, -0.25],
-    "keys": "Arrow keys or WASD to drive. Hold the brake to stop, and keep holding it to reverse. Space is the handbrake, C changes the camera, M turns the sound on or off, and R puts you back on the nearest road. N opens the map, which can take you to the bridge, the town, the beach or the lookout. G opens the garage, and T turns the car into a robot. In the battlefield, V puts out wings. With a manual gearbox, E and Q change up and down, or pick a gear with 1 to 5. The clutch is X.",
-    "touch": "Slide a finger sideways on the left half of the screen to steer. The brake and gas are on the right. Tap the map in the corner to go to the bridge, the town, the beach or the lookout. The spanner opens the garage, and Transform turns the car into a robot. In the battlefield, Wings makes it fly. With a manual gearbox, buttons for the gears and the clutch appear.",
-    "hint": {
-      "keys": "Arrow keys or WASD to drive, Space for the handbrake, G for gearbox and mods, T to transform",
-      "touch": "Slide on the left to steer. The spanner opens gearbox and mods."
-    },
-    "places": { "bridge": "Bridge", "town": "Town", "beach": "Beach", "lookout": "Lookout" },
-    "streets": { "ring": "Marine Parade", "avenue": "Banksia Avenue", "street1": "Wattle Street", "street2": "Coral Street", "street3": "Tea Tree Street" },
-    "robot": {
-      "pictures": "battle",
-      "hint": {
-        "keys": "WASD to run, the mouse or arrow keys to look, the left button or F to fire, the right button to aim, Shift to skate, Space to jump and hold it to fly. The wheel, Q and E or 1 to 3 change weapons: gun, missiles that lock on, and a grenade launcher. When the nuke is ready, hold fire with the launcher. T turns it back into the car.",
-        "touch": "Run with your left thumb, look with your right, and hold Fire to shoot. The weapon button changes weapons; when the nuke is ready, hold Fire with the launcher."
-      },
-      "wings": {
-        "hint": {
-          "keys": "V puts out wings, and the car takes off. T turns it into the robot.",
-          "touch": "The plane button puts out wings, and the car takes off."
-        },
-        "flying": {
-          "keys": "It flies where you look: the mouse or arrow keys. W and S for speed, A and D to turn, Shift to boost, Space to roll. The left button or F fires; with the launcher it drops bombs, or the nuke when it is ready and you hold fire. V lands, and T turns it into the robot in the air.",
-          "touch": "It flies where you look: drag with your right thumb. The left one turns and sets the speed. Hold Fire to shoot; with the launcher it drops bombs, or the nuke when it is ready. Land brings it down."
-        }
-      }
-    },
-    "car": {
-      "mass": 1150,
-      "power": 92,
-      "powerRpm": 6000,
-      "torque": 160,
-      "torqueRpm": 4000,
-      "redline": 7000,
-      "gears": [3.307, 1.833, 1.31, 1.03, 0.795],
-      "final": 4.105
-    },
-    "gauges": { "rpm": 8000, "speed": 240, "red": 7000 },
-    "mods": [
-      {
-        "id": "turbo",
-        "title": "Turbo",
-        "text": "Nearly double the torque once it spools up. It whistles, and sneezes when you lift off.",
-        "torque": 0.95
-      },
-      {
-        "id": "twin",
-        "title": "Twin muffler",
-        "text": "Louder and deeper. Spits flames when you lift off, and has a boost: hold Shift, or the button on a phone.",
-        "thrust": 11
-      },
-      {
-        "id": "tyres",
-        "title": "Semi-slick tyres",
-        "text": "Much more grip, to put the extra power on the road.",
-        "grip": 1.28
-      }
-    ],
-    "engineSound": null
-  },
   "story": {
     "nav": "Story",
     "title": "Build story",
@@ -750,47 +683,6 @@
     "close": "Close",
     "previous": "Previous photo",
     "next": "Next photo",
-    "backToTop": "Back to top",
-    "drive": "Drive",
-    "controls": "How to drive",
-    "keyboard": "With a keyboard",
-    "touchscreen": "On a phone or tablet",
-    "gas": "Gas",
-    "brake": "Brake",
-    "camera": "Change camera",
-    "mute": "Sound on or off",
-    "reset": "Back on the road",
-    "rpm": "x1000 r/min",
-    "kmh": "km/h",
-    "clutch": "Clutch",
-    "boost": "Boost",
-    "garage": "Garage: gearbox and mods",
-    "transform": "Transform",
-    "transformWait": "Getting ready to transform…",
-    "backToRoad": "Back to the road",
-    "wings": "Wings",
-    "land": "Land",
-    "roll": "Roll",
-    "jump": "Jump",
-    "skate": "Skate",
-    "fire": "Fire",
-    "armour": "Armour",
-    "destroyed": "Destroyed",
-    "repairing": "Too much damage. Repairing…",
-    "gun": "Gun",
-    "missiles": "Missiles",
-    "launcher": "Launcher",
-    "nuke": "Nuke",
-    "nukeReady": "Nuke ready: hold fire",
-    "gearbox": "Gearbox",
-    "mods": "Mods",
-    "automatic": "Automatic",
-    "automaticHow": "Shifts by itself.",
-    "manual": "Manual",
-    "manualHow": "E up, Q down, or the + and − buttons. The clutch works by itself.",
-    "stalled": "Stalled. Hold the clutch and press the gas to start again.",
-    "withClutch": "Manual with clutch",
-    "withClutchHow": "Hold X, or the clutch button, to change gear and to pull away. Let go too soon and it stalls.",
-    "map": "Map"
+    "backToTop": "Back to top"
   }
 }

@@ -401,7 +401,7 @@ const RELIEF = `
     colour *= 1.0 + surfaceUneven * (0.6 * dot(patches, share) + 0.9 * dot(wear, share) - 0.75);
   }`;
 
-// Without a place, as in Drive: soft light from the windows on all sides, instead of the light
+// Without a place: soft light from the windows on all sides, instead of the light
 // from above that the roof would block.
 // Metal mirrors the band of windows between the sills and the roof.
 const CABIN = `

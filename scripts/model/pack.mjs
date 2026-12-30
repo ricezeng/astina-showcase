@@ -1,6 +1,6 @@
 // Makes the model small enough for the web.
 //   node pack.mjs in.glb out.glb          the full car
-//   node pack.mjs in.glb out.glb light    a lighter copy that looks the same, for phones and for Drive
+//   node pack.mjs in.glb out.glb light    a lighter copy that looks the same, for phones
 
 import fs from 'node:fs';
 import { Logger, NodeIO, PropertyType } from '@gltf-transform/core';

@@ -31,7 +31,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* While Drive, the viewer or the gallery covers the page. Not smooth: when the window changes size,
+/* While the viewer or the gallery covers the page. Not smooth: when the window changes size,
    ScrollTrigger measures the page by jumping to the top and back, and a smooth jump would not come back. */
 html.is-locked {
   overflow: hidden;

@@ -36,7 +36,7 @@ function check(content, media, schema) {
     else if (!image.widths.every((w) => exists(`${name}-${w}.webp`))) problems.push(`${where}: files for "${name}" are missing. Run: npm run media`);
   };
 
-  const { hero, viewer, interior, engine, drive, story, gallery, site } = content;
+  const { hero, viewer, interior, engine, story, gallery, site } = content;
   const place = content.viewer?.place?.image;
   if (place) {
     if (!media.places?.[place]) problems.push(`viewer.place: there is no place called "${place}" under "places" in scripts/media.config.json, or npm run media hasn't been run.`);
@@ -76,12 +76,6 @@ function check(content, media, schema) {
     for (const shape of ['wide', 'tall']) needImage(`${interior.poster}-${shape}`, 'interior.poster');
     interior.hotspots?.forEach((part, i) => part.image && needImage(part.image, `interior.hotspots[${i}]`));
     if (interior.panorama) needImage(interior.panorama.image, 'interior.panorama.image');
-  }
-  if (drive && !viewer) problems.push('drive: Drive uses the paint and number plate in viewer, so it needs viewer as well.');
-  else if (drive) {
-    if (!existsSync(path.join(root, 'public', drive.model))) problems.push(`drive.model: public/${drive.model} doesn't exist. See scripts/model/README.md.`);
-    for (const shape of ['wide', 'tall']) needImage(`${drive.poster}-${shape}`, 'drive.poster');
-    if (drive.engineSound && !existsSync(path.join(root, 'public', drive.engineSound.file))) problems.push(`drive.engineSound.file: public/${drive.engineSound.file} doesn't exist.`);
   }
   story?.events.forEach((event, i) => {
     if (event.image) needImage(event.image, `story.events[${i}]`);

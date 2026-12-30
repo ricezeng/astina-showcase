@@ -1,12 +1,12 @@
 import { AdditiveBlending, CanvasTexture, Group, MathUtils, Sprite, SpriteMaterial, Vector3 } from 'three';
-import { createBank } from '../drive/sound/bank.js';
-import { CRANKING, ENGINE_FIRST, createSound } from '../drive/sound/player.js';
+import { createBank } from '../../sound/bank.js';
+import { CRANKING, ENGINE_FIRST, createSound } from '../../sound/player.js';
 import { runBelt } from './belt.js';
 import { createGas } from './gas.js';
 
 // The engine on its stand, running: started, revved and switched off. Its pulleys turn with the
 // crankshaft and the whole engine rocks on its rubber pads, the way a real one does when it is
-// blipped. The sound is the one Drive makes for the car's own engine, in the open.
+// blipped. Its sound is worked out from its own cylinders and pipes: see src/sound/synth.js.
 // Cut open, its insides move too: the pistons and rods, the camshafts at half the crankshaft's
 // speed, the valves and springs as the cams push them, the timing belt and the distributor's rotor,
 // and the gas in each cylinder as it goes round its four strokes. That is shown slowed right down,
@@ -109,7 +109,7 @@ export function createEngine(model, { place, root, scene = null, still = false }
     if (!sound) {
       try {
         const context = new AudioContext({ latencyHint: 'interactive' });
-        sound = createSound(context, bank, { engineOnly: true });
+        sound = createSound(context, bank);
       } catch (error) {
         console.warn('No sound for the engine.', error);
       }
@@ -202,7 +202,7 @@ export function createEngine(model, { place, root, scene = null, still = false }
     mount.updateMatrixWorld(true);
     place.sun?.follow();
 
-    sound?.update({ rpm, load: state === 'running' ? Math.max(open, air * 2) : 0, cut, stalled: state !== 'running', events, vx: 0, vy: 0, kind: -1, d: 0, slip: 0, ay: 0, scrape: 0, s: 0 }, { away: true });
+    sound?.update({ rpm, load: state === 'running' ? Math.max(open, air * 2) : 0, cut, stalled: state !== 'running', events });
     events = [];
     const changed = moved || Boolean(turning);
     moved = false;
