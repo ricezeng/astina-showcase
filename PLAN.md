@@ -1,6 +1,6 @@
 # Build plan: 1997 Mazda 323 Astina, the cinematic showcase
 
-Status (30 Dec 2026): this project is a copy of the Astina showcase, made because you asked for a site that is only about showing the car, with more cinematics and animations and a more high-tech look. The driving game, its robot and its open world are gone. The film is done: 81 seconds of the car in a dark studio, drawn live in 3D as you scroll, or played over the whole window with sound (section 8). Next is more motion on the rest of the page (section 8, step 3).
+Status (30 Dec 2026): this project is a copy of the Astina showcase, made because you asked for a site that is only about showing the car, with more cinematics and animations and a more high-tech look. The driving game, its robot and its open world are gone. The film is done: 81 seconds of the car in a dark studio, drawn live in 3D as you scroll, or played over the whole window with sound. So is the motion on the rest of the page: drawings that turn into the real thing, a frame that follows the car on the opening video, 3D views that turn by themselves, and numbers, words and photos that come in as you scroll (section 8). What comes next is your choice: the list is at the end of section 8.
 
 The original is in `../astina-showcase` and stays as it is. Its `PLAN.md` has the full history of the car, the cabin, and Drive.
 
@@ -10,8 +10,8 @@ One scrolling page. The 3D car, Inside and Engine open full-screen from it. A me
 
 | # | Section | What visitors see |
 |---|---|---|
-| 1 | Hero | Full-screen drone loop, "Sea Cliff Bridge, NSW" tag, small LIVE badge, car name |
-| 2 | Facts | A strip of quick facts |
+| 1 | Hero | Full-screen drone loop, "Sea Cliff Bridge, NSW" tag, small LIVE badge, car name. A fine frame stays on the car as it drives; tapping it opens the 3D car |
+| 2 | Facts | A strip of quick facts, whose numbers roll up like an odometer's |
 | 3 | Film | The car in a dark studio, drawn live in 3D as you scroll. One tap plays it over the whole window, with sound |
 | 4 | 3D car | Orbit, zoom and pan the car. Numbered hotspots open info cards and fly the camera to the part |
 | 5 | Inside | Look around 360° from the driver's seat |
@@ -20,7 +20,7 @@ One scrolling page. The 3D car, Inside and Engine open full-screen from it. A me
 
 **Hero.** `DJI_0202` 0:02–0:18 with a one-second crossfade so it loops. Phones get their own portrait cut from the 4K original. A still image shows first. Visitors who have reduced motion or data saver turned on keep the still.
 
-**3D views.** The page shows a still of each and the names of its parts. Their 3D only downloads when someone opens one or is about to, so scrolling on a phone never gets trapped. Two hotspots on the car, exhaust and spoiler, are marked as coming soon.
+**3D views.** The page shows a technical drawing of each, which a line of light turns into the finished picture, and the names of its parts. Their 3D only downloads when someone opens one or is about to, so scrolling on a phone never gets trapped. Two hotspots on the car, exhaust and spoiler, are marked as coming soon.
 
 **Look.** Dark and minimal, with colours from the car: the deep navy of the paint in shade for the background, pale green for anything clickable (after the flecks), tail-light red for the LIVE badge only. One self-hosted font.
 
@@ -61,8 +61,9 @@ All text, media, colours, hotspots and the film's shots live in `content.json`, 
 | Gallery photo, 1600 px wide | Under 250 KB | Most are under. Two busy ones are up to 400 KB |
 | 3D car | Under 5 MB | 3 MB, or 2.2 MB on phones |
 | The place it stands in | Under 1.5 MB | 1 MB, or 0.5 MB on phones |
-| Film, frame time | Under 16.7 ms, which is 60 a second | Typically 7 ms on this Windows PC (GTX 1080, 1,920 × 873 pixels), played from start to end on the built site; 99 frames of 100 in about 14 ms |
-| Film, ready after coming near | Under 5 s | 6.5 s on this PC on a first visit, mostly the graphics driver preparing the materials |
+| Film, frame time | Under 16.7 ms, which is 60 a second | Typically 7 ms on this Windows PC (GTX 1080, 1,920 × 873 pixels), played from start to end on the built site; 99 frames of 100 in about 21 ms, and 4 later than 30 ms |
+| Film, ready after starting to scroll | Under 5 s | 4 to 5 s on this PC on a first visit. Scrolling goes on meanwhile, with the longest frame about 0.1 s |
+| 3D views, from tap to ready | Under 5 s | 3.9 s for the car, 3.8 s inside, 2.6 s for the engine, on a first visit |
 
 It lowers its resolution by itself on devices that can't keep up. Not yet tested on a real phone: only on this PC, at the sizes of one.
 
@@ -103,9 +104,16 @@ The film, the viewer and Step inside all use the car. Its light, surroundings an
    - The studio, its lamps and the polished floor are made in code. So are all the sounds.
    - The lengths are the listed ones, not measured. The speed in the driving shot is worked out from the real gear ratios; how fast it gets there is made up for the picture.
    - Checked on this PC: 624 moments with no faulty pixels, Direct3D and OpenGL, desktop and phone sizes upright and sideways, and the player's buttons and keys.
-3. **Motion on the page.** Next: an opening that draws the car, headings and photos that come in as you scroll, facts that count up.
+3. **Motion on the page.** Done on 30 Dec 2026:
+   - **Drawing to real.** The big pictures of the car, the cabin and the engine first show as a technical drawing made from the 3D model. A line of light goes across and turns it into the finished picture. While a 3D view or the film loads, it goes as far as the loading has got.
+   - **A frame on the opening video** closes in on the car and stays on it as it drives. A tap opens the 3D car. Where the car is, is worked out from the video beforehand, so visitors don't wait for it.
+   - **3D views turn by themselves** once round after they have opened, and the driver looks round the cabin, until someone touches them.
+   - **As you scroll,** the numbers in the facts roll up like an odometer's, headings and words rise into place, and a line of light brightens the photos.
+   - Loading got faster and smoother too: a 3D view is there after 2.6 to 3.9 seconds on this PC, where it was 3.9 to 6.4.
+   - Visitors who asked for less movement have everything in place from the start, and with data saver on the drawings aren't downloaded.
+   - Checked on this PC, wide and at a phone's size. The film, the car, the cabin and the engine look the same as before their loading was changed: compared picture by picture, at 16 moments of the film. Not yet tried on a real phone.
 
-Waiting from before: an "about this car" text, an ending with a link to the next showcase, a small second showcase to prove the template, and the engine's live dyno.
+What could come next. From before: an "about this car" text, an ending with a link to the next showcase, a small second showcase to prove the template, and the engine's live dyno (section 11).
 
 ## 9. The engine in 3D (asked for on 24 Dec 2026)
 

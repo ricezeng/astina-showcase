@@ -43,7 +43,9 @@ function head({ site, theme }, media) {
     <meta property="og:description" content="${site.description}" />
     ${base && html`<meta property="og:url" content="${base}" />`}
     ${base && share && html`<meta property="og:image" content="${base}media/${share}" /><meta name="twitter:card" content="summary_large_image" />`}`;
-  const colours = Object.entries(theme).map(([name, value]) => `--${name}:${value}`);
+  // Each colour also as three numbers, for see-through ones in gradients: rgb(var(--text-rgb) / 34%). There, color-mix() would
+  // do too, but browsers draw such a gradient in another way, which can hold up the page for half a second the first time.
+  const colours = Object.entries(theme).flatMap(([name, value]) => [`--${name}:${value}`, `--${name}-rgb:${value.match(/[\da-f]{2}/gi).map((part) => parseInt(part, 16)).join(' ')}`]);
   return `${tags}
     <link rel="icon" href="${icon(theme)}" />
     <style>:root{${colours.join(';')}}</style>`;

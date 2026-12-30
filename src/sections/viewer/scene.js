@@ -7,6 +7,7 @@ import { createPanorama } from '../../three/panorama.js';
 import { createStage } from '../../three/stage.js';
 import { createEngine } from './engine.js';
 import { createHand } from './hand.js';
+import { goRound, lookRound } from './tour.js';
 
 // The stills were taken with these lenses, so the live car lines up with them.
 // Outside: 26° on a wide 16:9 still, 43° on a tall 4:5 one, or the stage's data-tall-lens. From the driver's seat: 62° and 56°.
@@ -29,6 +30,10 @@ const SEAT_TALL = tangent(SEAT.tall) / tangent(SEAT.lens);
 // A phone gets the lighter copy of the model, if there is one: it downloads faster and draws with less heat.
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 
+const FILES = 0.6; // how much of the loading is downloading. The rest is getting everything ready to be drawn
+const editing = new URLSearchParams(location.search).has('edit'); // to take stills with: see edit.js
+
+/** onProgress(share): how far the loading has got, 0 to 1. */
 export async function createScene(root, { onProgress, onChoose = null }) {
   const canvas = root.querySelector('.stage-canvas');
   const camera = new PerspectiveCamera(WIDE.angle, 1, 0.05, 700);
@@ -46,14 +51,14 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   const status = root.querySelector('.stage-status');
   const stage = createStage(canvas, camera, { place: address, turn: Number(placeTurn) || 0, phone: PHONE, eye });
   const { car } = await loadCar((PHONE && root.dataset.phoneModel) || root.dataset.model, {
-    paint, flecks, plate: { text: plate, side: plateSide }, tyre: tyre && JSON.parse(tyre), place: stage.place, onProgress,
+    paint, flecks, plate: { text: plate, side: plateSide }, tyre: tyre && JSON.parse(tyre), place: stage.place, onProgress: (share) => onProgress(FILES * share),
   });
   const running = root.dataset.stage === 'engine'; // it can be started, and its parts move
   if (running) {
     car.userData.moves = true; // so the sun's shadows follow each part: see sun.js
     for (const part of car.children) part.userData.part = true;
   }
-  const ready = stage.add(car);
+  const ready = stage.add(car, (share) => onProgress(FILES + (1 - FILES) * share));
 
   const box = new Box3();
   for (const part of car.children) if (part.name !== 'ground') box.expandByObject(part);
@@ -87,7 +92,10 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.rotateSpeed = 0.7;
-  controls.addEventListener('start', () => root.classList.add('is-touched'));
+  controls.addEventListener('start', () => {
+    root.classList.add('is-touched');
+    tour?.kill();
+  });
 
   const look = createLook(canvas, {
     calm,
@@ -106,6 +114,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
 
   let view = whole;
   let flight = null; // moving the camera from place to place
+  let tour = null; // going round by itself, after it has opened
   let head = null; // turning the head in the driver's seat
   let engine = null; // the engine running, if this is one
   let hand = null; // turning it by hand, cut open
@@ -150,7 +159,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     placePins();
     if (hand && root.dataset.mode === 'inside') hand.update(camera, canvas.clientWidth, canvas.clientHeight);
     takeAim(eye ? 1 - MathUtils.smoothstep(box.distanceToPoint(camera.position), 0, 0.8) : 0); // only a car has a cabin to look into
-    return Boolean(flight || head?.isActive() || framing?.isActive() || turning || coming || shifting);
+    return Boolean(flight || tour?.isActive() || head?.isActive() || framing?.isActive() || turning || coming || shifting);
   };
   controls.addEventListener('change', stage.redraw);
   place(false);
@@ -247,8 +256,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
 
   /** Puts the camera straight in its starting place, outside or in the seat. */
   function place(inside) {
-    for (const tween of [flight, head, framing]) tween?.kill();
-    flight = head = framing = after = null;
+    for (const tween of [flight, tour, head, framing]) tween?.kill();
+    flight = tour = head = framing = after = null;
     view = inside && seat ? seat : whole;
     camera.position.copy(view.camera);
     controls.target.copy(view.target);
@@ -306,8 +315,8 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     const path = new CatmullRomCurve3([...(view.via ? [start] : []), ...way, ...(next.via ? [next.camera.clone()] : [])].filter((place, i, all) => !i || place.distanceTo(all[i - 1]) > 0.02), false, 'centripetal');
     const from = controls.target.clone();
     const away = { ...room(), lens: next.lens, tall: next.inside ? SEAT_TALL : OUT_TALL };
-    for (const tween of [flight, head, framing]) tween?.kill();
-    head = framing = null;
+    for (const tween of [flight, tour, head, framing]) tween?.kill();
+    tour = head = framing = null;
     if (view.inside && !next.inside) panorama?.show(false);
     view = next;
     controls.enabled = false;
@@ -439,6 +448,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     const turnKey = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
     const zoomKey = { '+': 0.85, '=': 0.85, '-': 1.18 }[key];
     if (flight || (!turnKey && !zoomKey) || (turnKey?.[1] && target.closest('.stage-card')) || (turnKey && target.closest('.engine-hand, .gear-panel'))) return;
+    tour?.kill();
     if (view.inside) {
       head?.kill();
       if (turnKey) look.turnBy(-turnKey[0] * 0.2, -turnKey[1] * 0.1);
@@ -466,12 +476,15 @@ export async function createScene(root, { onProgress, onChoose = null }) {
   document.addEventListener('visibilitychange', () => document.hidden && engine?.halt());
 
   const scene = {
-    /** inside: start in the driver's seat. index: a part to go to straight away. */
+    /** inside: start in the driver's seat. index: a part to go to straight away. Without one, it shows itself from all sides until someone touches it. */
     start(inside, index) {
       place(inside);
       stage.resize();
       stage.start();
       if (index !== null) scene.show(index);
+      else if (calm || editing) return;
+      else if (view.inside) head = lookRound(look, Math.sign(-eye.x), faceLook);
+      else tour = goRound(camera, controls.target, closed, stage.redraw);
     },
     stop() {
       engine?.halt();
@@ -832,7 +845,7 @@ export async function createScene(root, { onProgress, onChoose = null }) {
     onChoose?.(teardown.pick(((event.clientX - area.left) / area.width) * 2 - 1, 1 - ((event.clientY - area.top) / area.height) * 2, camera));
   });
 
-  if (new URLSearchParams(location.search).has('edit')) {
+  if (editing) {
     const { startEditing } = await import('./edit.js');
     const lens = (shape) => (shape === 'wide' ? frame.lens : angleOf(tangent(frame.lens) * frame.tall));
     startEditing({ root, canvas, camera, controls, car, stage, scene, eye, look, lens, inside: () => Boolean(view.inside), engine });

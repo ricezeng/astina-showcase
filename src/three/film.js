@@ -2,6 +2,9 @@ import {
   AddEquation, CustomBlending, DepthTexture, HalfFloatType, LinearMipmapLinearFilter, Matrix3, Matrix4, MathUtils, Mesh, NoBlending, OneMinusSrcAlphaFactor,
   OrthographicCamera, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, WebGLRenderTarget,
 } from 'three';
+import { createRest } from '../lib/slowly.js';
+
+const AT_ONCE = Math.max(2, Math.floor(((navigator.hardwareConcurrency || 4) - 1) / 2)); // materials prepared at the same time: about half of what the browser has threads for
 
 /**
  * Takes pictures the way a camera does. The scene is first drawn as plain light, with its full
@@ -67,6 +70,8 @@ export function createFilm(renderer, { count, before = null, flare = false, spin
   }));
   /** open: how wide the lens is open, in metres. sharp: the distance at which it is sharp. */
   const film = { open: 0, wide: 0, sharp: 5, pixels: Infinity, look: develop.material.uniforms, prepare, warm, draw, step, restart, spin, get busy() { return done < count; } };
+  const own = [develop, spread, add, ...(streak || []), ...(softer || [])]; // the film's own materials, until they are compiled
+  const asked = new WeakSet(); // the materials that three.js knows all about, see ask()
   const seen = new Matrix4();
   let done = count;
   let little = null;
@@ -94,13 +99,60 @@ export function createFilm(renderer, { count, before = null, flare = false, spin
     renderer.render(develop, flat);
   }
 
-  /** Compiles the materials ahead of the first picture. Resolves once they are ready. into: the
-   * scene that scene is to go into, for its lights, when scene is a group not yet in it. */
-  function prepare(scene, camera, into = null) {
-    renderer.setRenderTarget(quick);
-    const ready = renderer.compileAsync(scene, camera, into);
-    renderer.setRenderTarget(null);
-    return ready;
+  /**
+   * Compiles the materials ahead of the first picture. Resolves once they are ready. A few at a
+   * time: all at once they would take every thread that the browser has for this, and the page
+   * itself, which needs one now and then, would stand still. into: the scene that scene is to go
+   * into, for its lights, when scene is a group not yet in it. onProgress(share): how far it has got.
+   */
+  async function prepare(scene, camera, into = scene, onProgress = null) {
+    const rest = createRest();
+    const [first, more] = [[], []]; // one thing of each material, and all the others, which hardly ever need anything else
+    const known = new Set();
+    scene.traverse((node) => {
+      if (!node.material) return;
+      (known.has(node.material) ? more : first).push([node, camera, into, quick]);
+      known.add(node.material);
+    });
+    for (const mesh of own.splice(0)) first.push([mesh, flat, mesh, mesh === develop ? null : quick]);
+    const jobs = [...first, ...more];
+    let begun = 0;
+    for (;;) {
+      const going = await ask(rest);
+      onProgress?.(Math.min(1, Math.max(0, begun - going) / first.length));
+      if (begun < jobs.length && going < AT_ONCE) compile(...jobs[begun++]);
+      else if (going) await new Promise((done) => setTimeout(done, 10));
+      else break;
+    }
+  }
+
+  /** Compiles what one thing in a scene is made of. target: where it will be drawn, which its material depends on. */
+  function compile(node, camera, into, target) {
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    renderer.compile({ traverse: (visit) => visit(node), traverseVisible: (visit) => node.visible && visit(node) }, camera, into);
+    renderer.setRenderTarget(before);
+  }
+
+  /**
+   * How many materials are still being compiled. three.js asks the graphics chip about each one when it
+   * is first drawn, and waits for every answer. All of them in one frame would be noticed, so they are
+   * asked one by one here, as soon as they are ready.
+   */
+  async function ask(rest) {
+    let going = 0;
+    for (const program of [...renderer.info.programs]) {
+      if (asked.has(program)) continue;
+      if (!program.isReady()) {
+        going++;
+        continue;
+      }
+      asked.add(program);
+      program.getUniforms();
+      program.getAttributes();
+      await rest();
+    }
+    return going;
   }
 
   /** A small picture that nobody sees, so that the graphics chip has set itself up for what is in

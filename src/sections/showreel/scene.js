@@ -18,6 +18,8 @@ const PIXELS = PHONE ? [0.75e6, 0.5e6, 0.35e6] : [1.9e6, 1.2e6, 0.8e6, 0.5e6];
 const WIDE = 16 / 9; // the shape of a screen that the lenses in content.json are for
 const MIX = 0.8; // seconds before and after a shot in which its lamps come up and go down
 const SHUTTER = 1 / 45; // seconds: how much a turning wheel is blurred
+const AT_ONCE = 10; // things drawn for the first time in one go, see rehearse()
+const SHARES = [0.55, 0.35]; // how much of the loading is downloading the car, and getting its materials ready. The rest is the rehearsal
 const IN_SIDE = /^(cabin|dash|steering)/;
 const ROLLS = /^(wheel|brake)/;
 const HOLDS = /^(exhaust|soot|steel|steeldark|spring)$/; // these stay solid when the bodywork turns to glass
@@ -39,7 +41,7 @@ export async function createScene(root, canvas, { onProgress, time, onShow }) {
     place: (renderer) => createStudio(renderer, { background, phone: PHONE }), phone: PHONE, moving: PIXELS, extras: { flare: true, spins: 2, defocus: !PHONE },
   });
   const rest = createRest();
-  const { car, cabinLight } = await loadCar((PHONE && phoneModel) || model, { paint, flecks: fleckColour, plate, tyre, place: stage.place, onProgress });
+  const { car, cabinLight } = await loadCar((PHONE && phoneModel) || model, { paint, flecks: fleckColour, plate, tyre, place: stage.place, onProgress: (share) => onProgress(SHARES[0] * share) });
   const studio = await stage.place;
   const { set: room } = studio;
 
@@ -108,7 +110,7 @@ export async function createScene(root, canvas, { onProgress, time, onShow }) {
   extra.traverse((node) => (node.isSprite || node.isPoints || node === beams.mesh) && node.layers.set(NOT_MIRRORED));
   stage.scene.add(extra);
 
-  await stage.add(car);
+  await stage.add(car, (share) => onProgress(SHARES[0] + SHARES[1] * share));
 
   // The engine comes later: it is only there from the middle of the film on
   let engine = null;
@@ -131,10 +133,9 @@ export async function createScene(root, canvas, { onProgress, time, onShow }) {
     const found = sortInsides([...group.children]);
     const sparks = [];
     for (const part of parts) for (const [x, y, z, fires] of part.userData.flames ?? []) sparks.push(flame(part, x, y, z, fires));
-    group.visible = true;
+    group.visible = false; // or the film, which is running by now, would wait for it
     stage.scene.add(group);
     await stage.film.prepare(group, camera, stage.scene);
-    group.visible = false;
     return { group, found, sparks };
   }
 
@@ -150,6 +151,7 @@ export async function createScene(root, canvas, { onProgress, time, onShow }) {
   const live = { seconds: 0, gone: 0, crank: 0 };
   let shown = 0;
   let quiet = false; // while a moment is drawn that nobody is to see
+  const drawn = new WeakSet(); // what has been, at least once
 
   stage.onResize = (width, height) => {
     Object.assign(shape, { width, height });
@@ -297,17 +299,30 @@ export async function createScene(root, canvas, { onProgress, time, onShow }) {
     return { x: ((at.x + 1) / 2) * shape.width, y: ((1 - at.y) / 2) * shape.height, away };
   }
 
-  /** Draws moments of the film where nobody sees them, so that nothing stutters when they come up. */
+  /**
+   * Draws moments of the film where nobody sees them, so that nothing stutters when they come up.
+   * Whatever is drawn for the first time holds up the page, so there are only a few new things at once.
+   */
   async function rehearse(moments) {
-    for (const t of moments) {
-      const kept = shown;
-      quiet = true;
-      show(t);
-      studio.before(stage.scene, camera, stage.film.pixels);
-      stage.film.warm(stage.scene, camera);
-      show(kept);
-      quiet = false;
-      await new Promise((done) => setTimeout(done));
+    for (const [i, t] of moments.entries()) {
+      if (!engine) onProgress(SHARES[0] + SHARES[1] + (1 - SHARES[0] - SHARES[1]) * (i / moments.length));
+      for (let more = true; more;) {
+        const kept = shown;
+        quiet = true;
+        show(t);
+        const seen = [];
+        stage.scene.traverseVisible((node) => node.material && seen.push(node));
+        const fresh = seen.filter((node) => !drawn.has(node));
+        const now = new Set(fresh.slice(0, AT_ONCE));
+        for (const node of seen) node.visible = now.has(node);
+        stage.film.warm(stage.scene, camera);
+        for (const node of seen) node.visible = true;
+        for (const node of now) drawn.add(node);
+        more = fresh.length > AT_ONCE;
+        show(kept);
+        quiet = false;
+        await new Promise((done) => setTimeout(done));
+      }
     }
   }
   const during = (kinds) => shots.flatMap(({ kind, seconds }, i) => (kinds.includes(kind) ? [0.15, 0.5, 0.85].map((share) => starts[i] + share * seconds) : []));
@@ -319,7 +334,7 @@ export async function createScene(root, canvas, { onProgress, time, onShow }) {
   }
 
   await rehearse(during(shots.map(({ kind }) => kind)));
-  return { stage, camera, path, length, show, redraw, loadEngine, start: stage.start, stop: stage.stop };
+  return { stage, car, camera, path, length, show, redraw, loadEngine, start: stage.start, stop: stage.stop };
 }
 
 const meshesOf = (nodes) => {

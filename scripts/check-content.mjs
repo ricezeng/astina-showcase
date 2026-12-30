@@ -36,7 +36,12 @@ function check(content, media, schema) {
     else if (!image.widths.every((w) => exists(`${name}-${w}.webp`))) problems.push(`${where}: files for "${name}" are missing. Run: npm run media`);
   };
 
-  const { hero, viewer, interior, engine, story, gallery, site } = content;
+  /** A picture across the whole window comes in two shapes. */
+  const needBoth = (name, where) => {
+    for (const shape of ['wide', 'tall']) needImage(`${name}-${shape}`, where);
+  };
+
+  const { hero, showreel, viewer, interior, engine, story, gallery, site } = content;
   const place = content.viewer?.place?.image;
   if (place) {
     if (!media.places?.[place]) problems.push(`viewer.place: there is no place called "${place}" under "places" in scripts/media.config.json, or npm run media hasn't been run.`);
@@ -58,14 +63,14 @@ function check(content, media, schema) {
   if (viewer) {
     if (!existsSync(path.join(root, 'public', viewer.model))) problems.push(`viewer.model: public/${viewer.model} doesn't exist.`);
     if (viewer.phoneModel && !existsSync(path.join(root, 'public', viewer.phoneModel))) problems.push(`viewer.phoneModel: public/${viewer.phoneModel} doesn't exist. See scripts/model/README.md.`);
-    for (const shape of ['wide', 'tall']) needImage(`${viewer.poster}-${shape}`, 'viewer.poster');
+    needBoth(viewer.poster, 'viewer.poster');
     viewer.hotspots.forEach((part, i) => part.image && needImage(part.image, `viewer.hotspots[${i}]`));
   }
   if (engine) {
     for (const file of [engine.model, engine.phoneModel, engine.inside?.model, engine.inside?.phoneModel, engine.apart?.model, engine.apart?.phoneModel].filter(Boolean)) {
       if (!existsSync(path.join(root, 'public', file))) problems.push(`engine: public/${file} doesn't exist. See scripts/model/README.md.`);
     }
-    for (const shape of ['wide', 'tall']) needImage(`${engine.poster}-${shape}`, 'engine.poster');
+    needBoth(engine.poster, 'engine.poster');
     engine.hotspots.forEach((part, i) => part.image && needImage(part.image, `engine.hotspots[${i}]`));
     const place = engine.place.image;
     if (!media.places?.[place]) problems.push(`engine.place: there is no place called "${place}" under "places" in scripts/media.config.json, or npm run media hasn't been run.`);
@@ -73,10 +78,12 @@ function check(content, media, schema) {
   }
   if (interior && !viewer) problems.push('interior: Step inside sits in the 3D car, so it needs viewer as well.');
   else if (interior) {
-    for (const shape of ['wide', 'tall']) needImage(`${interior.poster}-${shape}`, 'interior.poster');
+    needBoth(interior.poster, 'interior.poster');
     interior.hotspots?.forEach((part, i) => part.image && needImage(part.image, `interior.hotspots[${i}]`));
     if (interior.panorama) needImage(interior.panorama.image, 'interior.panorama.image');
   }
+  for (const [name, part] of Object.entries({ showreel, viewer, interior, engine })) if (part?.drawing) needBoth(part.drawing, `${name}.drawing`);
+  showreel?.shots.forEach((shot, i) => shot.still && needImage(shot.still, `showreel.shots[${i}]`));
   story?.events.forEach((event, i) => {
     if (event.image) needImage(event.image, `story.events[${i}]`);
     if (!event.date && !event.status) notes.push(`Story event "${event.title}" is hidden until it has a date.`);

@@ -24,9 +24,11 @@ Edit `content.json`. VS Code suggests settings as you type.
 - **Colours** are under `theme`.
 - `npm run check` lists anything missing or misspelled. The build runs the same check.
 
-**Quick facts.** `facts` is the strip after the opening picture: two to six pairs of a label and a few words.
+**Quick facts.** `facts` is the strip after the opening picture: two to six pairs of a label and a few words. The digits in them roll up to their number.
 
 **The menu.** Every section has a link in the menu, with the text in its `nav`, or its `title` without one. The menu sits at the foot of the first screen, stays at the top from there on, and marks the section being read.
+
+**What moves.** Headings and words rise into place when they are scrolled to, and photos are dim until a line of light has gone across them (`src/lib/appear.js`). Visitors whose device asks for less movement have everything in place from the start.
 
 ## Add photos and videos
 
@@ -54,6 +56,8 @@ Options for images. Boxes are `[left, top, right, bottom]` as fractions of the u
 | `maxKB` | Size limit for the largest width, 250 if left out. Smaller widths get a share by area. To fit, the quality goes down to 60 at the least |
 
 All processed files have their metadata removed, including GPS position.
+
+**The frame on the opening video** stays on the car as it drives, and a tap on it opens the 3D car. `follow` in `media.config.json` is the box round the car in the first picture of the finished video, one for the wide cut and one for the phone's. `npm run media` finds it from there on, all round the loop (`scripts/follow.mjs`), as long as it is darker than what it moves over. `npm run media -- follow` does only that. Without `follow` in both cuts there is no frame.
 
 ## The film
 
@@ -83,6 +87,8 @@ The car in a dark studio, drawn live in 3D, under `showreel` in `content.json`. 
 
 **Stills.** Visitors whose device asks for less movement, who have data saver on, or whose browser has no 3D see a still of each shot with its words instead, and download no 3D. After changing the car or a shot, save them all in `?edit`, move them to `scripts/model/film/` and run `npm run media`. `stillAt` is the second of the shot at which its still is taken.
 
+**While it loads,** a line of light draws the car where it will come together. That is `drawing`, a picture made from the 3D car. After changing the car or the first shot, press **Save the drawings** in `?edit`, move `drawing-wide.jpg` and `drawing-tall.jpg` to `scripts/model/film/` and run `npm run media`.
+
 **How it is drawn.** The studio is made in code (`src/three/studio.js`): its lamps are thin tubes and wide panels, and what each point of the paint mirrors of them is worked out exactly, so they can move from one frame to the next. The floor mirrors the car. The hologram, the flecks, the gate and the beams are in `ghost.js`, the panels in `panels.js`, and what the camera adds, such as focus, flares and wheels blurred by turning, in `film.js`. What each shot does is in `src/sections/showreel/shots.js`. Every shot is worked out from the time alone, which is why it runs backwards too. On devices that can't keep up it lowers its resolution by itself, and phones get fewer flecks, the lighter models and no blur out of focus.
 
 ## The 3D car
@@ -98,7 +104,9 @@ Everything about it is under `viewer` in `content.json`: the info cards, the pai
 | `via` | A point to fly through on the way, such as the driver's window |
 | `lens` | Angle of view in degrees. Use about 50 in tight places such as the cabin |
 
-**Renew the still.** It shows on the page until the 3D car has loaded. After changing the paint, plate, place, starting view or model, save both stills in `?edit`. They are called `poster-wide.jpg` and `poster-tall.jpg`. Move them to `scripts/model/` and run `npm run media`.
+**It turns once by itself** after it has opened, all the way round, until someone touches it (`src/sections/viewer/tour.js`). In the driver's seat it looks round the cabin instead. It stands still for visitors who asked for less movement, and in `?edit`.
+
+**Renew the still.** It shows on the page (`poster`), and until the 3D car has loaded. It starts out as a technical drawing of the same view (`drawing`), and a line of light turns one into the other: on the page by itself, and while the 3D loads as far as that has got. After changing the paint, plate, place, starting view or model, save both in both shapes in `?edit`: `poster-wide.jpg`, `drawing-wide.jpg`, `poster-tall.jpg` and `drawing-tall.jpg`. Move them to `scripts/model/` and run `npm run media`. Leave out `drawing` to have only the still, as visitors do who asked for less movement or have data saver on.
 
 **Use another model.** Put a `.glb` in `public/models/` and set `model`. It needs sizes in metres, the front facing +Z and the road at height 0. Materials with a name from `src/three/materials.js`, such as `paint`, get that finish. All others keep their own look. `phoneModel` is optional: a lighter copy that phones load instead.
 
@@ -151,7 +159,7 @@ The view from the driver's seat, under `interior` in `content.json`. It uses the
 
 **Place a hotspot.** As for the outside: open the cabin with `?edit`, click the part, look at it the way you want, and copy the lines.
 
-**Renew the still.** Save both stills in `?edit` while in the seat. They are called `poster-inside-wide.jpg` and `poster-inside-tall.jpg`. Move them to `scripts/model/` and run `npm run media`.
+**Renew the still** and its drawing as for the outside, with `?edit` while in the seat. They are called `poster-inside-wide.jpg`, `drawing-inside-wide.jpg`, `poster-inside-tall.jpg` and `drawing-inside-tall.jpg`.
 
 **Add a 360° photo.**
 
@@ -195,7 +203,7 @@ The 1.8-litre engine and its gearbox on a stand, under `engine` in `content.json
 | `inside` | The engine cut open: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, the `slow` note shown while it runs, its `view` and its own `hotspots`. Then `hand`, the words for turning it by hand: the panel's `title`, what the `chart` shows (for screen readers), `how` to turn it, the word `cylinder` before each number, `back` and `on` for the arrows, `motor` for the middle button, `running` (shown instead of how while it runs), and for each of the `strokes`, `intake`, `compression`, `power` and `exhaust`, its `name` and the `text` saying what happens in it. Leave `hand` out for no panel, or `inside` out for an engine without a cutaway. |
 | `apart` | The engine taken apart: its `model` and `phoneModel`, `alt`, the `hint` shown until it is touched, `ready` (shown while it is lifted off its stand, still whole), `count` (which step it is, with `{step}` and `{steps}` filled in), a `title` for each of its `steps`, and a card for each of its `parts`: `id` (the piece's name in the model), `title`, `text` and `specs`. Then the list of parts: its heading, `list`; its `systems`, each a `title` and the ids of its `parts`, in the order to show them; and for a part on its own, the `alone` hint and `aloneAlt`, with `{part}` filled in. `npm run check` makes sure that the model has as many steps as there are titles, that every piece in it has a card, and that every part is in one system. Leave it out for no button to take it apart. |
 
-**Place a hotspot** and **renew the still** as for the car: open the engine with `?edit`, then move `poster-wide.jpg` and `poster-tall.jpg` to `scripts/model/engine/` and run `npm run media`.
+**Place a hotspot** and **renew the still** as for the car: open the engine with `?edit`, then move the stills and drawings to `scripts/model/engine/` and run `npm run media`.
 
 How the engine was built, and how to change it: the engine section of `scripts/model/README.md`. Leave out `engine` in `content.json` to drop the section.
 
@@ -216,7 +224,7 @@ Leave out `facts`, `showreel`, `viewer`, `interior`, `engine`, `story` or `galle
 content.json            text, media, colours
 content.schema.json     the rules content.json is checked against
 scripts/                media processing and the content check
-scripts/model/          builds the 3D car, and holds the stills of the 3D views and the film
+scripts/model/          builds the 3D car, and holds the stills and drawings of the 3D views and the film
 scripts/model/engine/   builds the 3D engine
 public/media/           processed photos and videos (made by npm run media)
 public/models/          the 3D car and engine, and their lighter copies for phones

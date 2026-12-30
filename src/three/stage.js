@@ -1,4 +1,5 @@
 import { MathUtils, Scene, WebGLRenderer } from 'three';
+import { createRest, slowly } from '../lib/slowly.js';
 import { createFilm } from './film.js';
 import { drawMirror } from './mirror.js';
 import { createPlace, loadPlace } from './place.js';
@@ -40,12 +41,14 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
     return place;
   });
 
-  /** Puts the car in its place, and gets everything ready to be drawn. */
-  function add(model) {
+  /** Puts the car in its place, and gets everything ready to be drawn. onProgress(share): how far that has got. */
+  async function add(model, onProgress) {
     car = model;
     scene.add(car);
-    place.shade(car);
-    return film.prepare(scene, camera).then(reflect);
+    const ready = film.prepare(scene, camera, scene, onProgress);
+    await slowly(place.shading(car), createRest());
+    await ready;
+    reflect();
   }
 
   /** The driver sees the same in the inside mirror all the time, so that is drawn once. */

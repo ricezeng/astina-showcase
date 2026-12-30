@@ -3,11 +3,13 @@ const TILE = 256;
 /** Metallic paint: the dark background has flecks that light up around the mouse. */
 export function startFlecks() {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  const { style } = document.documentElement;
-  const colour = getComputedStyle(document.documentElement).getPropertyValue('--accent');
-  style.setProperty('--flecks', `url(${drawTile(colour)})`);
-
+  const { style, classList } = document.documentElement;
   let frame = 0;
+  addEventListener('pointermove', () => {
+    const colour = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+    style.setProperty('--flecks', `url(${drawTile(colour)})`);
+    classList.add('has-flecks');
+  }, { once: true, passive: true });
   addEventListener('pointermove', ({ clientX, clientY }) => {
     frame ||= requestAnimationFrame(() => {
       frame = 0;

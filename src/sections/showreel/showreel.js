@@ -1,4 +1,5 @@
 import { calm } from '../../lib/motion.js';
+import { sweepWith } from '../../lib/sweep.js';
 import { createHud } from './hud.js';
 
 // Runs the film. On the page it follows the scrolling, forwards and back. One tap plays it from start
@@ -8,6 +9,8 @@ import { createHud } from './hud.js';
 const AWAKE = 20000; // milliseconds that the picture stays alive after the last scroll. Then it comes to rest, and sharpens
 const IDLE = 2600; // milliseconds without a touch before the player's buttons go away
 const TUNING = 1500; // milliseconds that the player waits at most for its first sounds
+const OPENING = 1200; // milliseconds that the opening of the page has to itself, once that has loaded
+const SEEN = 0.01; // the film only runs while this much of the picture is in the window
 const FAR = 14; // seconds: a jump further than this, from a link, doesn't run through what is in between
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 
@@ -22,6 +25,7 @@ export function startShowreel(root) {
   const starts = longs.map((_, i) => longs.slice(0, i).reduce((sum, long) => sum + long, 0));
   const length = starts.at(-1) + longs.at(-1);
   const hud = createHud(screen, longs);
+  const sweep = sweepWith(screen); // the car is drawn as far as the film has loaded
   let scene = null;
   let loading = null;
   let near = false;
@@ -61,7 +65,8 @@ export function startShowreel(root) {
     wanted = next;
     if (Math.abs(wanted - shown) > FAR) shown = wanted;
     shown += (wanted - shown) * (1 - Math.exp(-dt * 7));
-    return { t: shown, dt, moving: now - touched < AWAKE };
+    const covered = document.documentElement.classList.contains('is-locked'); // by a 3D view
+    return { t: shown, dt, moving: !covered && now - touched < AWAKE };
   }
 
   /** The words and the line at the bottom. */
@@ -82,13 +87,19 @@ export function startShowreel(root) {
 
   // ---------------------------------------------------------------- the 3D scene
 
+  function onProgress(share) {
+    status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`;
+    sweep.to(share);
+  }
+
   function load() {
     loading ??= import('./scene.js')
-      .then(({ createScene }) => createScene(root, canvas, { onProgress: (share) => (status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`), time, onShow }))
+      .then(({ createScene }) => createScene(root, canvas, { onProgress, time, onShow }))
       .then((ready) => {
         scene = ready;
         shown = wanted = scrolled() * length;
         touched = performance.now();
+        sweep.done();
         root.classList.add('is-ready');
         if (near) scene.start();
         return scene.loadEngine();
@@ -108,14 +119,18 @@ export function startShowreel(root) {
   }
 
   // Several entries can come at once: the last one says how it is now
-  new IntersectionObserver((entries) => entries.at(-1).isIntersecting && load(), { rootMargin: '60% 0px' }).observe(root);
+  const opened = new Promise((done) => {
+    if (document.readyState === 'complete') done();
+    else addEventListener('load', done, { once: true });
+  }).then(() => new Promise((done) => setTimeout(done, OPENING)));
+  opened.then(() => new IntersectionObserver((entries) => entries.at(-1).isIntersecting && load(), { rootMargin: '60% 0px' }).observe(root));
   new IntersectionObserver((entries) => {
-    near = entries.at(-1).isIntersecting;
+    near = entries.at(-1).intersectionRatio >= SEEN;
     touched = performance.now();
     last = 0;
     if (near) scene?.start();
     else scene?.stop();
-  }).observe(screen);
+  }, { threshold: SEEN }).observe(screen);
   new ResizeObserver(hud.resized).observe(screen);
   addEventListener('scroll', () => !scene && near && write(scrolled() * length), { passive: true });
   write(0);

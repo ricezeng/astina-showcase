@@ -86,9 +86,6 @@ export function startStory(root) {
     end: 'bottom top',
     onUpdate: () => road && gsap.to(drive, { y: target(), duration: 0.7, ease: 'power2.out', overwrite: true, onUpdate: place }),
   });
-  for (const photo of track.querySelectorAll('.event-photo')) {
-    gsap.from(photo, { opacity: 0, y: 40, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: photo, start: 'top 88%' } });
-  }
 }
 
 /** A smooth road through the points, always heading straight down as it passes each one. */

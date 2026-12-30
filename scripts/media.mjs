@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import ffmpeg from 'ffmpeg-static';
 import sharp from 'sharp';
+import { follow } from './follow.mjs';
 import { processPlace } from './place.mjs';
 
 const run = promisify(execFile);
@@ -103,11 +104,12 @@ function allSteps() {
     },
   }));
   for (const { cuts, ...job } of config.videos) {
-    for (const [name, { mp4Quality = 28, webmQuality = 48, ...cut }] of Object.entries(cuts)) {
+    for (const [name, { mp4Quality = 28, webmQuality = 48, follow: box, ...cut }] of Object.entries(cuts)) {
       const base = `${job.out}-${name}`;
       const add = (file, inputs, work) => steps.push({ id: file, from: job.from, inputs: [job, cut, inputs], outputs: () => [file], work });
       add(`${base}.webp`, 'poster', async (source) => {
-        (manifest.videos[job.out] ??= {})[name] = await makePoster(job, cut, source, `${base}.webp`);
+        const made = ((manifest.videos[job.out] ??= {})[name] ??= {});
+        Object.assign(made, await makePoster(job, cut, source, `${base}.webp`));
       });
       add(`${base}.mp4`, mp4Quality, (source) => encode(job, cut, source, `${base}.mp4`, [
         '-c:v', 'libx264', '-preset', 'slow', '-crf', String(mp4Quality), '-g', '240', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
@@ -115,6 +117,15 @@ function allSteps() {
       add(`${base}.webm`, webmQuality, (source) => encode(job, cut, source, `${base}.webm`, [
         '-c:v', 'libsvtav1', '-preset', '6', '-crf', String(webmQuality), '-g', '240', '-pix_fmt', 'yuv420p10le',
       ]));
+      if (box) steps.push({
+        id: `${base}-follow`,
+        from: path.relative(sourceDir, path.join(outDir, `${base}.mp4`)), // the finished video, so this works without the original
+        inputs: [box, 'follow 2'],
+        outputs: () => [],
+        work: async (video) => {
+          manifest.videos[job.out][name].follow = await follow(video, box, { ...cut, fps: job.fps, fade: job.crossfade ?? 1 });
+        },
+      });
     }
   }
   for (const job of config.places ?? []) {

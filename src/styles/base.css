@@ -46,8 +46,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Metallic paint: a soft sheen and flecks, lit only around the mouse (see lib/flecks.js). */
-body::after {
+/* Metallic paint: a soft sheen and flecks, lit only around the mouse, once there is one (see lib/flecks.js). */
+.has-flecks body::after {
   content: '';
   position: fixed;
   inset: 0;

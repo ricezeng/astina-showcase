@@ -2,6 +2,7 @@ import {
   CubeCamera, HalfFloatType, MathUtils, Mesh, OrthographicCamera, PlaneGeometry, Raycaster, ShaderMaterial, Vector2,
   Vector3, WebGLCubeRenderTarget,
 } from 'three';
+import { takeDrawing } from '../../three/drawing.js';
 
 // Only with ?edit in the address. Click the car to get the numbers for a hotspot in
 // content.json, and save the stills that show before the 3D car has loaded. In the
@@ -11,7 +12,7 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
   const panel = document.createElement('form');
   panel.className = 'stage-edit';
   panel.innerHTML = `<p>Click the car, then copy the lines into content.json.</p><textarea rows="5" readonly></textarea>
-    <p><button type="button" data-copy>Copy</button> <button type="button" data-shape="wide">Save wide still</button> <button type="button" data-shape="tall">Save tall still</button>
+    <p><button type="button" data-copy>Copy</button> <button type="button" data-shape="wide">Save wide still and drawing</button> <button type="button" data-shape="tall">Save tall still and drawing</button>
     <button type="button" data-round hidden>Save 360° picture</button></p>`;
   root.append(panel);
   const output = panel.querySelector('textarea');
@@ -78,6 +79,22 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
     });
   }
 
+  /** The same picture as a technical drawing, which the page turns into the still. */
+  function drawing(shape, width = 2400, more = {}) {
+    const aspect = shape === 'wide' ? 16 / 9 : 4 / 5;
+    camera.clearViewOffset();
+    Object.assign(camera, { aspect, fov: lens(shape) });
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const style = getComputedStyle(document.documentElement);
+    const picture = takeDrawing(stage.renderer, camera, car, {
+      width, height: Math.round(width / aspect), weight: shape === 'wide' ? 2 : 3.2, gridOn: inside() ? /^paint/ : undefined,
+      colours: { paper: style.getPropertyValue('--background').trim(), ink: style.getPropertyValue('--text').trim(), haze: '#5b86b8' }, ...more,
+    }).toDataURL('image/jpeg', 0.92);
+    stage.resize();
+    return picture;
+  }
+
   /** The view all round from the driver's eye, laid out like a photo from a 360° camera: the front in the middle. */
   function seat360(width = 4096) {
     const cube = new WebGLCubeRenderTarget(1536, { type: HalfFloatType });
@@ -113,9 +130,13 @@ export function startEditing({ root, canvas, camera, controls, car, stage, scene
   const save = (name, picture) => Object.assign(document.createElement('a'), { download: name, href: picture }).click();
   panel.addEventListener('click', ({ target }) => {
     const { shape } = target.dataset;
-    if (shape) save(`poster-${inside() ? 'inside-' : ''}${shape}.jpg`, still(shape));
+    if (shape) {
+      const seat = inside() ? 'inside-' : '';
+      save(`poster-${seat}${shape}.jpg`, still(shape));
+      save(`drawing-${seat}${shape}.jpg`, drawing(shape));
+    }
     if ('round' in target.dataset) save('seat-360.jpg', seat360());
     if ('copy' in target.dataset) navigator.clipboard.writeText(output.value);
   });
-  window.editing = { still, seat360, scene, stage, camera, controls, car, look, engine, Vector3, MathUtils, Raycaster };
+  window.editing = { still, drawing, seat360, scene, stage, camera, controls, car, look, engine, Vector3, MathUtils, Raycaster };
 }

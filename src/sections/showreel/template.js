@@ -1,5 +1,5 @@
 import { html } from '../../lib/html.js';
-import { photo } from '../../lib/photo.js';
+import { drawing, photo } from '../../lib/photo.js';
 
 /**
  * The film: the car in a dark studio, drawn live. It runs as the visitor scrolls, and one tap plays
@@ -26,6 +26,7 @@ export function showreel({ showreel, viewer, engine: engineSection, labels }, me
   const icon = (name, path) => html`<svg class="icon-${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`;
   return html`<section class="showreel" id="film" data-film="${JSON.stringify(film)}" style="--seconds:${seconds}">
     <div class="reel-place"><div class="reel-screen">
+      ${drawing(showreel.drawing, { media, made: true })}
       <canvas class="reel-canvas" role="img" aria-label="${alt}"></canvas>
       <svg class="reel-lines" aria-hidden="true"></svg>
       <div class="reel-tags" aria-hidden="true">${shots.map((shot, i) => [

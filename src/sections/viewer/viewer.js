@@ -1,4 +1,5 @@
 import { calm } from '../../lib/motion.js';
+import { sweepWith } from '../../lib/sweep.js';
 
 // Opens a 3D stage, outside the car or in the driver's seat, or round the engine, whole, cut open
 // or taken apart, and its info cards. Taken apart, the list of the engine's parts by system shows
@@ -26,9 +27,21 @@ export function startStage(stage) {
   const bar = stage.querySelector('.apart-steps[data-for="part"]');
   const inside = () => stage.dataset.mode === 'inside';
 
+  // Until it is here, the drawing turns into the still as far as it has got
+  const sweeps = [...stage.querySelectorAll('.stage-still')].map(sweepWith);
   const progress = (share) => {
-    if (!scene) status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`;
+    if (scene) return;
+    status.textContent = `${status.dataset.loading} ${Math.round(share * 100)}%`;
+    for (const sweep of sweeps) sweep.to(share);
   };
+
+  /** Loads the stills of the view that opens, then the other view's, for whoever steps in or out before the 3D is here. */
+  async function loadStills(mode) {
+    const pictures = [...stage.querySelectorAll('.stage-still > picture img, .has-drawing .drawing img')];
+    const first = pictures.filter((picture) => picture.closest('.stage-poster').dataset.for === mode);
+    await Promise.all(first.map((picture) => picture.decode().catch(() => {})));
+    if (!navigator.connection?.saveData) for (const picture of pictures) picture.loading = 'eager';
+  }
 
   function load() {
     loading ??= import('./scene.js')
@@ -36,6 +49,7 @@ export function startStage(stage) {
       .then((ready) => {
         scene = ready;
         status.textContent = '';
+        for (const sweep of sweeps) sweep.done();
         stage.classList.add('is-ready');
         if (!stage.open) return;
         scene.start(inside(), current);
@@ -71,7 +85,10 @@ export function startStage(stage) {
       setMode(mode);
       stage.showModal();
       document.documentElement.classList.add('is-locked');
-      if (!scene) progress(0);
+      if (!scene) {
+        progress(0);
+        loadStills(mode);
+      }
       load();
       scene?.start(mode === 'inside', null);
       select(index);

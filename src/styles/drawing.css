@@ -1,0 +1,72 @@
+/* A still that starts out as a technical drawing: a line of light goes across and turns one into the
+   other. --sweep is where it is off to, 0 to 1, and --sweep-long how long that takes: see lib/sweep.js.
+   Only positions change, which even a phone does smoothly, and the browser keeps doing it while the page
+   is busy. With is-made the light leaves the drawing behind it instead of the still. */
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.has-drawing > .drawing {
+  display: block;
+}
+
+.drawing-sheet,
+.drawing-light,
+.drawing-sheet > picture {
+  transform: translateX(calc(var(--sweep, 0) * 100%));
+  transition: transform var(--sweep-long, 0s) var(--sweep-ease, linear), opacity 0.3s;
+  will-change: transform;
+}
+
+.drawing-sheet,
+.drawing-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The sheet moves out of the way, and the picture in it stays where it is */
+.drawing-sheet > picture {
+  display: block;
+  height: 100%;
+  transform: translateX(calc(var(--sweep, 0) * -100%));
+}
+
+.drawing.is-made .drawing-sheet {
+  transform: translateX(calc((var(--sweep, 0) - 1) * 100%));
+}
+
+.drawing.is-made .drawing-sheet > picture {
+  transform: translateX(calc((1 - var(--sweep, 0)) * 100%));
+}
+
+/* The line, and its glow on what it has just made. Neither shows before it sets off or once it has arrived. */
+.drawing-light {
+  overflow: visible;
+  opacity: 0;
+}
+
+.is-sweeping > .drawing > .drawing-light {
+  opacity: 1;
+}
+
+.drawing-light::before,
+.drawing-light::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 100%;
+  width: clamp(4rem, 16vw, 18rem);
+  background: linear-gradient(to left, rgb(var(--text-rgb) / 34%), rgb(var(--text-rgb) / 9%) 35%, transparent);
+}
+
+.drawing-light::after {
+  width: 2px;
+  background: var(--text);
+  box-shadow: 0 0 1.25rem 0.25rem color-mix(in srgb, var(--text) 45%, transparent);
+}

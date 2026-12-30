@@ -1,4 +1,5 @@
 @import './base.css';
+@import './drawing.css';
 @import '../sections/hero/hero.css';
 @import '../sections/menu/menu.css';
 @import '../sections/facts/facts.css';
@@ -6,3 +7,4 @@
 @import '../sections/viewer/viewer.css';
 @import '../sections/story/story.css';
 @import '../sections/gallery/gallery.css';
+@import './appear.css';

@@ -157,9 +157,14 @@
 }
 
 /* The live car shows more of its surroundings where the screen has another shape than the still, so there the still fades out */
-.stage-poster img {
+.stage-still {
+  position: relative;
   width: min(100vw, 100vh * 16 / 9);
   mask: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+}
+
+.stage-still img {
+  width: 100%;
 }
 
 .stage-canvas {
@@ -251,7 +256,7 @@
   display: flex;
   gap: 0.25rem;
   padding: 2.5rem var(--edge) calc(0.75rem + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, color-mix(in srgb, var(--background) 92%, transparent) 45%, transparent);
+  background: linear-gradient(to top, rgb(var(--background-rgb) / 92%) 45%, transparent);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -815,7 +820,7 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 2.5rem var(--edge) calc(0.75rem + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, color-mix(in srgb, var(--background) 92%, transparent) 45%, transparent);
+  background: linear-gradient(to top, rgb(var(--background-rgb) / 92%) 45%, transparent);
   pointer-events: none;
 }
 
@@ -1098,7 +1103,7 @@
 }
 
 @media (min-aspect-ratio: 16 / 9) {
-  .stage-poster img {
+  .stage-still {
     mask: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
   }
 }
@@ -1108,7 +1113,7 @@
     height: min(100vw * 5 / 4, 80svh);
   }
 
-  .stage-poster img {
+  .stage-still {
     width: min(100vw, 100vh * 4 / 5);
   }
 }

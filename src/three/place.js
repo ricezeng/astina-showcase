@@ -4,6 +4,7 @@ import {
   OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, PMREMGenerator, RedFormat, RepeatWrapping, ShaderMaterial, SRGBColorSpace, Texture, Vector2,
   Vector3, Vector4, WebGLRenderTarget,
 } from 'three';
+import { atOnce } from '../lib/slowly.js';
 import { lightCabin } from './daylight.js';
 import { drawShadow, SHADE } from './shadow.js';
 import { createSun } from './sun.js';
@@ -54,7 +55,7 @@ async function picture(url, { colour = false, round = false, tiled = false } = {
  * Returns its scenery with the sun, the soft light for rough surfaces, shade(car) for the car's shadow
  * and cabin, and what the car's own materials need to mirror it (uniforms and mirror, see materials.js).
  */
-export function createPlace(renderer, { settings, view, gain, ground, grain, behind, shape }, { turn = 0, phone = false } = {}) {
+export async function createPlace(renderer, { settings, view, gain, ground, grain, behind, shape }, { turn = 0, phone = false } = {}) {
   const lights = phone ? 64 : 128;
   const sun = settings.sun && createSun(renderer, settings.sun, MathUtils.degToRad(turn), phone ? { sharp: 1024, shadows: 16 } : {});
   const angle = MathUtils.degToRad(turn);
@@ -100,28 +101,39 @@ export function createPlace(renderer, { settings, view, gain, ground, grain, beh
     mirror: MIRROR,
     light: null,
     lens: uniforms.placeLens.value,
-    shade,
+    shade: (car) => atOnce(shading(car)),
+    shading,
     refresh,
   };
 
-  /** Works out the car's shadow on the ground, and the daylight in its cabin. */
-  function shade(car) {
+  /** Works out the car's shadow on the ground, and the daylight in its cabin: with shade() in one go, or bit by bit, see slowly.js. */
+  function* shading(car) {
     drawShadow(renderer, shadow, car, settings.lights.slice(0, lights), angle);
+    yield;
     sun?.shade(car);
+    yield;
     const cabin = [];
     car.traverse((mesh) => mesh.isMesh && mesh.userData.cabin && cabin.push(mesh));
     if (!cabin.length) return; // nothing has a cabin to light, such as an engine on its stand
-    uniforms.placeDay.value?.renderTarget.dispose();
     const { all, ways } = settings.daylight;
-    [uniforms.placeDay.value, uniforms.placeDayFrom.value] = lightCabin(renderer, car, { all, ways: ways.slice(0, lights) }, angle).textures;
+    const day = yield* lightCabin(renderer, car, { all, ways: ways.slice(0, lights) }, angle);
+    uniforms.placeDay.value?.renderTarget.dispose();
+    [uniforms.placeDay.value, uniforms.placeDayFrom.value] = day.textures;
   }
 
   /** Phones can take the graphics memory back while the page is in the background. */
   function refresh() {
+    const { light, tidy } = softLight(renderer, uniforms);
     place.light?.dispose();
-    place.light = softLight(renderer, uniforms);
+    place.light = light;
+    tidy();
   }
+  // three.js would stop and wait for the materials that this needs. So a first round only has them compiled.
+  const trial = softLight(Object.create(renderer, { render: { value: (scene, camera) => renderer.compile(scene, camera) } }), uniforms);
+  while (!renderer.info.programs.every((program) => program.isReady())) await new Promise((done) => setTimeout(done, 10));
   refresh();
+  trial.light.dispose();
+  trial.tidy();
   return place;
 }
 
@@ -154,8 +166,7 @@ const LOOKUP = `
   }
   // Blurred over this many pixels of the picture.
   vec3 placeBlurred(sampler2D map, vec2 at, float over) {
-    float level = log2(max(over, 0.001));
-    if (level <= 0.0) return placeSmooth(map, at);
+    float level = max(0.0, log2(max(over, 0.001)));
     vec3 soft = textureLod(map, at, level).rgb;
     return level < 1.0 ? mix(placeSmooth(map, at), soft, level) : soft;
   }
@@ -434,7 +445,7 @@ function edgeAt(list, way) {
 
 // ---------------------------------------------------------------- light and shadow
 
-/** The whole photo as soft light, for rough and matt surfaces. */
+/** The whole photo as soft light, for rough and matt surfaces. Call tidy() once it is made. */
 function softLight(renderer, uniforms) {
   const flat = new WebGLRenderTarget(1024, 512, { type: HalfFloatType, colorSpace: LinearSRGBColorSpace, magFilter: LinearFilter, minFilter: LinearFilter, depthBuffer: false });
   flat.texture.mapping = EquirectangularReflectionMapping;
@@ -456,9 +467,5 @@ function softLight(renderer, uniforms) {
   renderer.setRenderTarget(null);
   const maker = new PMREMGenerator(renderer);
   const light = maker.fromEquirectangular(flat.texture);
-  maker.dispose();
-  flat.dispose();
-  sheet.geometry.dispose();
-  material.dispose();
-  return light;
+  return { light, tidy: () => [maker, flat, sheet.geometry, material].forEach((thing) => thing.dispose()) };
 }

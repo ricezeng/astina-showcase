@@ -1,7 +1,8 @@
 import {
-  BackSide, Color, Group, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RedFormat,
-  Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget,
+  BackSide, Color, CubeTexture, Group, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RedFormat,
+  ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget,
 } from 'three';
+import { atOnce } from '../lib/slowly.js';
 import { drawShadow, SHADE } from './shadow.js';
 
 // A dark studio with a polished floor, for the film. It is made in code, so there is nothing to
@@ -74,17 +75,18 @@ export function createStudio(renderer, { background, phone = false }) {
     veil: 'float cutAt = dot(vWorld, studioCut.xyz) + studioCut.w; if (cutAt < 0.0) discard;',
     edge: 'gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0.0, 60.0) + studioCutLight * exp(-cutAt * 70.0) * gl_FragColor.a;',
     behind: 'studioThrown(vWorld, -inverseTransformDirection(normalize(vNormal), viewMatrix)) * vec3(0.0016, 0.0021, 0.003) + studioFar * 0.12',
-    light: null,
+    light: { texture: nothing() },
     lens: new Vector2(0, 6),
     set: { dawn: uniforms.studioDawn.value, tunnel: uniforms.studioTunnel.value, bar: uniforms.studioBar.value, cut: uniforms.studioCut.value, cutLight: uniforms.studioCutLight.value, moved: floorUniforms.moved.value, head: floorUniforms.head.value, tail: floorUniforms.tail.value, shine: floorUniforms.shine, glint: uniforms.studioGlint },
-    shade,
-    refresh,
+    shade: (car) => atOnce(shading(car)),
+    shading,
+    refresh() {}, // nothing here was worked out ahead but the shadow
     lamps,
     before,
   };
 
   /** Works out the car's soft shadow on the floor, from light that comes mostly from above. */
-  function shade(car) {
+  function* shading(car) {
     const count = phone ? 32 : 64;
     const ways = Array.from({ length: count }, (_, i) => {
       const up = Math.sqrt(1 - (0.92 * (i + 0.5)) / count);
@@ -92,17 +94,9 @@ export function createStudio(renderer, { background, phone = false }) {
       const out = Math.sqrt(1 - up * up);
       return [out * Math.cos(turn), up, out * Math.sin(turn)];
     });
+    yield;
     drawShadow(renderer, shadow, car, ways, 0);
   }
-
-  /** three.js only lets a material mirror something once there is an environment. This one is empty: the lamps are worked out instead. */
-  function refresh() {
-    studio.light?.dispose();
-    const maker = new PMREMGenerator(renderer);
-    studio.light = maker.fromScene(new Scene());
-    maker.dispose();
-  }
-  refresh();
 
   /**
    * Sets the lamps, [{ at, along, long, across, wide, power, colour }]: at is the middle, along a way
@@ -159,6 +153,12 @@ export function createStudio(renderer, { background, phone = false }) {
   return studio;
 }
 
+/** three.js only lets a material mirror something once there are surroundings. These are black, and never looked at: the lamps are worked out instead. */
+function nothing() {
+  const texture = new CubeTexture();
+  return Object.assign(texture, { isPMREMTexture: true, mipmaps: [{ width: 1, height: 1 }] }); // or it would work out softer copies of it, which takes a while
+}
+
 /** The light that the film (film.js) prints as this colour: the way back along the dark end of its curve. */
 function undeveloped(colour) {
   const back = (y) => 0.22 * Math.max(0, y / 0.22) ** (1 / 1.33);
@@ -172,7 +172,9 @@ const VERTEX = `varying vec3 vWorld;
     gl_Position = projectionMatrix * viewMatrix * world;
   }`;
 
-// Shared by the room and the car: the light of the lamps and of the room.
+// Shared by the room and the car: the light of the lamps and of the room. The loops go up to
+// studioCount and not to a fixed number: Windows would write a loop of known length out in full,
+// again and again, and take several times as long to prepare each material.
 const LOOKUP = `
   uniform int studioCount;
   uniform vec4 studioAt[${LAMPS}], studioAlong[${LAMPS}], studioAcross[${LAMPS}];
@@ -192,8 +194,7 @@ const LOOKUP = `
   // The lamps, seen from a point along a way, blurred over an angle. below: by way of the floor.
   vec3 studioLamps(vec3 from, vec3 way, float blur, bool below) {
     vec3 light = vec3(0.0);
-    for (int i = 0; i < ${LAMPS}; i++) {
-      if (i >= studioCount) break;
+    for (int i = 0; i < studioCount; i++) {
       if (below && studioTint[i].w < 0.0) continue;
       vec4 at = studioAt[i], along = studioAlong[i], across = studioAcross[i];
       vec3 to = at.xyz - from;
@@ -265,8 +266,7 @@ const LOOKUP = `
   // What the lamps throw on a matt surface.
   vec3 studioThrown(vec3 on, vec3 facing) {
     vec3 light = 3.14159265 * studioFar * (1.0 + 0.3 * studioDawn.w * (1.0 - abs(facing.y)));
-    for (int i = 0; i < ${LAMPS}; i++) {
-      if (i >= studioCount) break;
+    for (int i = 0; i < studioCount; i++) {
       vec4 at = studioAt[i], along = studioAlong[i], across = studioAcross[i];
       vec3 from = on - at.xyz;
       vec3 to = along.xyz * clamp(dot(from, along.xyz), -along.w, along.w) + across.xyz * clamp(dot(from, across.xyz), -across.w, across.w) - from;

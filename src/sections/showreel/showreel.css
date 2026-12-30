@@ -7,9 +7,31 @@
 /* One screen that stays in place while the page scrolls past behind it: 10% of its height for each second of the film. */
 .showreel.is-live {
   --reel: calc(100svh - var(--menu));
+  position: relative;
   height: calc(var(--reel) + var(--seconds) * 10svh);
   margin-top: clamp(3rem, 7vw, 6rem);
   padding: 0;
+}
+
+/* Above and below the picture, the glow round the mouse (styles/base.css) fades out before its edge */
+.showreel.is-live::before,
+.showreel.is-live::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 9rem;
+}
+
+.showreel.is-live::before {
+  bottom: 100%;
+  background: linear-gradient(to top, var(--background), transparent);
+}
+
+.showreel.is-live::after {
+  top: 100%;
+  background: linear-gradient(to bottom, var(--background), transparent);
 }
 
 .is-live .reel-place {
@@ -38,6 +60,26 @@
   transition: opacity 1.4s;
 }
 
+/* While the film loads, the car is drawn where it will come together, in step with it. It is as
+   large as the film shows it: the lens keeps the width on a narrow screen, and the height on a wide one. */
+.reel-screen > .drawing {
+  container-type: size;
+  transition: opacity 1.2s 0.5s, visibility 0s 1.7s;
+}
+
+.reel-screen > .drawing img {
+  position: absolute;
+  inset: 0;
+  width: min(100cqw, 100cqh * 16 / 9);
+  margin: auto;
+  mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+.is-ready .reel-screen > .drawing {
+  visibility: hidden;
+  opacity: 0;
+}
+
 .is-ready .reel-canvas {
   opacity: 1;
 }
@@ -49,7 +91,7 @@
   background:
     linear-gradient(to bottom, var(--background), transparent 9%),
     linear-gradient(to top, var(--background) 1%, transparent 12%),
-    radial-gradient(ellipse 60% 62% at 0% 100%, color-mix(in srgb, var(--background) 88%, transparent), transparent);
+    radial-gradient(ellipse 60% 62% at 0% 100%, rgb(var(--background-rgb) / 88%), transparent);
   pointer-events: none;
 }
 
@@ -321,10 +363,6 @@
   overflow: clip;
 }
 
-.reel-player .reel-canvas {
-  opacity: 1;
-}
-
 .reel-icon {
   display: none;
   place-items: center;
@@ -408,7 +446,7 @@
   .is-live .reel-screen::before {
     background:
       linear-gradient(to bottom, var(--background), transparent 9%),
-      linear-gradient(to top, var(--background) 5%, color-mix(in srgb, var(--background) 68%, transparent) 28%, transparent 50%);
+      linear-gradient(to top, var(--background) 5%, rgb(var(--background-rgb) / 68%) 28%, transparent 50%);
   }
 
   .reel-foot {

@@ -1,5 +1,5 @@
 import { html } from '../../lib/html.js';
-import { photo } from '../../lib/photo.js';
+import { drawing, photo, still } from '../../lib/photo.js';
 
 // On the page: stills of the 3D car, from outside and from the driver's seat, and of the
 // engine on its stand, each with the names of its parts. A tap on one shows it in 3D, with its text. Each stage is a full-screen dialog with
@@ -22,7 +22,7 @@ function section(part, { id, mode, stage, first, button, labels, media }) {
   return html`<section class="viewer viewer-${mode}" id="${id}">
     <h2>${part.title}</h2>
     ${part.text && html`<p class="viewer-text">${part.text}</p>`}
-    <div class="viewer-front">${still(part, media)}<button class="viewer-open" type="button" data-open="${mode}" data-stage="${stage}" hidden>${button}</button></div>
+    <div class="viewer-front">${picture(part, media)}<button class="viewer-open" type="button" data-open="${mode}" data-stage="${stage}" hidden>${button}</button></div>
     ${hotspots.length > 0 && html`<ol class="viewer-parts">${hotspots.map((spot, i) => html`<li><button type="button" data-open="${mode}" data-stage="${stage}" data-part="${first + i}" ${planned(spot)} ${shows(spot)}>
       <span class="part-number">${i + 1}</span><span class="part-title">${spot.title}</span>
       ${spot.status && html`<span class="part-status">${labels.comingSoon}</span>`}
@@ -173,8 +173,8 @@ function dialog(thing, { name, interior = null, apart = null, look, controls = '
     data-place="./media/${place.image}" data-place-turn="${place.turn}" data-brightness="${place.brightness}"
     ${interior && html`data-alt-inside="${interior.alt}"`}
     ${seated && html`data-eye="${numbers(interior.eye)}" data-look="${numbers(interior.look)}" data-panorama="${panorama(interior.panorama, media)}" data-panorama-turn="${interior.panorama?.turn}"`}>
-    <div class="stage-poster" data-for="outside">${still(thing, media)}</div>
-    ${interior?.poster && html`<div class="stage-poster" data-for="inside">${still(interior, media)}</div>`}
+    <div class="stage-poster" data-for="outside"><div class="stage-still">${picture(thing, media)}</div></div>
+    ${interior?.poster && html`<div class="stage-poster" data-for="inside"><div class="stage-still">${picture(interior, media)}</div></div>`}
     <canvas class="stage-canvas" tabindex="0" role="img" aria-label="${thing.alt}"></canvas>
     <div class="stage-pins" aria-hidden="true">${outside.map((spot, i) => pin(spot, i, 'outside'))}${seat.map((spot, i) => pin(spot, outside.length + i, 'inside'))}</div>
     <p class="stage-status" role="status" data-loading="${labels.loading}" data-failed="${labels.no3d}"></p>
@@ -207,13 +207,8 @@ function card(part, i, labels, media) {
   </article>`;
 }
 
-/** A wide still, and a tall one for phones held upright. */
-export function still({ poster, alt }, media) {
-  return html`<picture>
-    <source media="(orientation: portrait)" ${sources(`${poster}-tall`, media)} />
-    <img ${sources(`${poster}-wide`, media)} src="${file(`${poster}-wide`, 1200)}" alt="${alt}" loading="lazy" decoding="async" />
-  </picture>`;
-}
+/** Its still, and the drawing that turns into it. */
+const picture = (part, media) => html`${still(part.poster, { media, alt: part.alt })}${drawing(part.drawing, { media })}`;
 
 /** The sizes of a 360° photo, for the stage to pick from: "url width, url width". */
 function panorama(settings, media) {
@@ -226,8 +221,3 @@ const planned = (part) => part.status === 'coming-soon' && html`data-planned`;
 const shows = (part) => part.shows && html`data-shows="${part.shows}"`; // working, at once, in place of a card
 const numbers = (point) => point?.join(',');
 const file = (name, width) => `./media/${name}-${width}.webp`;
-
-function sources(name, media) {
-  const { width, height, widths } = media.images[name];
-  return html`srcset="${widths.map((w) => `${file(name, w)} ${w}w`).join(', ')}" sizes="100vw" width="${width}" height="${height}"`;
-}

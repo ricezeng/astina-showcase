@@ -97,6 +97,10 @@
       "description": "The film: the viewer's 3D car in a dark studio, drawn live while the visitor scrolls, or played on its own with sound. Needs viewer.",
       "properties": {
         "nav": { "type": "string", "description": "Link text in the menu" },
+        "drawing": {
+          "$ref": "#/definitions/image",
+          "description": "Optional: the car as a technical drawing, without -wide and -tall, drawn while the film loads. Save it from the site opened with ?edit."
+        },
         "alt": { "$ref": "#/definitions/text", "description": "What the film shows, for people who can't see it" },
         "play": { "$ref": "#/definitions/text", "description": "The button that plays it" },
         "replay": { "$ref": "#/definitions/text", "description": "What the small buttons do, for people who can't see them" },
@@ -236,6 +240,10 @@
           "$ref": "#/definitions/image",
           "description": "Stills of the 3D car, without -wide and -tall. Save them from the site opened with ?edit."
         },
+        "drawing": {
+          "$ref": "#/definitions/image",
+          "description": "Optional: the same view as a technical drawing, without -wide and -tall. A line of light turns it into the still. Save it with the still from the site opened with ?edit."
+        },
         "alt": { "$ref": "#/definitions/text", "description": "What the 3D car looks like, for people who can't see it" },
         "paint": {
           "type": "object",
@@ -368,6 +376,10 @@
         "poster": {
           "$ref": "#/definitions/image",
           "description": "Stills of the 3D engine, without -wide and -tall. Save them from the site opened with ?edit."
+        },
+        "drawing": {
+          "$ref": "#/definitions/image",
+          "description": "Optional: the same view as a technical drawing, without -wide and -tall. A line of light turns it into the still. Save it with the still from the site opened with ?edit."
         },
         "alt": { "$ref": "#/definitions/text", "description": "What the 3D engine looks like, for people who can't see it" },
         "place": { "$ref": "#/properties/viewer/properties/place" },
@@ -523,6 +535,10 @@
         "poster": {
           "$ref": "#/definitions/image",
           "description": "Stills from the driver's seat, without -wide and -tall. Save them from the site opened with ?edit, in the seat."
+        },
+        "drawing": {
+          "$ref": "#/definitions/image",
+          "description": "Optional: the same view as a technical drawing, without -wide and -tall. A line of light turns it into the still. Save it with the still from the site opened with ?edit."
         },
         "alt": { "$ref": "#/definitions/text", "description": "What the view from the seat looks like, for people who can't see it" },
         "eye": { "$ref": "#/definitions/point", "description": "The driver's eyes" },

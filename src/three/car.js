@@ -1,6 +1,7 @@
 import { BufferAttribute, MeshBasicMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { createRest } from '../lib/slowly.js';
 import { createFinishes } from './materials.js';
 
 const CABIN = /^(cabin|dash|steering)/;
@@ -15,8 +16,10 @@ export async function loadCar(url, { onProgress, place = null, ...look }) {
   const { scene: car } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '');
   const { finish, cabinLight, needles } = createFinishes({ ...look, place: setting });
   if (setting) car.getObjectByName('ground')?.removeFromParent();
-  car.traverse((mesh) => {
-    if (!mesh.isMesh) return;
+  const rest = createRest();
+  const meshes = [];
+  car.traverse((mesh) => mesh.isMesh && meshes.push(mesh));
+  for (const mesh of meshes) {
     const part = partOf(mesh, car);
     const { position, _ao: shading } = mesh.geometry.attributes;
     if (!shading) mesh.geometry.setAttribute('_ao', new BufferAttribute(new Uint8Array(position.count).fill(255), 1, true)); // a model without its own shading
@@ -24,7 +27,8 @@ export async function loadCar(url, { onProgress, place = null, ...look }) {
     mesh.material = part === 'ground' ? shadow() : finish(mesh.material, mesh.userData.cabin);
     // Glass last, and the lamp glass after what is behind it.
     if (mesh.material.transparent) mesh.renderOrder = part === 'ground' ? -1 : 1;
-  });
+    await rest(); // the pictures that a finish needs are drawn here, which takes a moment
+  }
   return { car, cabinLight, needles };
 }
 

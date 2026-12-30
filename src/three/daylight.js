@@ -18,9 +18,10 @@ const SIDE = 0.05; // metres. Longer triangles are divided, so that the light ca
 /**
  * Lights the cabin of a car. daylight: from the place's settings, see scripts/place.mjs.
  * angle: how far the place is turned. Returns the light on each corner, and where it comes from.
- * Each cabin mesh gets the attribute spot: which corner of the pictures belongs to a point.
+ * Each cabin mesh gets the attribute spot: which corner of the pictures belongs to a point. It is a
+ * generator, which yields where it can be interrupted: see slowly.js.
  */
-export function lightCabin(renderer, car, { all, ways }, angle) {
+export function* lightCabin(renderer, car, { all, ways }, angle) {
   car.updateMatrixWorld(true);
   const solid = [];
   const panes = [];
@@ -30,7 +31,7 @@ export function lightCabin(renderer, car, { all, ways }, angle) {
     (mesh.material.transparent ? panes : solid).push(mesh);
     if (mesh.userData.cabin) cabin.push(mesh);
   });
-  const count = numberCorners(cabin);
+  const count = yield* numberCorners(cabin);
 
   const seen = new WebGLRenderTarget(SEEN, SEEN, { minFilter: NearestFilter, magFilter: NearestFilter, depthTexture: new DepthTexture(SEEN, SEEN) });
   const day = new WebGLRenderTarget(ROW, Math.ceil(count / ROW), { count: 2, type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
@@ -44,8 +45,10 @@ export function lightCabin(renderer, car, { all, ways }, angle) {
     reach: { value: new Vector2() }, // half the width and half the depth that a light sees, in metres
   };
   const block = shapeOf(solid, ['pass'], new ShaderMaterial({ ...FLAT, side: DoubleSide }));
+  yield;
   const tint = shapeOf(panes, ['pass'], new ShaderMaterial({ ...FLAT, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor }));
   const geometry = shapeOf(cabin, ['normal', 'spot'], tint.material).geometry.setIndex(null); // every corner once
+  yield;
   const corners = new Points(geometry, new ShaderMaterial({ ...CORNERS, uniforms, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, transparent: true }));
   corners.frustumCulled = false;
   geometry.computeBoundingBox();
@@ -56,13 +59,14 @@ export function lightCabin(renderer, car, { all, ways }, angle) {
   const car3d = new Scene().add(block, tint);
   const list = new Scene().add(corners);
   const { autoClear } = renderer;
-  renderer.autoClear = false;
   renderer.setRenderTarget(day);
   renderer.setClearColor(0x000000, 0);
   renderer.clear();
-  renderer.setClearColor(0xffffff, 1);
   const sky = new Vector3();
-  for (const [x, y, z, red, green, blue] of ways) {
+  for (const [i, [x, y, z, red, green, blue]] of ways.entries()) {
+    if (i % 16 === 0) yield;
+    renderer.autoClear = false;
+    renderer.setClearColor(0xffffff, 1);
     uniforms.way.value.set(x, y, z).applyAxisAngle(eye.up, angle);
     const bright = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
     uniforms.light.value.setScalar(bright).lerp(sky.set(red, green, blue), COLOUR).multiplyScalar((LIFT * all) / ways.length);
@@ -75,20 +79,21 @@ export function lightCabin(renderer, car, { all, ways }, angle) {
     renderer.render(car3d, eye);
     renderer.setRenderTarget(day);
     renderer.render(list, eye);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(0x000000, 1);
+    renderer.autoClear = autoClear;
   }
-  renderer.setRenderTarget(null);
-  renderer.setClearColor(0x000000, 1);
-  renderer.autoClear = autoClear;
   for (const thing of [seen, block.geometry, tint.geometry, geometry, block.material, tint.material, corners.material]) thing.dispose();
   return day;
 }
 
 /** Numbers all corners of the cabin, after dividing what is too large. Halves that share a shape each get numbers of their own. */
-function numberCorners(meshes) {
+function* numberCorners(meshes) {
   const divided = new Map();
   let count = 0;
   for (const mesh of meshes) {
     if (!mesh.geometry.attributes.spot) {
+      yield;
       if (!divided.has(mesh.geometry)) divided.set(mesh.geometry, divide(mesh.geometry, SIDE / mesh.matrixWorld.getMaxScaleOnAxis()));
       const { index, attributes } = divided.get(mesh.geometry);
       mesh.geometry = new BufferGeometry().setIndex(index);

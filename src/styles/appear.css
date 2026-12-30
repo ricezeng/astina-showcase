@@ -1,0 +1,54 @@
+/* Things that come in as they are scrolled into view: see lib/appear.js. They wait with is-waiting,
+   and once it goes, they come in, --after seconds later. Printed, everything is simply there. */
+
+@media screen {
+  /* Words rise out of a line, like the titles in the film */
+  .rise {
+    clip-path: inset(-10% -10% -20% -10%);
+    transition: clip-path 0.9s var(--ease) var(--after, 0s), transform 0.9s var(--ease) var(--after, 0s);
+  }
+
+  .rise.is-waiting {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.6em);
+    transition: none;
+  }
+
+  /* A photo is dim until a line of light has gone across it. The first of the two is what it hasn't
+     reached yet, the other the line, with its glow on what it has just lit. */
+  .wipe {
+    --long: 1.1s;
+    --way: cubic-bezier(0.55, 0, 0.25, 1);
+    position: relative;
+    overflow: clip;
+  }
+
+  .wipe::before,
+  .wipe::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    transform: translateX(calc(100% + 2px));
+    transition: transform var(--long) var(--way) var(--after, 0s), opacity 0.4s calc(var(--long) * 0.85 + var(--after, 0s));
+  }
+
+  .wipe::before {
+    background: color-mix(in srgb, var(--background) 78%, transparent);
+  }
+
+  .wipe::after {
+    inset: 0 100% 0 -100%;
+    border-right: 2px solid var(--text);
+    background: linear-gradient(to left, rgb(var(--text-rgb) / 34%), transparent 30%);
+    opacity: 0;
+  }
+
+  .wipe.is-waiting::before,
+  .wipe.is-waiting::after {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

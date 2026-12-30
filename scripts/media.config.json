@@ -1,5 +1,5 @@
 {
-  "//": "Boxes (crop, hide) are [left, top, right, bottom] as fractions of the upright photo. 'at' is the time in seconds for a still from a video. See README.md.",
+  "//": "Boxes (crop, hide) are [left, top, right, bottom] as fractions of the upright photo. 'at' is the time in seconds for a still from a video. 'follow' is the box round the car in the first frame of the finished video. See README.md.",
   "images": [
     { "out": "gallery/bridge-bend", "from": "DJI_0195.MP4", "at": 148, "share": true },
     { "out": "gallery/lookout-rear", "from": "IMG_6131.HEIC", "crop": [0, 0.17, 1, 0.99] },
@@ -21,6 +21,10 @@
     { "out": "viewer/astina-tall", "from": "../scripts/model/poster-tall.jpg", "quality": 84, "maxKB": 340 },
     { "out": "viewer/engine-wide", "from": "../scripts/model/engine/poster-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
     { "out": "viewer/engine-tall", "from": "../scripts/model/engine/poster-tall.jpg", "quality": 84, "maxKB": 340 },
+    { "out": "viewer/astina-drawing-wide", "from": "../scripts/model/drawing-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 82, "maxKB": 420 },
+    { "out": "viewer/astina-drawing-tall", "from": "../scripts/model/drawing-tall.jpg", "quality": 82, "maxKB": 340 },
+    { "out": "viewer/engine-drawing-wide", "from": "../scripts/model/engine/drawing-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 82, "maxKB": 420 },
+    { "out": "viewer/engine-drawing-tall", "from": "../scripts/model/engine/drawing-tall.jpg", "quality": 82, "maxKB": 340 },
 
     { "out": "film/scan", "from": "../scripts/model/film/scan.jpg", "quality": 84 },
     { "out": "film/lines", "from": "../scripts/model/film/lines.jpg", "quality": 84 },
@@ -30,9 +34,13 @@
     { "out": "film/apart", "from": "../scripts/model/film/apart.jpg", "quality": 84 },
     { "out": "film/motion", "from": "../scripts/model/film/motion.jpg", "quality": 84 },
     { "out": "film/end", "from": "../scripts/model/film/end.jpg", "quality": 84 },
+    { "out": "film/drawing-wide", "from": "../scripts/model/film/drawing-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 82, "maxKB": 420 },
+    { "out": "film/drawing-tall", "from": "../scripts/model/film/drawing-tall.jpg", "widths": [480, 800, 1200], "quality": 82 },
 
     { "out": "interior/cabin-wide", "from": "../scripts/model/poster-inside-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
     { "out": "interior/cabin-tall", "from": "../scripts/model/poster-inside-tall.jpg", "quality": 84, "maxKB": 340 },
+    { "out": "interior/cabin-drawing-wide", "from": "../scripts/model/drawing-inside-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 82, "maxKB": 420 },
+    { "out": "interior/cabin-drawing-tall", "from": "../scripts/model/drawing-inside-tall.jpg", "quality": 82, "maxKB": 340 },
     { "out": "interior/gauges", "from": "IMG_6647.MOV", "at": 19.6, "turn": 90, "crop": [0.1, 0, 0.76, 0.43] },
     { "out": "interior/gear-lever", "from": "IMG_6651.HEIC", "crop": [0.02, 0.4, 0.62, 0.665] },
 
@@ -80,8 +88,8 @@
       "fps": 30,
       "maxMB": 8,
       "cuts": {
-        "wide": { "width": 1920, "height": 1080, "mp4Quality": 28, "webmQuality": 48 },
-        "phone": { "crop": "1216:2160:(iw-1216)*0.48:0", "width": 720, "height": 1280, "mp4Quality": 28, "webmQuality": 46 }
+        "wide": { "width": 1920, "height": 1080, "mp4Quality": 28, "webmQuality": 48, "follow": [0.441, 0.636, 0.487, 0.694] },
+        "phone": { "crop": "1216:2160:(iw-1216)*0.48:0", "width": 720, "height": 1280, "mp4Quality": 28, "webmQuality": 46, "follow": [0.36, 0.633, 0.495, 0.695] }
       }
     }
   ]

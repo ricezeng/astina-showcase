@@ -21,9 +21,10 @@ function once(draw) {
   return () => (texture ??= draw());
 }
 
+/** Drawn by the processor, as willReadFrequently asks: a graphics chip that draws each of these once, to hand it on, holds up the page. */
 export function canvas(width, height) {
   const element = Object.assign(document.createElement('canvas'), { width, height });
-  return [element, element.getContext('2d')];
+  return [element, element.getContext('2d', { willReadFrequently: true })];
 }
 
 /** size: how many metres one tile covers. Leave it out for pictures that fit the part exactly. */

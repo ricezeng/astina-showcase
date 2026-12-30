@@ -208,7 +208,7 @@ export const SUN_SEEN = `
     for (int i = 0; i < 6; i++) {
       float turn = float(i) * 2.399963 + noise;
       vec2 off = 1.6 * pixel * sqrt((float(i) + 0.5) / 6.0) * vec2(cos(turn), sin(turn));
-      if (at.z + dot(slope, off) - 0.0008 < texture(sunDepths, at.xy + off).r) lit += behindGlass ? texture(sunSeen, at.xy + off).r : 1.0;
+      if (at.z + dot(slope, off) - 0.0008 < textureLod(sunDepths, at.xy + off, 0.0).r) lit += behindGlass ? textureLod(sunSeen, at.xy + off, 0.0).r : 1.0;
     }
     return lit / 6.0;
   }`;
