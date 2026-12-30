@@ -40,13 +40,13 @@ export function createBank() {
     return made;
   }
 
-  /** Starts on sounds that will be needed soon. */
+  /** Starts on sounds that will be needed soon. Resolves once they are made, or have failed. */
   function prepare(jobs) {
-    for (const job of jobs) {
-      const made = begin(job);
-      made.catch(() => {}); // whoever asks for it hears about it
+    return Promise.allSettled(jobs.map((job) => {
+      const made = begin(job); // whoever asks for it hears about it if it fails
       prepared.set(JSON.stringify(job), made);
-    }
+      return made;
+    }));
   }
 
   /** job: see make() in synth.js. Resolves to { tracks, rate, rpm }. */

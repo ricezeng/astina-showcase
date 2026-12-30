@@ -232,13 +232,13 @@ export function createFinishes({ paint, flecks, plate, tyre, place = null, liveG
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { cabinLight, fleckColour, needles, ...relief, ...(wall && { tyreMap: { value: textures.tyre() } }), ...place?.uniforms, ...(mirror && material.userData) });
       addShading(shader, { inside, speckled, relief: Boolean(relief), wall, grime, rust, lamp, behindRibs, mirror, place });
-      if (!glass) darkBehind(shader);
+      if (!glass) darkBehind(shader, place?.behind);
       if (live) addNeedles(shader);
       if (place) standIn(shader, place, glass);
       if (upright) shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vec2(abs(vWorld.x) * ${glsl(1 / (LAMP_RIBS.count * LAMP_RIBS.width))}, vMapUv.y));`);
       if (place && look.clearcoat && !glass) underCoat(shader);
     };
-    material.customProgramCacheKey = () => `${inside}${speckled}${live}${Boolean(relief)}${glass}${grime}${rust}${wall || lamp || behindRibs || upright || mirror ? name : ''}${Boolean(place)}${Boolean(place?.sun)}${Boolean(place && look.clearcoat)}`;
+    material.customProgramCacheKey = () => `${inside}${speckled}${live}${Boolean(relief)}${glass}${grime}${rust}${wall || lamp || behindRibs || upright || mirror ? name : ''}${Boolean(place)}${Boolean(place?.sun)}${Boolean(place?.veil)}${Boolean(place && look.clearcoat)}`;
     return material;
   }
 
@@ -252,11 +252,12 @@ const REAL_GLASS = { side: DoubleSide, blending: CustomBlending, blendEquation: 
 /**
  * The car is made of thin sheets. Through a gap between two of them you see the back of others,
  * which is as dark as the inside of a real car's bodywork. Without it you would look right through.
+ * light: how light they are instead, for a place where the car comes apart.
  */
-function darkBehind(shader) {
+function darkBehind(shader, light = 'vec3(0.0)') {
   shader.fragmentShader = shader.fragmentShader.replace('void main() {', `void main() {
     if (!gl_FrontFacing) {
-      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = vec4(${light}, 1.0);
       return;
     }`);
 }
@@ -277,6 +278,9 @@ function standIn(shader, place, glass) {
     .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>', place.mirror);
+  // A place can hide part of the car, and add light at the edge of that
+  if (place.veil) shader.fragmentShader = shader.fragmentShader.replace('void main() {', `void main() {\n${place.veil}`);
+  if (place.edge) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n${place.edge}`);
   if (place.sun) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${SUN_SEEN}`)
@@ -336,16 +340,16 @@ function addShading(shader, { inside, speckled, relief, wall, grime, rust = 0, l
   for (const [stage, chunk] of [['vertexShader', 'normal_pars_vertex'], ['fragmentShader', 'normal_pars_fragment']]) {
     shader[stage] = shader[stage].replace(`#include <${chunk}>`, ShaderChunk[chunk].replace('varying vec3 vNormal;', 'centroid varying vec3 vNormal;'));
   }
-  const day = inside && place;
+  const day = inside && place?.uniforms.placeDay;
   insert('vertexShader', 'common', `attribute float _ao; centroid varying float vOpen; ${day ? DAY_PLACE : ''} ${speckled ? 'varying vec3 vPlace; varying vec3 vFace;' : ''} ${relief ? RELIEF_PLACE : ''}`);
-  insert('vertexShader', 'begin_vertex', `vOpen = _ao; ${day ? DAY_SET : ''} ${speckled ? 'vPlace = (modelMatrix * vec4(transformed, 1.0)).xyz; vFace = abs(normalize(mat3(modelMatrix) * normal));' : ''} ${relief ? RELIEF_SET : ''}`);
+  insert('vertexShader', 'begin_vertex', `vOpen = _ao; ${day ? DAY_SET : ''} ${speckled ? 'vPlace = transformed * length(modelMatrix[0].xyz); vFace = abs(normal);' : ''} ${relief ? RELIEF_SET : ''}`);
   if (relief) {
     insert('fragmentShader', 'common', RELIEF);
     insert('fragmentShader', 'normal_fragment_maps', 'addRelief(normal, diffuseColor.rgb);');
   }
   insert('fragmentShader', 'common', `centroid varying float vOpen; uniform float cabinLight; ${day ? 'varying vec3 vDay; varying vec3 vDayFrom; uniform float placeDayAll;' : ''}`);
   if (speckled) insert('fragmentShader', 'lights_physical_pars_fragment', flecksIn(place));
-  if (speckled && place) insert('fragmentShader', 'clearcoat_normal_fragment_maps', PEEL);
+  if (speckled && place) insert('fragmentShader', 'clearcoat_normal_fragment_maps', peel(place.peel ?? 1));
   if (wall) addSidewall(insert);
   if (grime || rust) addGrime(insert, grime, rust);
   if (mirror) insert('fragmentShader', 'common', 'uniform sampler2D mirrorView; uniform mat4 mirrorAt;');
@@ -556,7 +560,7 @@ function addGrime(insert, strength, rust = 0) {
 }
 
 // A sprayed clear coat is never quite flat: up close, the edges of what it mirrors waver a little.
-const PEEL = `{
+const peel = (much) => `{
     float pixel = max(length(dFdx(vPlace)), length(dFdy(vPlace)));
     float close = smoothstep(0.0016, 0.0005, pixel);
     if (close > 0.0) {
@@ -568,7 +572,7 @@ const PEEL = `{
         vec3 share = mix(1.0 - f, f, corner);
         slope += (scatter(cell + corner) - 0.5) * share.x * share.y * share.z;
       }
-      clearcoatNormal = normalize(clearcoatNormal + mat3(viewMatrix) * slope * 0.006 * close);
+      clearcoatNormal = normalize(clearcoatNormal + mat3(viewMatrix) * slope * ${(0.006 * much).toFixed(5)} * close);
     }
   }`;
 
@@ -604,7 +608,7 @@ const flecksIn = (place) => `
       vec3 flake = normalize(surface + (across * tilt.x + along * tilt.y) * ${place ? '(0.2 + 1.6 * random.x * random.x * random.x)' : '0.7'});
       vec3 light = vec3(0.0);
       #ifdef USE_ENVMAP
-        light += textureLod(envMap, envMapRotation * inverseTransformDirection(reflect(-toEye, flake), viewMatrix), roughnessToMip(${place ? '0.3' : '0.05'})).rgb * envMapIntensity;
+        light += ${place?.glint ?? `textureLod(envMap, envMapRotation * inverseTransformDirection(reflect(-toEye, flake), viewMatrix), roughnessToMip(${place ? '0.3' : '0.05'})).rgb`} * envMapIntensity;
       #endif
       #if NUM_DIR_LIGHTS > 0
         for (int k = 0; k < NUM_DIR_LIGHTS; k++) {

@@ -497,6 +497,48 @@ const LOOPS = {
     const flutter = swell(n, 11, 0.4, random);
     return level(roar.map((x, i) => x * gusts[i] + 0.42 * edge[i] * gusts[(i + 9000) % n] * flutter[i]));
   },
+  // The dark studio of the film: a deep chord that beats slowly, with a breath of air above it.
+  hum: (random) => {
+    const n = 262144;
+    const track = new Float64Array(n);
+    for (const [note, share] of [[36.7, 0.8], [55, 1], [82.4, 0.7], [110, 0.6], [164.8, 0.3], [220, 0.16], [329.6, 0.07]]) {
+      for (const beside of [-0.18, 0.11, 0.31]) {
+        const turns = Math.round(((note + beside * (1 + note / 200)) * n) / RATE); // a whole number, so that the loop closes
+        const start = random() * n;
+        for (let i = 0; i < n; i++) track[i] += share * Math.sin((2 * Math.PI * turns * ((i + start) % n)) / n);
+      }
+    }
+    const air = even(through(noise(n, random), (f) => band(f, 420, 1.1) + 0.3 * band(f, 2400, 1)));
+    const breath = swell(n, 0.25, 0.7, random);
+    return level(even(track).map((x, i) => x + 0.16 * air[i] * breath[i]));
+  },
+  // The flecks of paint: thousands of tiny pieces of metal that touch as they fly.
+  glitter: (random) => {
+    const n = 131072;
+    const pings = grains(n, 2600, random, () => {
+      const note = 2100 * 2 ** (1.9 * random());
+      const long = 0.012 + 0.09 * random() ** 3;
+      const loud = random() ** 3;
+      const start = random() * 6.28;
+      return { length: Math.floor(long * 5 * RATE), value: (i) => loud * Math.sin(start + (2 * Math.PI * note * i) / RATE) * Math.exp(-i / (long * RATE)) * Math.min(1, i / 24) };
+    });
+    const dust = even(through(noise(n, random), (f) => band(f, 5200, 0.8)));
+    const flow = swell(n, 1.3, 0.6, random);
+    return level(even(pings).map((x, i) => (x + 0.22 * dust[i]) * flow[i]));
+  },
+  // The gate of light: mains hum with all its overtones, and a hiss.
+  charge: (random) => {
+    const n = 65536;
+    const track = new Float64Array(n);
+    for (let k = 1; k <= 30; k++) {
+      const turns = Math.round((100 * k * n) / RATE);
+      const [share, start] = [k ** -0.7 * (0.5 + 0.5 * random()) * (k % 2 ? 1 : 0.6), random() * 6.28];
+      for (let i = 0; i < n; i++) track[i] += share * Math.sin(start + (2 * Math.PI * turns * i) / n);
+    }
+    const hiss = even(through(noise(n, random), (f) => band(f, 6200, 0.7)));
+    const flutter = swell(n, 9, 0.35, random);
+    return level(even(track).map((x, i) => x * flutter[i] + 0.3 * hiss[i] * flutter[(i + 5000) % n]));
+  },
 };
 
 // ---------------------------------------------------------------------------------- single sounds
@@ -541,6 +583,59 @@ const SHOTS = {
     const catches = through(sum([burst(n, 0.7, 0.03, random), 1], [burst(n, 0.79, 0.03, random), 1.3], [burst(n, 0.86, 0.025, random), 1.4]), (f) => band(f, 160, 1.2));
     return sum([whine, 0.8 / size(whine)], [grit, 0.5 / size(grit)], [catches, 0.9 / size(catches)]);
   }, { tail: 0.04, wet: 0.15, peak: 0.6 }) },
+  // For the film. Something large goes past: air that rises in pitch and falls again.
+  whoosh: { versions: 3, make: (random) => once(1.5, random, (n) => {
+    const air = noise(n, random);
+    const parts = [160, 320, 640, 1280, 2560, 5120].map((middle) => [middle, even(through(air, (f) => band(f, middle, 0.55)))]);
+    const [peak, top] = [0.5 + 0.16 * random(), 1100 + 900 * random()];
+    return Float64Array.from({ length: n }, (_, i) => {
+      const t = i / RATE;
+      const near = Math.exp(-(((t - peak) / (t < peak ? 0.24 : 0.33)) ** 2));
+      const middle = 170 * (top / 170) ** near;
+      let value = 0;
+      for (const [note, part] of parts) value += part[i] * band(note, middle, 0.9) * (note / 640) ** -0.35;
+      return value * near;
+    });
+  }, { tail: 0.3, wet: 0.3, peak: 0.8 }) },
+  // A deep hit in a large room.
+  boom: { versions: 2, make: (random) => once(2.6, random, (n) => {
+    const drop = tone(n, (t) => 41 + 58 * Math.exp(-t / 0.07), 0.75);
+    const over = tone(n, (t) => 82 + 70 * Math.exp(-t / 0.05), 0.32); // for small loudspeakers, which can't play the note below
+    const skin = through(burst(n, 0, 0.05, random), (f) => band(f, 190, 1.1) + 0.12 * band(f, 1500, 1));
+    return sum([drop, 1], [over, 0.4], [skin, 0.3 / size(skin) * 0.06]);
+  }, { tail: 0.55, wet: 0.4, peak: 0.9 }) },
+  // A relay that switches a lamp.
+  relay: { versions: 3, make: (random) => once(0.5, random, (n) => {
+    const hits = sum([burst(n, 0, 0.0016, random), 1], [burst(n, 0.011 + 0.004 * random(), 0.0022, random), 0.7], [burst(n, 0.03, 0.004, random), 0.12]);
+    return sum([through(hits, (f) => band(f, 2300, 0.4) + 0.6 * band(f, 4700, 0.35) + 0.35 * band(f, 950, 0.4)), 1], [tone(n, () => 210, 0.02), 0.02]);
+  }, { tail: 0.2, wet: 0.35, peak: 0.7 }) },
+  // A lamp tube that starts: its relay, and gas that catches at the third try.
+  strike: { versions: 2, make: (random) => once(1.1, random, (n) => {
+    const lit = [[0.02, 0.05, 0.5], [0.13, 0.04, 0.7], [0.24, 0.6, 1]];
+    const buzz = Float64Array.from({ length: n }, (_, i) => {
+      const t = i / RATE;
+      let on = 0;
+      for (const [from, long, loud] of lit) if (t > from) on += loud * Math.exp(-(t - from) / long) * Math.min(1, (t - from) * 700);
+      let value = 0;
+      for (let k = 1; k < 26; k++) value += Math.sin(2 * Math.PI * 100 * k * t + k * k) * k ** -0.45;
+      return value * on;
+    });
+    const clicks = through(sum(...lit.map(([from, , loud]) => [burst(n, from, 0.002, random), loud])), (f) => band(f, 3100, 0.6) + 0.4 * band(f, 900, 0.5));
+    return sum([buzz, 0.5 / size(buzz)], [clicks, 0.8 / size(clicks)]);
+  }, { tail: 0.35, wet: 0.35, peak: 0.6 }) },
+  // The latch of a panel lets go, or catches.
+  latch: { versions: 4, make: (random) => once(0.6, random, (n) => {
+    const pitch = 0.85 + 0.3 * random();
+    const hits = sum([burst(n, 0, 0.003, random), 1], [burst(n, 0.024 + 0.014 * random(), 0.006, random), 0.75]);
+    return sum([through(hits, (f) => band(f, 290 * pitch, 0.45) + 0.7 * band(f, 830 * pitch, 0.3) + 0.4 * band(f, 2700 * pitch, 0.4)), 1], [tone(n, (t) => (95 + 40 * Math.exp(-t / 0.02)) * pitch, 0.05), 0.04]);
+  }, { tail: 0.22, wet: 0.3, peak: 0.7 }) },
+  // One cylinder that fires, slowed down with the picture.
+  thud: { versions: 4, make: (random) => once(0.9, random, (n) => {
+    const beat = tone(n, (t) => 52 + 46 * Math.exp(-t / 0.035), 0.16);
+    const over = tone(n, (t) => 118 + 60 * Math.exp(-t / 0.03), 0.09);
+    const puff = through(burst(n, 0.004, 0.07, random), (f) => band(f, 260, 1.2));
+    return sum([beat, 1], [over, 0.45], [puff, 0.05 / size(puff)]);
+  }, { tail: 0.3, wet: 0.3, peak: 0.85 }) },
 };
 
 /**

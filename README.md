@@ -55,6 +55,36 @@ Options for images. Boxes are `[left, top, right, bottom]` as fractions of the u
 
 All processed files have their metadata removed, including GPS position.
 
+## The film
+
+The car in a dark studio, drawn live in 3D, under `showreel` in `content.json`. It runs as the visitor scrolls, forwards and back. **Play the film** shows it over the whole window with sound: a tap or Space pauses it, the arrow keys go five seconds back or on, and the line at the bottom goes to any moment. It films the car under `viewer`, so it needs that section.
+
+**Its shots** come one after the other. Each has a `title`, a line of `text`, a length in `seconds`, and a `kind` that says what happens in it:
+
+| `kind` | What happens |
+|---|---|
+| `scan` | Flecks of the paint gather into the car, and a gate of light turns them into it. With `dial` it counts the triangles the model is made of |
+| `lines` | Lamps glide over the bodywork, seen from the side. `measures` draws its sizes, each with a number that counts up |
+| `paint` | So close to the paint that its flecks show, while a lamp goes over them |
+| `details` | The lamps of the car come on, then the camera goes round its wheels and tail. `labels` names parts of it |
+| `xray` | The bodywork turns as clear as glass, with the engine running inside, slowed down 25 times |
+| `apart` | The panels lift off, hang in the air and close up again |
+| `motion` | It drives, through one change of gear. With `dial` it shows the speed, worked out from the gear ratios under `engine` |
+| `end` | The lamps of the studio come on one by one, with a button that opens the 3D car |
+
+| Setting | Does |
+|---|---|
+| `camera` | Places the camera goes through in one smooth move round the car: `at` how many seconds into the shot, `from` where it is, `to` what it looks at, `lens` its angle of view in degrees, and `tall` how much of the width a phone held upright shows |
+| `cut` | The camera starts somewhere new, instead of moving on from the shot before |
+| `engine` | The engine for `xray` and `apart`: its models, and `at`, how far to move it from its stand to its place in the car |
+| `panels` | How the bodywork comes apart: a `box` in metres round each panel, how far it moves (`to`), how it tilts (`turn`) and when (`time`). One entry does both sides |
+
+**Set a camera.** Open the page with `?edit`: a panel over the film holds it at any moment, and gives the numbers of the camera there to copy.
+
+**Stills.** Visitors whose device asks for less movement, who have data saver on, or whose browser has no 3D see a still of each shot with its words instead, and download no 3D. After changing the car or a shot, save them all in `?edit`, move them to `scripts/model/film/` and run `npm run media`. `stillAt` is the second of the shot at which its still is taken.
+
+**How it is drawn.** The studio is made in code (`src/three/studio.js`): its lamps are thin tubes and wide panels, and what each point of the paint mirrors of them is worked out exactly, so they can move from one frame to the next. The floor mirrors the car. The hologram, the flecks, the gate and the beams are in `ghost.js`, the panels in `panels.js`, and what the camera adds, such as focus, flares and wheels blurred by turning, in `film.js`. What each shot does is in `src/sections/showreel/shots.js`. Every shot is worked out from the time alone, which is why it runs backwards too. On devices that can't keep up it lowers its resolution by itself, and phones get fewer flecks, the lighter models and no blur out of focus.
+
 ## The 3D car
 
 Everything about it is under `viewer` in `content.json`: the info cards, the paint (`paint`), the text on the number plates (`plate`) and the names on the side of the tyres (`tyre`).
@@ -169,7 +199,7 @@ The 1.8-litre engine and its gearbox on a stand, under `engine` in `content.json
 
 How the engine was built, and how to change it: the engine section of `scripts/model/README.md`. Leave out `engine` in `content.json` to drop the section.
 
-**Sound.** Every sound is worked out in the browser, in `src/sound/`, so there is nothing to download and nothing to license. The engine is modelled on the real thing: each cylinder lets out pulses of gas, which travel through the pipes and boxes of the exhaust. Change the lengths and diameters in `EXHAUST` in `synth.js` and it sounds different. `player.js` plays it, and says how loud.
+**Sound.** Every sound is worked out in the browser, in `src/sound/`, so there is nothing to download and nothing to license. The engine is modelled on the real thing: each cylinder lets out pulses of gas, which travel through the pipes and boxes of the exhaust. Change the lengths and diameters in `EXHAUST` in `synth.js` and it sounds different. `player.js` plays it, and says how loud. The film uses the same engine, with sounds of its own for the studio: a low hum, the flecks, the gate, lamps that strike, and panels that unlatch. When each one plays is in `CUES` in `src/sections/showreel/shots.js`.
 
 ## Use it for another car
 
@@ -178,7 +208,7 @@ How the engine was built, and how to change it: the engine section of `scripts/m
 3. Put a 3D model of the car in `public/models/`.
 4. Run `npm run media`, then `npm run dev`.
 
-Leave out `facts`, `viewer`, `interior`, `engine`, `story` or `gallery` in `content.json` to drop that section. `interior` needs `viewer`, as it uses the same 3D car.
+Leave out `facts`, `showreel`, `viewer`, `interior`, `engine`, `story` or `gallery` in `content.json` to drop that section. `showreel` and `interior` need `viewer`, as they use the same 3D car.
 
 ## Where things are
 
@@ -186,15 +216,15 @@ Leave out `facts`, `viewer`, `interior`, `engine`, `story` or `gallery` in `cont
 content.json            text, media, colours
 content.schema.json     the rules content.json is checked against
 scripts/                media processing and the content check
-scripts/model/          builds the 3D car
+scripts/model/          builds the 3D car, and holds the stills of the 3D views and the film
 scripts/model/engine/   builds the 3D engine
 public/media/           processed photos and videos (made by npm run media)
 public/models/          the 3D car and engine, and their lighter copies for phones
 scripts/downloads/      free 360° photos, downloaded by npm run media, kept out of git
 src/page.js             builds the HTML from content.json
 src/sections/           one folder per section: template, behaviour, styles
-src/three/              3D code, downloaded only when the 3D car or the engine is opened
-src/sound/              the engine's sound, worked out in the browser
+src/three/              3D code, downloaded only when the film comes near, or the 3D car or the engine is opened
+src/sound/              the sound of the engine and the film, worked out in the browser
 src/lib/                shared helpers
 references/             originals, kept out of git
 ```

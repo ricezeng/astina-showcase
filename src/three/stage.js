@@ -14,10 +14,13 @@ const STILL = 150; // milliseconds without a change before that starts, so it ne
  * has changed: call redraw() after moving anything, or return true from onFrame to keep going.
  * place: the address of a place made by scripts/place.mjs, without the ending. turn: degrees to
  * turn it round the car. phone: with the smaller pictures. eye: where the driver's eyes are.
+ * place can also be a function that makes one in code for a renderer, such as the studio (studio.js).
+ * moving: how many pixels to draw while the view moves, instead of the usual. extras: for the film.
  */
-export function createStage(canvas, camera, { place: address, turn = 0, phone = false, eye = null }) {
+export function createStage(canvas, camera, { place: address, turn = 0, phone = false, eye = null, moving = MOVING, extras = {} }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  const film = createFilm(renderer, { count: SETTLE, before: (k, count) => place.sun?.aim(k, count) });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking for them holds up the page
+  const film = createFilm(renderer, { count: SETTLE, before: (k, count) => place.sun?.aim(k, count), ...extras });
   const scene = new Scene();
   scene.environmentRotation.y = MathUtils.degToRad(turn);
   const stage = { scene, renderer, film, place: null, onFrame: null, onResize: null, add, focus, redraw, start, stop, resize, drawSettled };
@@ -29,8 +32,9 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
   let moved = 0; // when the picture last changed
 
   /** The place, as soon as its pictures are here. */
-  stage.place = loadPlace(address, { phone }).then((files) => {
-    place = createPlace(renderer, files, { turn, phone });
+  const made = typeof address === 'function' ? Promise.resolve(address(renderer)) : loadPlace(address, { phone }).then((files) => createPlace(renderer, files, { turn, phone }));
+  stage.place = made.then((result) => {
+    place = result;
     scene.add(place.scenery);
     scene.environment = place.light.texture;
     return place;
@@ -49,10 +53,14 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
     if (eye) drawMirror(renderer, scene, car, eye);
   }
 
-  /** The lens. open: how wide, and sharp: at what distance it is sharp, both in metres. */
-  function focus(open, sharp) {
+  /**
+   * The lens. open: how wide, and sharp: at what distance it is sharp, both in metres. wide: how wide
+   * it is for a picture that moves, if the film has defocus.
+   */
+  function focus(open, sharp, wide = 0) {
     film.open = place.lens.x = open;
     film.sharp = place.lens.y = sharp;
+    film.wide = wide;
   }
 
   function frame(now) {
@@ -70,6 +78,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
   function draw(now) {
     changed = false;
     place?.sun?.aim();
+    place?.before?.(scene, camera, film.pixels);
     film.draw(scene, camera);
     film.restart();
     if (!pace.settled) keepPace(now);
@@ -78,6 +87,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
   /** Takes all the pictures at once, for a still. */
   function drawSettled() {
     place.sun?.aim();
+    place.before?.(scene, camera, film.pixels);
     film.draw(scene, camera);
     film.restart();
     while (film.busy) film.step(scene, camera);
@@ -97,7 +107,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
       return;
     }
     pace.first ||= typical;
-    if (pace.step < MOVING.length - 1) pace.step++;
+    if (pace.step < moving.length - 1) pace.step++;
     else {
       pace.settled = true;
       if (typical < pace.first * 0.85) return;
@@ -124,7 +134,7 @@ export function createStage(canvas, camera, { place: address, turn = 0, phone = 
   /** A new size empties the canvas, so it is drawn again at once instead of in the next frame. */
   function resize(width = canvas.clientWidth, height = canvas.clientHeight) {
     if (!width || !height) return;
-    film.pixels = MOVING[pace.step];
+    film.pixels = moving[pace.step];
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt((film.pixels * STANDING) / (width * height))));
     renderer.setSize(width, height, false);
     stage.onResize?.(width, height);

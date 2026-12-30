@@ -34,6 +34,154 @@
     ["Colour", "Dark blue, green flecks"]
   ],
 
+  "showreel": {
+    "nav": "Film",
+    "alt": "A film of the Astina in a dark studio, drawn live in 3D: flecks of paint gather into the car, light runs over the bodywork, and it comes apart and drives",
+    "play": "Play the film",
+    "replay": "Play it again",
+    "pause": "Pause",
+    "resume": "Play on",
+    "soundOff": "Turn the sound off",
+    "soundOn": "Turn the sound on",
+    "engine": {
+      "at": [0, -0.045, 1.466],
+      "outside": { "model": "models/engine.glb", "phoneModel": "models/engine-light.glb" },
+      "inside": { "model": "models/engine-inside.glb", "phoneModel": "models/engine-inside-light.glb" }
+    },
+    "shots": [
+      {
+        "kind": "scan",
+        "seconds": 9,
+        "title": "Drawn from the real car",
+        "text": "Every panel was modelled from photos of this exact Astina.",
+        "still": "film/scan",
+        "stillAt": 6.1,
+        "dial": { "unit": "triangles" },
+        "camera": [
+          { "at": 0, "from": [4.7, 1.55, 5.3], "to": [0, 0.65, 0.1], "lens": 31 },
+          { "at": 9, "from": [-3.1, 1.0, 5.6], "to": [0, 0.55, 0.1], "lens": 27 }
+        ]
+      },
+      {
+        "kind": "lines",
+        "seconds": 10,
+        "title": "Long and low",
+        "text": "The listed figures for the BA Astina.",
+        "still": "film/lines",
+        "stillAt": 5.6,
+        "measures": [
+          { "name": "Length", "value": 4240, "unit": "mm", "from": [0, 1.56, -2.07], "to": [0, 1.56, 2.17], "at": 2.8 },
+          { "name": "Wheelbase", "value": 2605, "unit": "mm", "from": [-0.95, 0, -1.301], "to": [-0.95, 0, 1.301], "at": 4 },
+          { "name": "Height", "value": 1355, "unit": "mm", "from": [0, 0, -2.42], "to": [0, 1.348, -2.42], "at": 5.2 }
+        ],
+        "camera": [
+          { "at": 4, "from": [-7.2, 0.85, 0.3], "to": [0, 0.62, 0.1], "lens": 27, "tall": 0.98 },
+          { "at": 8.4, "from": [-7.0, 0.95, -0.4], "to": [0, 0.62, 0.0], "lens": 27, "tall": 0.98 }
+        ]
+      },
+      {
+        "kind": "paint",
+        "seconds": 7,
+        "title": "Flecks of green",
+        "text": "Dark blue, with light green flecks added in the repaint.",
+        "still": "film/paint",
+        "stillAt": 4.2,
+        "camera": [
+          { "at": 2.4, "from": [-0.86, 0.98, 2.08], "to": [-0.44, 0.82, 1.62], "lens": 21, "tall": 0.6 },
+          { "at": 5.4, "from": [-0.5, 1.0, 2.02], "to": [-0.16, 0.84, 1.56], "lens": 19, "tall": 0.6 }
+        ]
+      },
+      {
+        "kind": "details",
+        "seconds": 13,
+        "title": "Lights on",
+        "still": "film/details",
+        "stillAt": 3.4,
+        "labels": [
+          { "text": "15-inch alloys, 195/60 R15 tyres", "to": [-0.83, 0.41, 1.47], "off": [12, 25], "at": 5.2, "until": 8.2 },
+          { "text": "Tall wing on the hatch", "to": [-0.3, 1.21, -1.98], "off": [-14, 13], "at": 9, "until": 11.4 },
+          { "text": "Tail-lights right across the back", "to": [0.35, 0.93, -1.97], "off": [-10, 34], "at": 11.4, "until": 12.8 }
+        ],
+        "camera": [
+          { "at": 2.4, "from": [-1.75, 0.86, 3.7], "to": [-0.42, 0.6, 1.9], "lens": 24, "tall": 0.7 },
+          { "at": 6.4, "from": [-2.9, 0.55, 2.1], "to": [-0.75, 0.38, 1.25], "lens": 22, "tall": 0.7 },
+          { "at": 9.6, "from": [-2.7, 1.45, -3.6], "to": [-0.2, 0.98, -1.75], "lens": 25, "tall": 0.7 },
+          { "at": 12.2, "from": [-0.9, 1.05, -4.7], "to": [0, 0.82, -1.8], "lens": 27, "tall": 0.8 }
+        ]
+      },
+      {
+        "kind": "xray",
+        "seconds": 13,
+        "title": "Under the paint",
+        "text": "1.8 litres and sixteen valves, running 25 times slower than at idle.",
+        "still": "film/xray",
+        "stillAt": 8.8,
+        "labels": [
+          { "text": "Twin camshafts", "to": [-0.2, 0.72, 1.53], "off": [-26, 12], "at": 7.6, "until": 12.2 },
+          { "text": "Pistons", "to": [-0.166, 0.5, 1.51], "off": [-32, 17], "at": 8.2, "until": 12.2 },
+          { "text": "Crankshaft", "to": [-0.21, 0.35, 1.5], "off": [-34, 14], "at": 8.8, "until": 12.2 },
+          { "text": "Five-speed gearbox", "to": [0.27, 0.33, 1.5], "off": [16, 24], "at": 9.4, "until": 12.2 }
+        ],
+        "camera": [
+          { "at": 3.6, "from": [4.3, 1.75, 2.6], "to": [0, 0.6, 0.3], "lens": 30 },
+          { "at": 7.4, "from": [1.5, 1.2, 4.0], "to": [0, 0.6, 1.4], "lens": 25, "tall": 0.6 },
+          { "at": 11.6, "from": [-0.9, 1.0, 3.7], "to": [-0.05, 0.58, 1.42], "lens": 23, "tall": 0.6 }
+        ]
+      },
+      {
+        "kind": "apart",
+        "seconds": 10,
+        "title": "In pieces",
+        "text": "Bonnet, doors, guards and bumpers lift away from the engine and the cabin.",
+        "still": "film/apart",
+        "stillAt": 5,
+        "camera": [
+          { "at": 2.8, "from": [-4.2, 2.35, 5.0], "to": [0, 0.78, 0.1], "lens": 33, "tall": 0.9 },
+          { "at": 8.6, "from": [-5.9, 1.75, 2.7], "to": [0, 0.72, 0], "lens": 32, "tall": 0.9 }
+        ]
+      },
+      {
+        "kind": "motion",
+        "seconds": 12,
+        "title": "On the move",
+        "text": "92 kW when new, through five gears to the front wheels.",
+        "still": "film/motion",
+        "stillAt": 3.6,
+        "dial": { "unit": "km/h", "gear": "Gear {gear}" },
+        "camera": [
+          { "at": 2.6, "from": [-2.3, 0.42, 4.9], "to": [0, 0.55, 0.7], "lens": 33 },
+          { "at": 6.6, "from": [-4.6, 0.5, 0.9], "to": [0, 0.55, 0.1], "lens": 38, "tall": 0.9 },
+          { "at": 11.6, "from": [-2.4, 0.85, -4.8], "to": [0, 0.62, -0.5], "lens": 33 }
+        ]
+      },
+      {
+        "kind": "end",
+        "seconds": 7,
+        "cut": true,
+        "title": "Your turn",
+        "text": "Turn it round, open it up and start the engine.",
+        "still": "film/end",
+        "stillAt": 6.6,
+        "camera": [
+          { "at": 0, "from": [-3.3, 0.8, 5.5], "to": [0.2, 0.45, 0.2], "lens": 27 },
+          { "at": 7, "from": [-2.75, 0.95, 5.25], "to": [0.26, 0.43, 0.21], "lens": 26 }
+        ]
+      }
+    ],
+    "panels": [
+      { "box": [[0.7, 0.2, -0.5], [0.95, 0.3, 0.3]], "to": [0.32, -0.04, 0], "time": [0.2, 0.7] },
+      { "box": [[0.52, 0.6, -2.2], [0.95, 0.97, -1.6]], "to": [0.28, 0, -0.38], "time": [0.35, 0.95] },
+      { "box": [[0, 0.62, 1.0], [0.62, 1.0, 1.72]], "to": [0, 0.62, 0.1], "turn": [-7, 0, 0], "time": [0, 0.6] },
+      { "box": [[0.62, 0.2, 0.86], [1, 1.0, 1.75]], "to": [0.46, 0, 0.12], "time": [0.1, 0.7] },
+      { "box": [[0, 0.15, 1.7], [0.8, 0.75, 2.3]], "to": [0, 0, 0.55], "time": [0.05, 0.6] },
+      { "box": [[0.6, 0.2, -0.24], [1, 1.05, 0.86]], "to": [0.62, 0, 0.08], "turn": [0, -7, 0], "time": [0.15, 0.8] },
+      { "box": [[0.6, 0.3, -1.2], [1, 0.97, -0.24]], "to": [0.56, 0, -0.08], "turn": [0, 5, 0], "time": [0.2, 0.85] },
+      { "box": [[0, 0.2, -2.2], [0.95, 0.66, -1.5]], "to": [0, 0, -0.5], "time": [0.35, 0.95] },
+      { "box": [[0, 0.66, -2.2], [0.64, 1.3, -1.42]], "to": [0, 0.42, -0.42], "turn": [8, 0, 0], "time": [0.3, 0.9] },
+      { "box": [[0, 0.9, -1.42], [0.95, 1.4, 1.15]], "to": [0, 0.62, 0], "time": [0.25, 1] }
+    ]
+  },
+
   "viewer": {
     "nav": "3D car",
     "title": "The car in 3D",

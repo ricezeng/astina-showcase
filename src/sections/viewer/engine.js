@@ -1,6 +1,7 @@
 import { AdditiveBlending, CanvasTexture, Group, MathUtils, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { createBank } from '../../sound/bank.js';
 import { CRANKING, ENGINE_FIRST, createSound } from '../../sound/player.js';
+import { poseInsides, sortInsides } from '../../three/insides.js';
 import { runBelt } from './belt.js';
 import { createGas } from './gas.js';
 
@@ -254,16 +255,8 @@ export function createEngine(model, { place, root, scene = null, still = false }
   function pose() {
     for (const node of spinning) node.rotation.x = shown * node.userData.turns;
     if (!insides || !cutOpen) return;
-    for (const node of insides.moving) node.position.copy(node.userData.rest);
-    const { pistons, rods, valves, springs, flames } = insides;
-    for (const node of pistons) node.position.y += rise(node.userData.piston);
-    for (const node of rods) {
-      const { throw: start, stroke, rod } = node.userData.rod;
-      node.position.y += rise(node.userData.rod);
-      node.rotation.x = Math.asin((-stroke * Math.sin(shown + start)) / rod);
-    }
-    for (const node of valves) node.position.addScaledVector(node.userData.axis, -lift(node.userData.valve));
-    for (const node of springs) node.scale.y = 1 - lift(node.userData.spring) / node.userData.spring.length;
+    poseInsides(insides, shown);
+    const { pistons, flames } = insides;
     // Cut open, it is shown burning as if it ran, so that the four strokes can be followed turning
     // it slowly too: only not while the fuel is cut at the rev limit.
     const burning = !(state === 'running' && cut);
@@ -284,17 +277,6 @@ export function createEngine(model, { place, root, scene = null, still = false }
     insides.belt?.turn(shown);
   }
 
-  /** How far a piston, or the top of its rod, is above where it was made: at the top or bottom of its stroke. */
-  function rise({ throw: start, stroke, rod }) {
-    const height = (a) => stroke * Math.cos(a) + Math.sqrt(rod * rod - (stroke * Math.sin(a)) ** 2);
-    return height(shown + start) - height(start);
-  }
-
-  /** How far a cam has pushed its valves open: a flat tappet on a lobe made of two circles. phase: when it is open widest. */
-  function lift({ phase, base, nose, reach }) {
-    return Math.max(0, reach * Math.cos((shown - phase) / 2) + nose - base);
-  }
-
   /** Cuts it open with the parts of inner, a model made like the engine's, or closes it up again with null, all its parts back in place. */
   function cutaway(inner) {
     if (inner && !insides) insides = adopt(inner);
@@ -310,21 +292,13 @@ export function createEngine(model, { place, root, scene = null, still = false }
   /** Puts the parts inside on the pads with the rest, and sorts them by how they move. */
   function adopt(inner) {
     const parts = [...inner.children];
-    const found = { parts, moving: [], pistons: [], rods: [], valves: [], springs: [], flames: [], sparks: [], gas: null, belt: null, cylinders: [] };
     for (const part of parts) {
       part.position.sub(mount.position);
       mount.add(part);
-      const { turns, piston, rod, valve, spring, flames, sparks, gas, belt } = part.userData;
-      part.userData.rest = part.position.clone();
-      if (piston || rod || valve) found.moving.push(part);
-      if (turns) spinning.push(part);
-      if (piston) found.pistons.push(part);
-      if (rod) found.rods.push(part);
-      if (spring) found.springs.push(part);
-      if (valve) {
-        part.userData.axis = new Vector3(0, 1, 0).applyQuaternion(part.quaternion); // up the valves, towards the camshaft
-        found.valves.push(part);
-      }
+    }
+    const found = { parts, ...sortInsides(parts), flames: [], sparks: [], gas: null, belt: null, cylinders: [] };
+    for (const part of parts) {
+      const { flames, sparks, gas, belt } = part.userData;
       for (const [x, y, z, fires] of flames ?? []) found.flames.push(flame(part, x, y, z, fires));
       for (const [x, y, z, fires] of sparks ?? []) found.sparks.push(flame(part, x, y, z, fires, { colour: '#bcd6ff', size: 0.016 }));
       if (flames && gas) {

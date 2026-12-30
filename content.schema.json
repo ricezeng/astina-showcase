@@ -24,6 +24,15 @@
       "minItems": 3,
       "maxItems": 3,
       "description": "Metres: left-right, up, front-back. The front of the car is +, its right side is -. Open the site with ?edit to read these off the car."
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model"],
+      "properties": {
+        "model": { "type": "string", "pattern": "^models/.+\\.glb$", "description": "A file in public/, such as models/engine.glb" },
+        "phoneModel": { "type": "string", "pattern": "^models/.+\\.glb$", "description": "Optional: a lighter copy for phones" }
+      }
     }
   },
   "properties": {
@@ -80,6 +89,130 @@
       "maxItems": 6,
       "items": { "type": "array", "items": { "$ref": "#/definitions/text" }, "minItems": 2, "maxItems": 2 },
       "description": "A strip of quick facts after the opening picture, each a label and a few words: [[\"Built\", \"1997\"]]. Leave it out for no strip."
+    },
+    "showreel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alt", "play", "replay", "pause", "resume", "soundOff", "soundOn", "shots", "panels"],
+      "description": "The film: the viewer's 3D car in a dark studio, drawn live while the visitor scrolls, or played on its own with sound. Needs viewer.",
+      "properties": {
+        "nav": { "type": "string", "description": "Link text in the menu" },
+        "alt": { "$ref": "#/definitions/text", "description": "What the film shows, for people who can't see it" },
+        "play": { "$ref": "#/definitions/text", "description": "The button that plays it" },
+        "replay": { "$ref": "#/definitions/text", "description": "What the small buttons do, for people who can't see them" },
+        "pause": { "$ref": "#/definitions/text" },
+        "resume": { "$ref": "#/definitions/text" },
+        "soundOff": { "$ref": "#/definitions/text" },
+        "soundOn": { "$ref": "#/definitions/text" },
+        "engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "outside", "inside"],
+          "description": "The engine that shows once the bodywork is clear or off: models made like the ones in \"engine\"",
+          "properties": {
+            "at": { "$ref": "#/definitions/point", "description": "How far to move it from its stand to its place in the car, in metres" },
+            "outside": { "$ref": "#/definitions/models" },
+            "inside": { "$ref": "#/definitions/models" }
+          }
+        },
+        "shots": {
+          "type": "array",
+          "minItems": 1,
+          "description": "One after the other. Scrolling runs through them in order.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "seconds", "title", "camera"],
+            "properties": {
+              "kind": {
+                "enum": ["scan", "lines", "paint", "details", "xray", "apart", "motion", "end"],
+                "description": "What happens: scan: flecks gather into the car and a gate of light paints it. lines: light runs over its side. paint: a lamp goes over the paint, close by. details: its lamps come on. xray: the bodywork turns clear, with the engine running inside. apart: the panels lift off. motion: it drives. end: the lamps come on over it one by one. See src/sections/showreel/shots.js"
+              },
+              "seconds": { "type": "number", "exclusiveMinimum": 0 },
+              "cut": { "type": "boolean", "description": "The camera starts somewhere new, instead of moving on from the shot before" },
+              "title": { "$ref": "#/definitions/text" },
+              "text": { "type": "string" },
+              "still": { "$ref": "#/definitions/image", "description": "A picture of it, for where the film can't run. See README.md" },
+              "stillAt": { "type": "number", "description": "How many seconds into the shot ?edit takes that picture. Half way if left out" },
+              "dial": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["unit"],
+                "description": "A number that counts along: in scan, the triangles that the car is made of. In motion, its speed",
+                "properties": {
+                  "unit": { "$ref": "#/definitions/text" },
+                  "gear": { "type": "string", "pattern": "\\{gear\\}", "description": "Words for the gear it is in, with {gear} for its number" }
+                }
+              },
+              "camera": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Places the camera goes through, in one smooth move round the car",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["at", "from", "to"],
+                  "properties": {
+                    "at": { "type": "number", "description": "Seconds since the shot began" },
+                    "from": { "$ref": "#/definitions/point", "description": "Where the camera is" },
+                    "to": { "$ref": "#/definitions/point", "description": "What it looks at" },
+                    "lens": { "type": "number", "description": "How many degrees it sees from top to bottom on a wide screen. Smaller is closer" },
+                    "tall": { "type": "number", "description": "On a tall screen, how much of the width of the wide picture is shown: 1 is all of it" }
+                  }
+                }
+              },
+              "measures": {
+                "type": "array",
+                "description": "Lines that measure the car, each with its number",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "value", "unit", "from", "to", "at"],
+                  "properties": {
+                    "name": { "$ref": "#/definitions/text" },
+                    "value": { "type": "number" },
+                    "unit": { "$ref": "#/definitions/text" },
+                    "from": { "$ref": "#/definitions/point" },
+                    "to": { "$ref": "#/definitions/point" },
+                    "at": { "type": "number", "description": "Seconds into the shot at which it is drawn" }
+                  }
+                }
+              },
+              "labels": {
+                "type": "array",
+                "description": "Names with a thin line to a place in the car",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["text", "to", "off", "at", "until"],
+                  "properties": {
+                    "text": { "$ref": "#/definitions/text" },
+                    "to": { "$ref": "#/definitions/point" },
+                    "off": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Where the name goes from there, across and up, in hundredths of the height of the picture" },
+                    "at": { "type": "number", "description": "Seconds into the shot at which it appears" },
+                    "until": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "panels": {
+          "type": "array",
+          "description": "How the bodywork comes apart. A piece of the model whose middle is in the box moves by \"to\". The first box that fits counts.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["box", "to"],
+            "properties": {
+              "box": { "type": "array", "items": { "$ref": "#/definitions/point" }, "minItems": 2, "maxItems": 2, "description": "Its lowest and highest corner, in metres. Left-right is measured outwards from the middle, for both sides at once" },
+              "to": { "$ref": "#/definitions/point", "description": "How far it moves: outwards, up, forwards" },
+              "turn": { "$ref": "#/definitions/point", "description": "Degrees it tilts" },
+              "time": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "When it moves, from 0, the first moment of coming apart, to 1, the last" }
+            }
+          }
+        }
+      }
     },
     "viewer": {
       "type": "object",

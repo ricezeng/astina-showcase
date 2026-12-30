@@ -295,6 +295,94 @@
     1600
    ],
    "placeholder": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAQBQCdASoUABkAPu1qrlCppaQiqAqpMB2JaQDOdAxK7l2/7RQFb5sNJt5FvCOVuLAAAP0Z+p+cIaZ/x2XRGUfMjG1O2pNijl0uasuorlZdgD3BIHy+zDFaH22DN/FWO09+pRRMdrkBsIR7gB4fhMThd8oiAAAA"
+  },
+  "film/scan": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADwAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JZQCw7CF58tb6vJ5rtZ7AAP7w0hqrEOS6B5yJI+SWK2wUYQyfdRDAm5VtKuSn480959hQ8N2i6FQngx91SAAA"
+  },
+  "film/lines": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAQBACdASoUAAsAPu1iqk2ppaQiMAgBMB2JZQCdACICiFC0PNBrybn3AAD+693V3RbdI9CIN+cNYHjZ9BtXk5T9k+zU7v3hWAAAAA=="
+  },
+  "film/paint": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAABwAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JaQDKABusuAYH9rAA/e9G+c/tL2ab5OANoJ13L2Za5uYGwGrucTY+6ZVVdL4eZWmKAAAA"
+  },
+  "film/details": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADQAwCdASoUAAsAPu1iqk4ppaQiMAgBMB2JZwDE2CIbmcHtwKUDMAAA/uN5H/0sS8Bmi5g6jVTmVrZaPTGe5j4ktSjpnIG/G6QMMdJ2xEkqK9LQYsdQgdNvsfYnyXVfQqMjU+pvojVBQJKoAAA="
+  },
+  "film/xray": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAQBACdASoUAAsAPu1iqU2ppaOiMAgBMB2JQBWAA8TMwGTg5ngEL11DAAD+7p8FOolxiV5jagKS7dB8tfElICxlYFhE7K1agZMl9DogXB4TVGYABtD8w3Eiohtov1erswP5kxorAAA="
+  },
+  "film/apart": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAQBACdASoUAAsAPu1iqU2ppaOiMAgBMB2JZQCw7CINDZ6yxhqmBA5bGAD+6+Q/qvNTLKwQwW5t3o4iSnHPwctRtLu2Dr6mBZQPh9JoX6cLYDVmWCNoucp1QAA="
+  },
+  "film/motion": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwBACdASoUAAsAPu1iqU2ppaOiMAgBMB2JYgCdMoGv/gPJCCuZWd2Y7gAA/u5/PPrUXmJiqdEHYwKYtmsXo1jMF3/BPkiJNIg+g+WiJHtryas86KYPyBPSHZ6TK1IGJlRq12F5iMNgAA=="
+  },
+  "film/end": {
+   "width": 1920,
+   "height": 1080,
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "placeholder": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAACQAwCdASoUAAsAPu1iqU2ppaQiMAgBMB2JZQCdACFw2E0006oAAP7r9mRYcUEoYFVrBCrJ4lXQS4nkTpK8VAXYXY28+Dcr96CM4sfsNmXv7Ub6wJZwAA=="
   }
  },
  "videos": {

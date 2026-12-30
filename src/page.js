@@ -5,12 +5,14 @@ import { html } from './lib/html.js';
 import { hero } from './sections/hero/template.js';
 import { menu } from './sections/menu/template.js';
 import { facts } from './sections/facts/template.js';
+import { showreel } from './sections/showreel/template.js';
 import { engine, engineStage, interior, stage, viewer } from './sections/viewer/template.js';
 import { story } from './sections/story/template.js';
 import { gallery } from './sections/gallery/template.js';
 
 // [part of content.json, template, its address on the page if that differs]
 const SECTIONS = [
+  ['showreel', showreel, 'film'], // uses the 3D car of the viewer
   ['viewer', viewer],
   ['interior', interior, 'inside'], // uses the 3D car of the viewer
   ['engine', engine],
@@ -19,7 +21,7 @@ const SECTIONS = [
 ];
 
 export function renderPage(content, media) {
-  const sections = SECTIONS.filter(([id]) => content[id] && (id !== 'interior' || content.viewer));
+  const sections = SECTIONS.filter(([id]) => content[id] && (!['showreel', 'interior'].includes(id) || content.viewer));
   const links = sections.map(([key, , id = key]) => ({ id, text: content[key].nav ?? content[key].title }));
   const body = html`${hero(content, media)}
     ${menu(content, links)}

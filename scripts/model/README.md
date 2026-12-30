@@ -35,7 +35,7 @@ The other files there are shared tools. `data/` holds the measured body surface,
 
 ## The lighter copy
 
-The build also makes `astina-light.glb`, which phones load in the 3D viewer and Drive uses everywhere. To make it again by hand:
+The build also makes `astina-light.glb`, which phones load. To make it again by hand:
 
 ```
 node pack.mjs work/final.glb ../../public/models/astina-light.glb light

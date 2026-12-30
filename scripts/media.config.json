@@ -22,6 +22,15 @@
     { "out": "viewer/engine-wide", "from": "../scripts/model/engine/poster-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
     { "out": "viewer/engine-tall", "from": "../scripts/model/engine/poster-tall.jpg", "quality": 84, "maxKB": 340 },
 
+    { "out": "film/scan", "from": "../scripts/model/film/scan.jpg", "quality": 84 },
+    { "out": "film/lines", "from": "../scripts/model/film/lines.jpg", "quality": 84 },
+    { "out": "film/paint", "from": "../scripts/model/film/paint.jpg", "quality": 84 },
+    { "out": "film/details", "from": "../scripts/model/film/details.jpg", "quality": 84 },
+    { "out": "film/xray", "from": "../scripts/model/film/xray.jpg", "quality": 84 },
+    { "out": "film/apart", "from": "../scripts/model/film/apart.jpg", "quality": 84 },
+    { "out": "film/motion", "from": "../scripts/model/film/motion.jpg", "quality": 84 },
+    { "out": "film/end", "from": "../scripts/model/film/end.jpg", "quality": 84 },
+
     { "out": "interior/cabin-wide", "from": "../scripts/model/poster-inside-wide.jpg", "widths": [480, 800, 1200, 1600, 2400], "quality": 86, "maxKB": 420 },
     { "out": "interior/cabin-tall", "from": "../scripts/model/poster-inside-tall.jpg", "quality": 84, "maxKB": 340 },
     { "out": "interior/gauges", "from": "IMG_6647.MOV", "at": 19.6, "turn": 90, "crop": [0.1, 0, 0.76, 0.43] },

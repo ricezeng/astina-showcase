@@ -1,8 +1,13 @@
 # Working on this project
 
-An interactive 3D showcase site for the owner's 1997 Mazda 323 BA Astina (5-door hatch, 5-speed
-manual, right-hand drive, front-wheel drive). It is live at https://ricezeng.github.io/astina-showcase/
-and is rebuilt by `.github/workflows/pages.yml` on every push to `main`.
+A cinematic 3D showcase site for the owner's 1997 Mazda 323 BA Astina (5-door hatch, 5-speed
+manual, right-hand drive, front-wheel drive). It started on 30 Dec 2026 as a copy of the project in
+`../astina-showcase`, which is live at https://ricezeng.github.io/astina-showcase/ and stays as it is.
+
+**What this copy is for:** only showing the car. The owner had the driving game, with its robot and open
+world, taken out. In its place are a film drawn live in 3D, and more motion on the page.
+It has no remote repository yet: ask the owner before giving it one or publishing it. Once it has one,
+`.github/workflows/pages.yml` builds it for GitHub Pages on every push to `main`.
 
 **Where it is going:** this car is the first of several showcases. Later ones will be of other
 people's projects and of personal biographies, put together into one website. So keep the site a
@@ -32,8 +37,7 @@ Read `PLAN.md` for the plan, what is done and what comes next (the status line a
 - **No new code libraries.** The stack is Vite, three.js and GSAP. three's own `three/addons/...`
   files are fine.
 - **Textures and lighting only from Poly Haven or ambientCG** (CC0), fetched into `scripts/downloads/`.
-- **Our own names and designs.** The Drive robot and its city must not use Transformers, Autobot or
-  Cybertron names or logos, or look like known characters.
+- **Our own names and designs.** Nothing that copies the names, logos or looks of films, games or toys.
 
 ## Privacy
 
