@@ -1,13 +1,14 @@
 # Working on this project
 
 A cinematic 3D showcase site for the owner's 1997 Mazda 323 BA Astina (5-door hatch, 5-speed
-manual, right-hand drive, front-wheel drive). It started on 30 Dec 2026 as a copy of the project in
-`../astina-showcase`, which is live at https://ricezeng.github.io/astina-showcase/ and stays as it is.
+manual, right-hand drive, front-wheel drive). It is live at https://ricezeng.github.io/astina-showcase/
+and is rebuilt by `.github/workflows/pages.yml` on every push to `main`.
 
-**What this copy is for:** only showing the car. The owner had the driving game, with its robot and open
-world, taken out. In its place are a film drawn live in 3D, and more motion on the page.
-It has no remote repository yet: ask the owner before giving it one or publishing it. Once it has one,
-`.github/workflows/pages.yml` builds it for GitHub Pages on every push to `main`.
+**What it is for:** only showing the car. On 30 Dec 2026 the owner had the driving game, with its robot and
+open world, taken out in a copy of the project, and then had that copy published in place of the first
+version. A film drawn live in 3D and more motion on the page came instead. The version with the game is
+commit `eccb70d`. On the owner's Windows computer it is also still in the folder `../astina-showcase`:
+work on the live site happens in `astina-cinematic`, not there.
 
 **Where it is going:** this car is the first of several showcases. Later ones will be of other
 people's projects and of personal biographies, put together into one website. So keep the site a

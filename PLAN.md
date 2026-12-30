@@ -1,8 +1,8 @@
 # Build plan: 1997 Mazda 323 Astina, the cinematic showcase
 
-Status (30 Dec 2026): this project is a copy of the Astina showcase, made because you asked for a site that is only about showing the car, with more cinematics and animations and a more high-tech look. The driving game, its robot and its open world are gone. The film is done: 81 seconds of the car in a dark studio, drawn live in 3D as you scroll, or played over the whole window with sound. So is the motion on the rest of the page: drawings that turn into the real thing, a frame that follows the car on the opening video, 3D views that turn by themselves, and numbers, words and photos that come in as you scroll (section 8). What comes next is your choice: the list is at the end of section 8.
+Status (30 Dec 2026): the site is only about showing the car now, with more cinematics and animations and a more high-tech look, as you asked. It was built in a copy of the first version and has taken its place on GitHub and on the live site. The driving game, its robot and its open world are gone. The film is done: 81 seconds of the car in a dark studio, drawn live in 3D as you scroll, or played over the whole window with sound. So is the motion on the rest of the page: drawings that turn into the real thing, a frame that follows the car on the opening video, 3D views that turn by themselves, and numbers, words and photos that come in as you scroll (section 8). What comes next is your choice: the list is at the end of section 8.
 
-The original is in `../astina-showcase` and stays as it is. Its `PLAN.md` has the full history of the car, the cabin, and Drive.
+The version with the driving game is commit `eccb70d` in this repository. Its `PLAN.md` has the full history of the car, the cabin, and Drive.
 
 ## 1. Page structure
 
@@ -75,7 +75,7 @@ None of this holds up the build.
 - Timeline dates: when you bought the car, when it was repainted, when the steering wheel went in. Undated events stay hidden.
 - 360° interior photo, an engine recording and exhaust close-up. The 360° photo also shows what's outside the windows, so take it somewhere with nothing private in view.
 - A check of the engine figures (92 kW). They come from listings for the 1.8-litre car.
-- Where this copy should be published, and a try of the film on a real iPhone.
+- A try of the site on a real iPhone, and a listen to the film's sound.
 
 **Recording your engine.** Any time; nothing waits for it.
 1. On the iPhone: Settings → Apps → Voice Memos → Audio Quality: Lossless. Pick a quiet place where revving is fine, with no wind and nobody talking.

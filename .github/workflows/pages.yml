@@ -1,4 +1,4 @@
-# Builds the site and puts it on GitHub Pages on every push to main, once this project has a repository of its own there.
+# Builds the site and puts it on GitHub Pages, at https://ricezeng.github.io/astina-showcase/, on every push to main.
 name: Pages
 
 on:
